@@ -150,6 +150,36 @@ function click(wrapper: VueWrapper, label: string) {
 }
 
 describe('commercial user editor page', () => {
+  it.each([400, 403, 409])(
+    'keeps a known HTTP %s rejection editable without refresh',
+    async status => {
+      const service = api();
+      service.update.mockRejectedValueOnce(
+        new AbpHttpError({
+          status,
+          statusText: '',
+          method: 'PUT',
+          url: '/api/identity/users/test-user',
+          error: { message: 'The username already exists.' },
+        }),
+      );
+      const { wrapper } = await render(service);
+      await click(wrapper, 'Edit');
+      await flushPromises();
+      expect(wrapper.get('[role="dialog"]').text()).not.toContain('Refresh');
+      await wrapper.get('input[name="userName"]').setValue('Duplicate');
+      await click(wrapper, 'Save');
+      await flushPromises();
+      expect(wrapper.get('[role="dialog"]').text()).not.toContain('Refresh');
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+      expect(wrapper.get('fieldset').attributes('disabled')).toBeUndefined();
+      await wrapper.get('input[name="userName"]').setValue('Corrected');
+      await click(wrapper, 'Save');
+      await flushPromises();
+      expect(service.update).toHaveBeenCalledTimes(2);
+      expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+    },
+  );
   it('uses the dedicated role update consumer for a role-only edit and sends an explicit empty selection', async () => {
     const service = api();
     const role: IdentityRoleDto = {
@@ -372,7 +402,7 @@ describe('commercial user editor page', () => {
     service.findByUsername.mockResolvedValueOnce(found);
     service.get.mockResolvedValueOnce({ ...found, name: 'Fresh located detail' });
     await flushPromises();
-    await click(wrapper, 'Search');
+    await click(wrapper, 'UserLookup');
     const dialog = wrapper.get('[role="dialog"]');
     await dialog.get('select[name="findBy"]').setValue('userName');
     await dialog.get('input[name="findValue"]').setValue('located-user');
@@ -435,7 +465,9 @@ describe('commercial user editor page', () => {
     const beforeClear = service.getList.mock.calls.length;
     await click(wrapper, 'Clear');
     await flushPromises();
-    expect(service.getList).toHaveBeenCalledTimes(beforeClear);
+    expect(service.getList).toHaveBeenCalledTimes(beforeClear + 1);
+    expect(service.getList.mock.lastCall?.[0]).not.toHaveProperty('name');
+    expect(service.getList.mock.lastCall?.[0]).not.toHaveProperty('notActive');
     const state = config.snapshot();
     config.setState({ ...state, currentTenant: { ...state.currentTenant, id: 'another-tenant' } });
     await flushPromises();

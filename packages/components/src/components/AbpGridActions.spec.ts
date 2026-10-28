@@ -18,6 +18,49 @@ function render(actions: RowAction<typeof record>[], disabled = false) {
 }
 
 describe('explicit row actions', () => {
+  it('keeps an action menu inside the horizontal viewport near its edge', async () => {
+    const wrapper = render([
+      { text: 'Edit', action: vi.fn() },
+      { text: 'Delete', action: vi.fn() },
+    ]);
+    vi.spyOn(wrapper.get('summary').element, 'getBoundingClientRect').mockReturnValue({
+      left: window.innerWidth - 40,
+      right: window.innerWidth - 8,
+      top: 100,
+      bottom: 132,
+      width: 32,
+      height: 32,
+      x: window.innerWidth - 40,
+      y: 100,
+      toJSON: () => ({}),
+    });
+    Object.defineProperty(wrapper.get('ul').element, 'scrollWidth', { value: 220 });
+    (wrapper.get('details').element as HTMLDetailsElement).open = true;
+    await wrapper.get('details').trigger('toggle');
+    const menu = wrapper.get('ul').element as HTMLUListElement;
+    expect(Number.parseFloat(menu.style.left) + 220).toBeLessThanOrEqual(window.innerWidth - 8);
+    wrapper.unmount();
+  });
+  it('allows an icon trigger while retaining an accessible action label', () => {
+    const wrapper = mount(AbpGridActions, {
+      props: {
+        record,
+        actions: [
+          { text: 'Edit', action: vi.fn() },
+          { text: 'Delete', action: vi.fn() },
+        ],
+        ariaLabel: 'Actions: Book',
+      } as never,
+      slots: { trigger: '<span aria-hidden="true">⋯</span>' },
+      global: {
+        provide: { [ABP_INJECTOR_KEY]: createInjector(plainTheme.providers) },
+        mocks: { $t: (key: string) => key },
+      },
+    });
+    expect(wrapper.get('summary').attributes('aria-label')).toBe('Actions: Book');
+    expect(wrapper.get('summary').text()).toBe('⋯');
+    wrapper.unmount();
+  });
   it('renders several actions as a menu without module contributors', () => {
     const wrapper = render([
       { text: 'Edit', action: vi.fn() },

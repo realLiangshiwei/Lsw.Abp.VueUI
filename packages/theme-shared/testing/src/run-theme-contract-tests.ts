@@ -12,9 +12,10 @@ import { testAccessibility } from './suites/accessibility.js';
 import { testDatePicker, testSelect, testTypeahead } from './suites/choices.js';
 import { testConfirmHost, testModal, testToastHost } from './suites/overlays.js';
 import { testPagination } from './suites/pagination.js';
+import { testTree } from './suites/tree.js';
 
 /**
- * The behaviour every theme owes the twelve contracts, as a suite the theme runs against
+ * The behaviour every theme owes the thirteen contracts, as a suite the theme runs against
  * itself. Assertions are about what a user or a screen reader can tell -- roles, names,
  * focus, what is emitted -- never about markup, because two themes agreeing on markup
  * would mean the contract had failed at its job.
@@ -34,6 +35,7 @@ export function runThemeContractTests(theme: ThemeUnderTest): void {
     testSelect(theme);
     testDatePicker(theme);
     testTypeahead(theme);
+    testTree(theme);
     testPagination(theme);
     testModal(theme);
     testToastHost(theme);

@@ -2,14 +2,6 @@
   <section
     :aria-label="localization.t(kind === 'members' ? 'AbpIdentity::Members' : 'AbpIdentity::Roles')"
   >
-    <p>{{ selectedOrganizationUnit.displayName }}</p>
-    <AbpButton
-      v-if="permitted"
-      :disabled="busy || configurationFailed || failedWrite"
-      @click="openPicker"
-    >
-      {{ localization.t(kind === 'members' ? 'AbpIdentity::AddMember' : 'AbpIdentity::AddRole') }}
-    </AbpButton>
     <p v-if="configurationFailed" role="alert">
       {{ localization.t('AbpUi::SavedSuccessfully') }}.
       {{ localization.t('AbpIdentity::Permissions') }}:
@@ -40,8 +32,40 @@
         :list="list"
         record-key="id"
         :caption="kind === 'members' ? 'AbpIdentity::Members' : 'AbpIdentity::Roles'"
-        :searchable="kind === 'members'"
-      />
+      >
+        <template #toolbar>
+          <div class="abp-organization-assignments__toolbar">
+            <AbpInput
+              v-if="kind === 'members'"
+              v-model="list.filter.value"
+              type="search"
+              :placeholder="localization.t('AbpUi::Search')"
+              :aria-label="localization.t('AbpUi::Search')"
+            />
+            <AbpButton
+              v-if="permitted"
+              icon-class="bi bi-plus-lg"
+              :disabled="busy || configurationFailed || failedWrite"
+              @click="openPicker"
+            >
+              {{
+                localization.t(
+                  kind === 'members' ? 'AbpIdentity::AddMember' : 'AbpIdentity::AddRole',
+                )
+              }}
+            </AbpButton>
+          </div>
+        </template>
+        <template #empty>
+          <div class="abp-organization-assignments__empty">
+            <i
+              :class="kind === 'members' ? 'bi bi-people' : 'bi bi-shield-check'"
+              aria-hidden="true"
+            />
+            <p>{{ localization.t('AbpUi::NoDataAvailableInDatatable') }}</p>
+          </div>
+        </template>
+      </AbpExtensibleTable>
     </fieldset>
     <AbpModal
       v-if="pickerOpen"
@@ -126,6 +150,7 @@
 <script setup lang="ts">
 import { AbpExtensibleTable, EXTENSIONS_IDENTIFIER } from '@lsw-abpvue/components';
 import {
+  AbpHttpError,
   ConfigStateService,
   inject as injectAbp,
   provideAbp,
@@ -141,13 +166,16 @@ import {
 } from '@lsw-abpvue/identity-pro/proxy';
 import {
   AbpButton,
+  AbpInput,
   AbpModal,
   AbpToggle,
   ConfirmationStatus,
   useConfirmation,
   useToaster,
+  HttpErrorHandlerService,
 } from '@lsw-abpvue/theme-shared';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { isUncertainWriteError } from '../utils/write-errors.js';
 import {
   OrganizationUnitComponentKeys,
   OrganizationUnitPolicies,
@@ -165,6 +193,7 @@ const props = defineProps<{
 const emit = defineEmits<{ added: []; deleted: [] }>();
 const service = injectAbp(OrganizationUnitService);
 const config = injectAbp(ConfigStateService);
+const httpErrors = injectAbp(HttpErrorHandlerService);
 const localization = useLocalization();
 const permission = usePermission();
 const confirmation = useConfirmation();
@@ -345,8 +374,11 @@ async function save(): Promise<void> {
     list.getWithoutPageReset();
     emit('added');
     await refreshPermissions(own);
-  } catch {
-    if (own === revision && !controller.signal.aborted) failedWrite.value = true;
+  } catch (error) {
+    if (own === revision && !controller.signal.aborted) {
+      failedWrite.value = isUncertainWriteError(error);
+      if (error instanceof AbpHttpError) await httpErrors.handle(error);
+    }
   } finally {
     if (own === revision) busy.value = false;
   }
@@ -387,8 +419,11 @@ async function remove(item: Assignment): Promise<void> {
     list.getWithoutPageReset();
     emit('deleted');
     await refreshPermissions(own);
-  } catch {
-    if (own === revision && !controller.signal.aborted) failedWrite.value = true;
+  } catch (error) {
+    if (own === revision && !controller.signal.aborted) {
+      failedWrite.value = isUncertainWriteError(error);
+      if (error instanceof AbpHttpError) await httpErrors.handle(error);
+    }
   } finally {
     if (own === revision) {
       busy.value = false;
@@ -436,3 +471,39 @@ onBeforeUnmount(() => {
   controller.abort();
 });
 </script>
+
+<style scoped>
+.abp-organization-assignments__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+.abp-organization-assignments__toolbar > :first-child:not(:last-child) {
+  flex: 1 1 12rem;
+  max-width: 24rem;
+}
+.abp-organization-assignments__toolbar :deep(.btn) {
+  margin-inline-start: auto;
+}
+.abp-organization-assignments__empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 2.5rem 1rem;
+  color: var(--bs-secondary-color);
+}
+.abp-organization-assignments__empty > i {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--bs-tertiary-bg);
+  font-size: 1.375rem;
+}
+.abp-organization-assignments__empty > p {
+  margin: 0;
+}
+</style>

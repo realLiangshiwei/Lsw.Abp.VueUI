@@ -191,6 +191,7 @@
 </template>
 <script setup lang="ts">
 import {
+  AbpHttpError,
   ConfigStateService,
   EnvironmentService,
   inject as injectAbp,
@@ -211,8 +212,10 @@ import {
   AbpModal,
   AbpSpinner,
   ConfirmationService,
+  HttpErrorHandlerService,
 } from '@lsw-abpvue/theme-shared';
 import { computed, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue';
+import { isUncertainWriteError } from '../utils/write-errors.js';
 import { createInvitationInput } from '../utils/invitations.js';
 class PendingInvitationSnapshotError extends Error {
   constructor() {
@@ -229,6 +232,7 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; saved: [] }>();
 const service = injectAbp(IdentityUserService);
 const config = injectAbp(ConfigStateService);
+const httpErrors = injectAbp(HttpErrorHandlerService);
 const environment = injectAbp(EnvironmentService);
 const confirmation = injectAbp(ConfirmationService);
 const permission = usePermission();
@@ -473,10 +477,15 @@ async function mutate(action: () => Promise<void>) {
     emit('saved');
     busy.value = false;
     if (tab.value === 'pending') await loadPending();
-  } catch {
+  } catch (failure) {
     if (current(own)) {
-      uncertain.value = true;
-      error.value = localization.t('AbpUi::ErrorLoadingDatatable');
+      uncertain.value = isUncertainWriteError(failure);
+      error.value = uncertain.value ? localization.t('AbpUi::ErrorLoadingDatatable') : '';
+      if (failure instanceof AbpHttpError) await httpErrors.handle(failure);
+      if (current(own) && !uncertain.value && tab.value === 'pending') {
+        busy.value = false;
+        await loadPending();
+      }
     }
   } finally {
     if (current(own)) busy.value = false;

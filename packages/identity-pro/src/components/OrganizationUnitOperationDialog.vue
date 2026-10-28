@@ -36,7 +36,7 @@
         }}
       </p>
       <section
-        v-if="mode !== 'move'"
+        v-if="affectedUnits.length"
         :aria-label="localization.t('AbpIdentity::OrganizationUnits')"
       >
         <p>{{ localization.t('AbpIdentity::OrganizationUnits{0}', affectedUnits.length) }}</p>
@@ -83,13 +83,18 @@
           </template>
         </AbpFormField>
       </template>
-      <div v-if="saveFailed" role="alert">
-        <p>
+      <div v-if="saveFailed || operationErrors.length" role="alert">
+        <p v-for="message in operationErrors" :key="message" class="text-danger">{{ message }}</p>
+        <p v-if="!operationErrors.length">
           {{ localization.t('AbpUi::ErrorLoadingDatatable') }}
         </p>
-        <AbpButton variant="secondary" :disabled="busy || confirming" @click="refresh">{{
-          localization.t('AbpUi::Refresh')
-        }}</AbpButton>
+        <AbpButton
+          v-if="saveFailed"
+          variant="secondary"
+          :disabled="busy || confirming"
+          @click="refresh"
+          >{{ localization.t('AbpUi::Refresh') }}</AbpButton
+        >
       </div>
     </form>
     <p v-if="configurationFailed" role="alert">
@@ -117,6 +122,7 @@
 
 <script setup lang="ts">
 import {
+  AbpHttpError,
   ConfigStateService,
   inject as injectAbp,
   useLocalization,
@@ -134,10 +140,14 @@ import {
   AbpSpinner,
   AbpToggle,
   ConfirmationStatus,
+  HttpErrorHandlerService,
   useConfirmation,
   useToaster,
+  useServerValidation,
+  type ServerErrorTarget,
 } from '@lsw-abpvue/theme-shared';
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { isUncertainWriteError } from '../utils/write-errors.js';
 import { OrganizationUnitPolicies } from '../models/organization-units.js';
 import {
   organizationUnitDescendantIds,
@@ -148,6 +158,7 @@ import {
 const props = defineProps<{
   mode: 'move' | 'move-users' | 'delete';
   unit: OrganizationUnitWithDetailsDto;
+  initialTargetId?: string | undefined;
 }>();
 const emit = defineEmits<{ close: []; saved: [] }>();
 const service = injectAbp(OrganizationUnitService);
@@ -155,6 +166,7 @@ const config = injectAbp(ConfigStateService);
 const permission = usePermission();
 const localization = useLocalization();
 const toaster = useToaster();
+const httpErrors = injectAbp(HttpErrorHandlerService);
 const confirmation = useConfirmation();
 const details = shallowRef<OrganizationUnitWithDetailsDto>();
 const all = shallowRef<OrganizationUnitWithDetailsDto[]>([]);
@@ -170,6 +182,13 @@ const completed = ref(false);
 const configurationFailed = ref(false);
 const confirming = ref(false);
 const selectionInvalid = ref(false);
+const operationErrors = ref<string[]>([]);
+const operationForm: ServerErrorTarget = {
+  setServerErrors: errors => {
+    operationErrors.value = errors?.map(error => error.message) ?? [];
+  },
+};
+useServerValidation(operationForm);
 const permitted = computed(
   () =>
     config.snapshot().currentUser.isAuthenticated &&
@@ -247,6 +266,7 @@ async function load(): Promise<void> {
   const current = controller;
   loading.value = true;
   loadFailed.value = false;
+  operationErrors.value = [];
   details.value = undefined;
   try {
     if (!props.unit.id || !permitted.value) return;
@@ -294,6 +314,7 @@ async function save(): Promise<void> {
   }
   const own = revision;
   busy.value = true;
+  operationErrors.value = [];
   try {
     const settings = { signal: controller?.signal, skipHandleError: true };
     if (props.mode === 'move') await service.move(unit.id, { newParentId: target }, settings);
@@ -316,8 +337,10 @@ async function save(): Promise<void> {
     completed.value = true;
     emit('saved');
     if (await refreshPermissions(own)) emit('close');
-  } catch {
-    if (own === revision && !controller?.signal.aborted) saveFailed.value = true;
+  } catch (error) {
+    if (own !== revision || controller?.signal.aborted) return;
+    saveFailed.value = isUncertainWriteError(error);
+    if (error instanceof AbpHttpError) await httpErrors.handle(error);
   } finally {
     if (own === revision) busy.value = false;
   }
@@ -339,7 +362,7 @@ async function refreshPermissions(expectedRevision?: number): Promise<boolean> {
 watch(
   () => [props.unit.id, props.mode],
   () => {
-    targetId.value = noTarget;
+    targetId.value = props.mode === 'move' ? (props.initialTargetId ?? noTarget) : noTarget;
     assign.value = false;
     moveCompleted.value = false;
     completed.value = false;

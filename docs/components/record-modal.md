@@ -43,6 +43,7 @@ Types come from the public contract and defaults from the current implementation
 | `createTitle` | `LocalizationParam`                         | Yes      | —       |
 | `editTitle`   | `LocalizationParam \| undefined`            | No       | —       |
 | `size`        | `'sm' \| 'md' \| 'lg' \| 'xl' \| undefined` | No       | —       |
+| `dirty`       | `boolean \| undefined`                      | No       | —       |
 | `save`        | `(() => void) \| undefined`                 | No       | —       |
 
 ### Events

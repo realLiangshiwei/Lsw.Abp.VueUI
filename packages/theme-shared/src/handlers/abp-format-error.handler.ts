@@ -2,18 +2,16 @@ import { defineService, inject, type AbpHttpError, type LocalizationParam } from
 import { DEFAULT_ERROR_MESSAGES } from '../defaults/error-messages.js';
 import type { AbpErrorHandler } from '../models/error-handler.js';
 import { ConfirmationService } from '../services/confirmation.service.js';
-import { ToasterService } from '../services/toaster.service.js';
 
 const HEADER = '_AbpErrorFormat';
 
 /**
  * ABP's own error envelope: a message the backend already localized, sometimes with
- * details underneath. Details go in a dialog, because they are the kind of thing a user
- * needs time to read; a message on its own is a toast.
+ * details underneath. Business errors use one error dialog, leaving success
+ * notifications and field validation to their own feedback channels.
  */
 export const AbpFormatErrorHandler = defineService<AbpErrorHandler>('AbpFormatErrorHandler', () => {
   const confirmation = inject(ConfirmationService);
-  const toaster = inject(ToasterService);
 
   return {
     priority: 40,
@@ -35,7 +33,10 @@ export const AbpFormatErrorHandler = defineService<AbpErrorHandler>('AbpFormatEr
         return;
       }
 
-      toaster.error(envelope.message ?? fallback);
+      await confirmation.error(envelope.message || fallback, envelope.message ? fallback : '', {
+        hideCancelBtn: true,
+        yesText: 'AbpUi::Close',
+      });
     },
   };
 });

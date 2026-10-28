@@ -12,7 +12,7 @@ export class MissingThemeComponentError extends Error {
     super(
       `No theme provides ${key}.\n` +
         '  A theme registers its components with provideThemeComponents(), which\n' +
-        `  provideAbpThemeBasic() does for all twelve. Add it to createAbpApp({ providers: [...] }),\n` +
+        `  provideAbpThemeBasic() does for all thirteen. Add it to createAbpApp({ providers: [...] }),\n` +
         `  or register ${key} yourself with provideThemeComponents({ ${key}: MyComponent }).`,
     );
     this.name = 'MissingThemeComponentError';

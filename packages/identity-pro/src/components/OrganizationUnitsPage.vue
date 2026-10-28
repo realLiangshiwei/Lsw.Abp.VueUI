@@ -7,27 +7,36 @@
         localization.t('AbpUi::Refresh')
       }}</AbpButton>
     </p>
-    <div
-      v-if="mayRead"
-      class="abp-organization-layout"
-      style="
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-        gap: 1rem;
-      "
-    >
-      <section style="min-width: 0" :aria-label="localization.t('AbpIdentity::OrganizationTree')">
-        <div
-          class="abp-organization-heading"
-          style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center"
-        >
+    <div v-if="mayRead" class="abp-organization-layout">
+      <section
+        class="abp-organization-panel"
+        :aria-label="localization.t('AbpIdentity::OrganizationTree')"
+      >
+        <div class="abp-organization-heading">
           <h2>{{ localization.t('AbpIdentity::OrganizationTree') }}</h2>
-          <AbpButton v-if="mayManage" :disabled="treeLoading" @click="show()">{{
-            localization.t('AbpIdentity::AddRootUnit')
-          }}</AbpButton>
-          <AbpButton variant="secondary" :disabled="treeLoading" @click="load">{{
-            localization.t('AbpUi::Refresh')
-          }}</AbpButton>
+          <div class="abp-organization-heading__actions">
+            <AbpButton
+              v-if="mayManage"
+              variant="secondary"
+              outline
+              size="sm"
+              icon-class="bi bi-plus-lg"
+              :aria-label="localization.t('AbpIdentity::AddRootUnit')"
+              :title="localization.t('AbpIdentity::AddRootUnit')"
+              :disabled="treeLoading"
+              @click="show()"
+            />
+            <AbpButton
+              variant="secondary"
+              outline
+              size="sm"
+              icon-class="bi bi-arrow-clockwise"
+              :aria-label="localization.t('AbpUi::Refresh')"
+              :title="localization.t('AbpUi::Refresh')"
+              :loading="treeLoading"
+              @click="load"
+            />
+          </div>
         </div>
         <AbpSpinner v-if="treeLoading" />
         <OrganizationUnitTree
@@ -40,6 +49,7 @@
           @add="show(undefined, $event)"
           @move="operate('move', $event)"
           @move-users="operate('move-users', $event)"
+          @move-to="moveTo"
           @remove="operate('delete', $event)"
         />
         <p v-if="!treeLoading && !units.length && !listFailed">
@@ -48,35 +58,35 @@
       </section>
       <section
         v-if="tabs.length"
-        style="min-width: 0"
+        class="abp-organization-panel abp-organization-detail"
         :aria-label="localization.t('AbpIdentity::OrganizationUnit')"
       >
+        <header v-if="selected" class="abp-organization-detail__heading">
+          <span class="abp-organization-detail__icon" aria-hidden="true">
+            <i class="bi bi-diagram-3" />
+          </span>
+          <div>
+            <h2>{{ selected.displayName }}</h2>
+            <p v-if="selectedPath && selectedPath !== selected.displayName">{{ selectedPath }}</p>
+          </div>
+        </header>
         <AbpTabList
           v-model="tab"
           :items="tabs"
+          orientation="horizontal"
           :aria-label="localization.t('AbpIdentity::OrganizationUnit')"
         >
           <template #label="{ item }"
             >{{ localization.t(item.text)
-            }}<span v-if="selected">
-              ({{
+            }}<span v-if="selected" class="abp-organization-count">
+              {{
                 item.name === 'members' ? selected.userCount : (selected.roles?.length ?? 0)
-              }})</span
+              }}</span
             ></template
           >
         </AbpTabList>
         <div role="tabpanel">
           <template v-if="selected">
-            <p>{{ selected.code ?? '' }}</p>
-            <p>
-              {{
-                localization.t(
-                  'AbpIdentity::OrganizationUnit:Parent{0}',
-                  units.find(unit => unit.id === selected?.parentId)?.displayName ??
-                    localization.t('AbpIdentity::OrganizationUnit:Root'),
-                )
-              }}
-            </p>
             <AbpReplaceable
               v-if="tab === 'members' && mayMembers"
               :replaceable-key="OrganizationUnitComponentKeys.Members"
@@ -150,6 +160,7 @@
           localization.t('AbpUi::Cancel')
         }}</AbpButton>
         <AbpButton
+          v-if="writeFailed"
           variant="secondary"
           outline
           :disabled="editor.busy.value"
@@ -165,6 +176,7 @@
       v-if="operation"
       :mode="operation.mode"
       :unit="operation.unit"
+      :initial-target-id="operation.targetId"
       @saved="load"
       @close="operation = undefined"
     />
@@ -192,8 +204,14 @@ import {
   OrganizationUnitService,
   type OrganizationUnitWithDetailsDto,
 } from '@lsw-abpvue/identity-pro/proxy';
-import { AbpButton, AbpSpinner, useToaster } from '@lsw-abpvue/theme-shared';
+import {
+  AbpButton,
+  AbpSpinner,
+  HttpErrorHandlerService,
+  useToaster,
+} from '@lsw-abpvue/theme-shared';
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { isUncertainWriteError } from '../utils/write-errors.js';
 import {
   OrganizationUnitComponentKeys,
   OrganizationUnitPolicies,
@@ -202,6 +220,8 @@ import { ORGANIZATION_UNITS_PAGE } from '../tokens/organization-units-page.token
 import { OrganizationUnitsStateService } from '../services/organization-units-state.service.js';
 import {
   getOrganizationUnitFormChanges,
+  organizationUnitPath,
+  organizationUnitRootIds,
   OrganizationUnitStateError,
   serializeOrganizationUnitCreate,
   serializeOrganizationUnitUpdate,
@@ -215,11 +235,22 @@ const service = injectAbp(OrganizationUnitService);
 const config = injectAbp(ConfigStateService);
 const localization = useLocalization();
 const permission = usePermission();
+const collator = computed(
+  () =>
+    new Intl.Collator(localization.currentLang.value || 'en', {
+      numeric: true,
+      sensitivity: 'base',
+    }),
+);
 const toaster = useToaster();
+const httpErrors = injectAbp(HttpErrorHandlerService);
 const units = shallowRef<OrganizationUnitWithDetailsDto[]>([]);
 const selection = injectAbp(OrganizationUnitsStateService);
 const selected = selection.getSelectedNode();
 const selectedId = computed(() => selected.value?.id);
+const selectedPath = computed(() =>
+  selectedId.value ? organizationUnitPath(units.value, selectedId.value) : '',
+);
 const tab = ref('members');
 const treeLoading = ref(false);
 const listFailed = ref(false);
@@ -231,6 +262,7 @@ const pendingParent = shallowRef<OrganizationUnitWithDetailsDto>();
 const operation = shallowRef<{
   mode: 'move' | 'move-users' | 'delete';
   unit: OrganizationUnitWithDetailsDto;
+  targetId?: string | undefined;
 }>();
 const mayRead = computed(
   () =>
@@ -325,7 +357,15 @@ async function load(): Promise<void> {
     const result = await service.getListAll({ signal: current.signal, skipHandleError: true });
     if (own !== treeRevision || current.signal.aborted) return;
     units.value = result.items;
-    selection.setSelectedUnit(units.value.find(unit => unit.id === selectedId.value));
+    const roots = organizationUnitRootIds(units.value);
+    selection.setSelectedUnit(
+      units.value.find(unit => unit.id === selectedId.value) ??
+        units.value
+          .filter(unit => unit.id && roots.has(unit.id))
+          .sort((first, second) =>
+            collator.value.compare(first.displayName ?? '', second.displayName ?? ''),
+          )[0],
+    );
     listFailed.value = false;
   } catch {
     if (own === treeRevision && !current.signal.aborted) listFailed.value = true;
@@ -341,6 +381,13 @@ function operate(
   unit: OrganizationUnitWithDetailsDto,
 ): void {
   if (mayManage.value && unit.id) operation.value = { mode, unit };
+}
+function moveTo(
+  unit: OrganizationUnitWithDetailsDto,
+  target: OrganizationUnitWithDetailsDto,
+): void {
+  if (mayManage.value && unit.id && target.id)
+    operation.value = { mode: 'move', unit, targetId: target.id };
 }
 function resetEditor(): void {
   editorController?.abort();
@@ -434,25 +481,20 @@ async function save(): Promise<void> {
   editor.busy.value = true;
   try {
     const record = editor.editing.value;
-    if (record?.id) await updateUnit(record.id);
-    else await createUnit();
+    const saved = record?.id ? await updateUnit(record.id) : await createUnit();
     if (own !== editorRevision || !mayManage.value) return;
+    selection.setSelectedUnit(saved);
     editor.open.value = false;
     toaster.success('AbpUi::SavedSuccessfully');
     void load();
   } catch (error) {
     if (own !== editorRevision || editorController?.signal.aborted) return;
-    writeFailed.value = true;
-    form.form.setServerErrors(
-      error instanceof AbpHttpError && error.error?.validationErrors?.length
-        ? error.error.validationErrors
-        : [
-            {
-              message: localization.t('AbpUi::ErrorLoadingDatatable'),
-              members: [],
-            },
-          ],
-    );
+    writeFailed.value = isUncertainWriteError(error);
+    if (error instanceof AbpHttpError) await httpErrors.handle(error);
+    else
+      form.form.setServerErrors([
+        { message: localization.t('AbpUi::ErrorLoadingDatatable'), members: [] },
+      ]);
   } finally {
     if (own === editorRevision) editor.busy.value = false;
   }
@@ -501,3 +543,124 @@ onBeforeUnmount(() => {
 });
 void load();
 </script>
+
+<style scoped>
+.abp-organization-layout {
+  display: grid;
+  grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr);
+  height: clamp(18rem, calc(100dvh - 15rem), 60rem);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--abp-surface, var(--bs-body-bg));
+  box-shadow: var(--abp-shadow);
+}
+.abp-organization-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  padding: 1.25rem;
+}
+.abp-organization-panel:first-child {
+  border-inline-end: 1px solid var(--bs-border-color);
+}
+.abp-organization-panel > .abp-organization-tree {
+  flex: 1;
+}
+.abp-organization-detail > [role='tabpanel'] {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.abp-organization-heading,
+.abp-organization-heading__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.abp-organization-heading {
+  flex: 0 0 auto;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.abp-organization-heading h2 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.abp-organization-heading__actions :deep(.btn) {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+}
+.abp-organization-detail__heading {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin-bottom: 1.5rem;
+}
+.abp-organization-detail__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--bs-border-radius);
+  background: var(--abp-accent-soft, var(--bs-tertiary-bg));
+  color: var(--bs-primary);
+  font-size: 1.25rem;
+}
+.abp-organization-detail__heading h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.abp-organization-detail__heading p {
+  margin: 0.25rem 0 0;
+  color: var(--bs-secondary-color);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.abp-organization-count {
+  min-width: 1.5rem;
+  padding: 0 0.375rem;
+  border-radius: 1rem;
+  background: var(--bs-tertiary-bg);
+  font-size: 0.75rem;
+  text-align: center;
+}
+.abp-organization-detail :deep(.abp-extensible-table),
+.abp-organization-detail :deep(.abp-table-wrapper) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.abp-organization-detail :deep(.abp-extensible-table) {
+  overflow: visible;
+}
+.abp-organization-detail :deep(.abp-table-toolbar) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0 0 1rem;
+  background: var(--abp-surface, var(--bs-body-bg));
+}
+@media (max-width: 767.98px) {
+  .abp-organization-layout {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  .abp-organization-panel:first-child {
+    height: min(28rem, 65dvh);
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--bs-border-color);
+  }
+  .abp-organization-detail > [role='tabpanel'] {
+    overflow: visible;
+  }
+}
+</style>

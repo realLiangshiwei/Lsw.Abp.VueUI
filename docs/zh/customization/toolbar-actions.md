@@ -34,6 +34,8 @@ Identity 用户工具栏的类型为 `ToolbarAction<readonly IdentityUserDto[]>`
 
 文字、图标与回调操作使用 `ToolbarAction`。需要自定义渲染的控件放入 Vue 工具栏插槽或页面组件。
 
+如果操作的显示文案需要与稳定的 `text` 标识不同，可以用 `displayText` 指定另一个本地化 key。贡献者仍按 `text` 定位操作，工具栏执行该操作当前的回调。
+
 ## 权限与异步状态
 
 `permission` 设置所需策略，`visible` 添加响应式业务条件。操作可以返回 Promise，但防止重复修改、完成后刷新查询，需要页面命令显式管理。

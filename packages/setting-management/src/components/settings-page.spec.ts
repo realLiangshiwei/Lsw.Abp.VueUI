@@ -10,7 +10,7 @@ import { SettingTabsService } from '@lsw-abpvue/setting-management/config';
 import { expectAccessiblePage, plainTheme } from '@lsw-abpvue/theme-shared/testing';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
-import { defineComponent, h, type Component } from 'vue';
+import { defineComponent, h, onActivated, ref, type Component } from 'vue';
 import SettingsPage from './SettingsPage.vue';
 
 const mounted: VueWrapper[] = [];
@@ -30,6 +30,7 @@ function injectorWith(providers: ProviderInput[], policies: string[] = []): Inje
 
   configState.setState({
     ...configState.snapshot(),
+    currentUser: { ...configState.snapshot().currentUser, id: 'operator', isAuthenticated: true },
     auth: { grantedPolicies: Object.fromEntries(policies.map(name => [name, true])) },
   } as ApplicationConfigurationDto);
 
@@ -56,6 +57,30 @@ async function render(page: Component, injector: Injector): Promise<VueWrapper> 
 }
 
 describe('SettingsPage', () => {
+  it('reactivates a cached category so it can read fresh server values', async () => {
+    const injector = injectorWith([]);
+    let serverValue = 'first read';
+    const category = defineComponent({
+      setup() {
+        const value = ref('');
+        onActivated(() => {
+          value.value = serverValue;
+        });
+        return () => h('p', value.value);
+      },
+    });
+    injector.get(SettingTabsService).add([
+      { name: 'First', order: 1, component: category },
+      { name: 'Second', order: 2, component: tab('second body') },
+    ]);
+    const page = await render(SettingsPage, injector);
+    expect(page.text()).toContain('first read');
+    await page.findAll('[role="tab"]')[1]?.trigger('click');
+    serverValue = 'updated on server';
+    await page.findAll('[role="tab"]')[0]?.trigger('click');
+    await page.vm.$nextTick();
+    expect(page.text()).toContain('updated on server');
+  });
   it('says so when no tab survived the permission check', async () => {
     const injector = injectorWith([]);
     injector
@@ -84,6 +109,42 @@ describe('SettingsPage', () => {
     await tabs[1]?.trigger('click');
     expect(page.text()).toContain('second body');
     expect(tabs[1]?.attributes('aria-selected')).toBe('true');
+  });
+
+  it('retains drafts across tabs but discards them when the tenant or authentication changes', async () => {
+    const injector = injectorWith([]);
+    const editable = defineComponent({
+      setup() {
+        const value = ref('original');
+        return () =>
+          h('input', {
+            value: value.value,
+            onInput: (event: Event) => {
+              value.value = (event.target as HTMLInputElement).value;
+            },
+          });
+      },
+    });
+    injector.get(SettingTabsService).add([
+      { name: 'First', order: 1, component: editable },
+      { name: 'Second', order: 2, component: tab('second body') },
+    ]);
+    const page = await render(SettingsPage, injector);
+    await page.get('input').setValue('unsaved');
+    await page.findAll('[role="tab"]')[1]?.trigger('click');
+    await page.findAll('[role="tab"]')[0]?.trigger('click');
+    expect(page.get<HTMLInputElement>('input').element.value).toBe('unsaved');
+    const config = injector.get(ConfigStateService);
+    config.setState({ ...config.snapshot(), currentTenant: { id: 'another', isAvailable: true } });
+    await page.vm.$nextTick();
+    expect(page.get<HTMLInputElement>('input').element.value).toBe('original');
+    await page.get('input').setValue('private');
+    config.setState({
+      ...config.snapshot(),
+      currentUser: { ...config.snapshot().currentUser, isAuthenticated: false },
+    });
+    await page.vm.$nextTick();
+    expect(page.find('input').exists()).toBe(false);
   });
 
   it('is accessible', async () => {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useLocalization, useRoutes, type AbpRoute, type TreeNode } from '@lsw-abpvue/core';
 import { computed, useId } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 
 /**
  * The trail from the menu tree rather than from the URL: ABP's routes carry the names
@@ -10,6 +10,7 @@ import { useRoute } from 'vue-router';
 const routes = useRoutes();
 const localization = useLocalization();
 const current = useRoute();
+const router = useRouter();
 const currentPageId = useId();
 
 const trail = computed(() => {
@@ -20,6 +21,16 @@ const trail = computed(() => {
 
   return nodes;
 });
+function hasPage(path: string): boolean {
+  const normalized = path.split(/[?#]/, 1)[0]?.replace(/\/+$/, '') || '/';
+  return router
+    .getRoutes()
+    .some(
+      route =>
+        (route.path.replace(/\/+$/, '') || '/') === normalized &&
+        (route.components || route.redirect),
+    );
+}
 </script>
 
 <template>
@@ -33,7 +44,10 @@ const trail = computed(() => {
         :class="index === trail.length - 1 ? 'active' : null"
         :aria-current="index === trail.length - 1 ? 'page' : undefined"
       >
-        <RouterLink v-if="node.path && index < trail.length - 1" :to="node.path">
+        <RouterLink
+          v-if="node.path && index < trail.length - 1 && hasPage(node.path)"
+          :to="node.path"
+        >
           {{ localization.t(node.breadcrumbText ?? node.name) }}
         </RouterLink>
         <template v-else>{{ localization.t(node.breadcrumbText ?? node.name) }}</template>

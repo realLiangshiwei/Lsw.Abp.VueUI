@@ -26,6 +26,8 @@ The model is a string or null, not a `Date`. The displayed form follows the curr
 
 Use `min` and `max` strings in the same format as the field type. Use `clearable` for an optional value, and a required validator when clearing should prevent save. `readonly` prevents editing; disabled also blocks interaction while loading. Bind the field's id and error attributes as with [AbpInput](/components/input).
 
+The `calendarFooter` slot can add shortcuts inside the calendar. Call its `close` function after applying a shortcut to dismiss the popup.
+
 ## Sending an instant to the backend
 
 A date-only birthday or publication date should normally stay a date-only string. An appointment representing an instant needs an explicit timezone rule. Do not append `Z` to a local value: that labels local wall time as UTC without converting it. Convert according to your application's chosen timezone and DTO before saving.
@@ -66,6 +68,8 @@ Types come from the public contract and defaults from the current implementation
 
 ### Slots
 
-No named slots.
+| Name             | Context                                       |
+| ---------------- | --------------------------------------------- |
+| `calendarFooter` | `(context: { close: () => void }) => unknown` |
 
 <!-- component-contract:end -->

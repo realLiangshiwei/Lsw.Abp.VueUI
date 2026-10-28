@@ -4,6 +4,8 @@ export interface AbpSelectProps {
   modelValue?: AbpOptionValue | readonly AbpOptionValue[] | undefined;
   options: readonly AbpOption[];
   multiple?: boolean | undefined;
+  /** Filters supplied options while typing in a single-select control. */
+  searchable?: boolean | undefined;
   /** Shown while nothing is selected; not itself selectable. */
   placeholder?: string | undefined;
   disabled?: boolean | undefined;

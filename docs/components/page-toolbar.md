@@ -46,6 +46,8 @@ No component-specific events are declared.
 
 ### Slots
 
-No named slots.
+| Name     | Context                                                                                      |
+| -------- | -------------------------------------------------------------------------------------------- |
+| `action` | `(props: { action: ToolbarAction<readonly R[]>; data: PropData<readonly R[]>; }) => unknown` |
 
 <!-- component-contract:end -->

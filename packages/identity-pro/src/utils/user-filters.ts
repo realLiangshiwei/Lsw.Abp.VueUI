@@ -53,6 +53,11 @@ export function buildIdentityUserListQuery(
 ): GetIdentityUsersInput {
   const normalized = normalizeIdentityUserAdvancedFilters(filters);
   const result = { ...query, ...normalized };
+  for (const field of ['maxCreationTime', 'maxModifitionTime'] as const) {
+    const value = result[field];
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value))
+      result[field] = `${value}T23:59:59.9999999`;
+  }
   if (query.extraProperties || normalized.extraProperties) {
     result.extraProperties = { ...query.extraProperties, ...normalized.extraProperties };
   }
@@ -78,12 +83,33 @@ export interface IdentityUserFilterLookup {
   readonly label: string;
 }
 
-export function getIdentityUserTodayDateRange(now = new Date()): IdentityUserDateRange {
+export function getIdentityUserTodayDateRange(
+  now = new Date(),
+  timeZone?: string,
+): IdentityUserDateRange {
   const format = (value: Date) =>
     `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+  let today = format(now);
+  if (timeZone) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).formatToParts(now);
+      const part = (type: string) => parts.find(value => value.type === type)?.value;
+      const year = part('year');
+      const month = part('month');
+      const day = part('day');
+      if (year && month && day) today = `${year}-${month}-${day}`;
+    } catch {
+      // Unknown server zone identifiers fall back to the browser calendar.
+    }
+  }
   return {
-    from: format(now),
-    to: format(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)),
+    from: today,
+    to: today,
   };
 }
 

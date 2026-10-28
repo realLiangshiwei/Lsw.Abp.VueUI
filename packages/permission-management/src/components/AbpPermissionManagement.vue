@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { ConfigStateService, inject as injectAbp, useLocalization } from '@lsw-abpvue/core';
+import {
+  AbpHttpError,
+  ConfigStateService,
+  inject as injectAbp,
+  useLocalization,
+} from '@lsw-abpvue/core';
 import {
   PermissionsService,
   type GetPermissionListResultDto,
@@ -12,6 +17,7 @@ import {
   AbpSelect,
   AbpSpinner,
   AbpToggle,
+  HttpErrorHandlerService,
   useToaster,
 } from '@lsw-abpvue/theme-shared';
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
@@ -48,6 +54,7 @@ const permissions = injectAbp(PermissionsService);
 const configState = injectAbp(ConfigStateService);
 const localization = useLocalization();
 const toaster = useToaster();
+const httpErrors = injectAbp(HttpErrorHandlerService);
 
 const answer = shallowRef<GetPermissionListResultDto>();
 const working = shallowRef<GroupedPermission[]>([]);
@@ -203,6 +210,7 @@ async function save(): Promise<void> {
   const refreshCurrentUser = changesCurrentUser();
   busy.value = true;
   failed.value = false;
+  let committed = false;
   try {
     await permissions.update(
       props.providerName,
@@ -214,13 +222,24 @@ async function save(): Promise<void> {
       },
     );
     if (current !== revision || operation.signal.aborted) return;
+    committed = true;
     // Closing resets the operation, so finish its effects before changing visibility.
     if (refreshCurrentUser) await configState.refreshAppState();
     if (current !== revision || operation.signal.aborted) return;
     toaster.success('AbpUi::SavedSuccessfully');
     visible.value = false;
-  } catch {
-    if (current === revision && !operation.signal.aborted) failed.value = true;
+  } catch (error) {
+    if (current === revision && !operation.signal.aborted) {
+      failed.value =
+        committed ||
+        !(
+          error instanceof AbpHttpError &&
+          error.status >= 400 &&
+          error.status < 500 &&
+          error.status !== 408
+        );
+      if (!committed && error instanceof AbpHttpError) await httpErrors.handle(error);
+    }
   } finally {
     if (current === revision) busy.value = false;
   }

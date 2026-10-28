@@ -11,7 +11,7 @@
 | 10 | `AuthenticationErrorHandler` | 将支持的 401 交给认证流程 |
 | 20 | `TenantResolveErrorHandler` | 提示租户解析失败并清除选择 |
 | 30 | `ValidationErrorHandler` | 将验证错误交给当前注册的表单 |
-| 40 | `AbpFormatErrorHandler` | 展示 ABP 错误信封，有 details 时使用对话框 |
+| 40 | `AbpFormatErrorHandler` | 在错误对话框中展示 ABP 错误信封 |
 | 50 | `StatusCodeErrorHandler` | 为支持的 HTTP 状态显示错误页 |
 | 99 | `UnknownStatusCodeErrorHandler` | 处理剩余错误 |
 
@@ -61,6 +61,8 @@ async function saveName(name: string): Promise<string | undefined> {
 ~~~
 
 调用方负责显示返回的消息。`skipHandleError` 会关闭该请求的全部全局报告，包括自动字段错误分发；需要字段消息时自行回填。它不会把失败转成成功。
+
+业务异常统一显示一次错误对话框，与 ABP Angular 一致；字段校验仍显示在当前表单，成功保存使用通知。使用 `skipHandleError` 的页面可在确认请求上下文有效后调用 `HttpErrorHandlerService.handle(error)`，不要再重复显示相同业务信封。自动报告的请求不能再次手动报告。
 
 ## 错误页
 

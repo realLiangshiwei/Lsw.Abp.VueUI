@@ -269,7 +269,7 @@ describe('audit logging pages', () => {
       expect.anything(),
     );
   });
-  it('sends all audit filters including false and zero and exports the current draft without paging', async () => {
+  it('sends all audit filters and exports the applied query without unsubmitted changes', async () => {
     const { wrapper, service, download } = await render();
     for (const [name, value] of Object.entries({
       userName: 'another',
@@ -305,7 +305,7 @@ describe('audit logging pages', () => {
     await flushPromises();
     const query = service.exportToExcel.mock.calls[0]?.[0];
     expect(query).toMatchObject({
-      userName: 'unsaved-filter',
+      userName: 'another',
       hasException: false,
       minExecutionDuration: 0,
       sorting: 'executionTime desc',
@@ -331,16 +331,25 @@ describe('audit logging pages', () => {
     ['httpMethod', 'POST', 'POST'],
     ['httpStatusCode', '500', 500],
     ['hasException', 'false', false],
-  ] as const)('queries immediately when %s is selected', async (name, value, expected) => {
-    const { wrapper, service } = await render();
-    await button(wrapper, '2').trigger('click');
-    await wrapper.get(`select[name="${name}"]`).setValue(value);
-    await flushPromises();
-    expect(service.getList).toHaveBeenLastCalledWith(
-      expect.objectContaining({ [name]: expected, skipCount: 0 }),
-      expect.anything(),
-    );
-  });
+  ] as const)(
+    'applies %s only when the filter form is submitted',
+    async (name, value, expected) => {
+      const { wrapper, service } = await render();
+      await button(wrapper, '2').trigger('click');
+      await wrapper.get(`select[name="${name}"]`).setValue(value);
+      await flushPromises();
+      expect(service.getList).not.toHaveBeenLastCalledWith(
+        expect.objectContaining({ [name]: expected }),
+        expect.anything(),
+      );
+      await wrapper.get('form').trigger('submit');
+      await flushPromises();
+      expect(service.getList).toHaveBeenLastCalledWith(
+        expect.objectContaining({ [name]: expected, skipCount: 0 }),
+        expect.anything(),
+      );
+    },
+  );
   it('paginates and sorts through the actual table controls', async () => {
     const { wrapper, service } = await render();
     await button(wrapper, '2').trigger('click');
@@ -448,7 +457,8 @@ describe('audit logging pages', () => {
       expect(wrapper.text()).toContain('private-value');
       const pending = deferred<PagedResultDto<AuditLogDto>>();
       service.getList.mockImplementationOnce(() => pending.promise);
-      await button(wrapper, 'Refresh').trigger('click');
+      await button(wrapper, 'Search').trigger('click');
+      await wrapper.get('form').trigger('submit');
       const signal = service.getList.mock.lastCall?.[1]?.signal;
       config.setState({
         ...config.snapshot(),
@@ -524,9 +534,13 @@ describe('audit logging pages', () => {
     });
     expect(download).toHaveBeenCalledWith(expect.any(Blob), 'EntityChanges.xlsx');
   });
-  it('queries immediately when the entity change type is selected', async () => {
+  it('applies the entity change type only after the filter is submitted', async () => {
     const { wrapper, service } = await render(EntityChangesPage);
+    const calls = service.getEntityChanges.mock.calls.length;
     await wrapper.get('select[name="entityChangeType"]').setValue('0');
+    await flushPromises();
+    expect(service.getEntityChanges).toHaveBeenCalledTimes(calls);
+    await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(service.getEntityChanges).toHaveBeenLastCalledWith(
       expect.objectContaining({ entityChangeType: 0, skipCount: 0 }),
@@ -856,6 +870,17 @@ describe('audit statistics', () => {
 });
 
 describe('audit settings', () => {
+  it('retains unsaved values when switching settings groups', async () => {
+    const { wrapper } = await render(AuditLogSettings);
+    await wrapper.get('input[name="expiredDeleterPeriod"]').setValue('45');
+    await wrapper.findAll('[role="tab"]')[1]?.trigger('click');
+    await flushPromises();
+    await wrapper.findAll('[role="tab"]')[0]?.trigger('click');
+    await flushPromises();
+    expect(wrapper.get<HTMLInputElement>('input[name="expiredDeleterPeriod"]').element.value).toBe(
+      '45',
+    );
+  });
   it('loads host global settings and switches to host general settings', async () => {
     const { wrapper, settings } = await render(AuditLogSettings);
     expect(settings.getGlobal).toHaveBeenCalledOnce();
@@ -919,6 +944,47 @@ describe('audit settings', () => {
     await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(settings.updateGlobal).toHaveBeenCalledTimes(2);
+  });
+  it('reconciles an uncertain settings write before allowing another save', async () => {
+    const env = environment();
+    env.settings.updateGlobal.mockRejectedValueOnce(new TypeError('Connection lost'));
+    const { wrapper, settings } = await render(AuditLogSettings, {}, env);
+    await wrapper.get('input[name="expiredDeleterPeriod"]').setValue('45');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    await wrapper.get('form').trigger('submit');
+    expect(settings.updateGlobal).toHaveBeenCalledOnce();
+    await button(wrapper, 'Refresh').trigger('click');
+    await flushPromises();
+    expect(settings.getGlobal).toHaveBeenCalledTimes(2);
+    expect(wrapper.get('input[name="expiredDeleterPeriod"]').element).toHaveProperty('value', '45');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(settings.updateGlobal).toHaveBeenCalledTimes(2);
+  });
+  it('does not replay an uncertain write that is confirmed by a fresh read', async () => {
+    const env = environment();
+    env.settings.updateGlobal.mockRejectedValueOnce(new TypeError('Connection lost'));
+    env.settings.getGlobal
+      .mockResolvedValueOnce({
+        isPeriodicDeleterEnabled: true,
+        isExpiredDeleterEnabled: true,
+        expiredDeleterPeriod: 90,
+      })
+      .mockResolvedValueOnce({
+        isPeriodicDeleterEnabled: true,
+        isExpiredDeleterEnabled: true,
+        expiredDeleterPeriod: 45,
+      });
+    const { wrapper, settings, refresh } = await render(AuditLogSettings, {}, env);
+    await wrapper.get('input[name="expiredDeleterPeriod"]').setValue('45');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    await button(wrapper, 'Refresh').trigger('click');
+    await flushPromises();
+    expect(settings.updateGlobal).toHaveBeenCalledOnce();
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(wrapper.get('input[name="expiredDeleterPeriod"]').element).toHaveProperty('value', '45');
   });
   it('retries configuration refresh without repeating a successful settings update', async () => {
     const env = environment();

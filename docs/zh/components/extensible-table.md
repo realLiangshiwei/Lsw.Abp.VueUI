@@ -65,6 +65,7 @@ AbpExtensibleTable 用于可复用模块基于扩展的页面。单个应用自�
 | 名称             | 上下文                                                            |
 | ---------------- | ----------------------------------------------------------------- |
 | `toolbar`        | `() => unknown`                                                   |
+| `actions`        | `(props: { row: R; index: number }) => unknown`                   |
 | `expanded-row`   | `(props: { row: R; index: number }) => unknown`                   |
 | `empty`          | `() => unknown`                                                   |
 | `cell-${string}` | `(props: { row: R; value: PropValue; index: number }) => unknown` |

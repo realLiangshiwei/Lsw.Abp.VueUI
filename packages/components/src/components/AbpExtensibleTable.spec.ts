@@ -332,6 +332,41 @@ describe('row actions', () => {
     expect(details.attributes('open')).toBeDefined();
   });
 
+  it('keeps a row action menu inside the viewport when the row is near the bottom', async () => {
+    const { wrapper } = render({
+      actions: [edit, EntityAction.create<Book>({ text: 'AbpUi::Delete', action: () => {} })],
+    });
+    document.body.appendChild(wrapper.element);
+    const details = wrapper.get('td[data-column="__actions"] details');
+    const summary = details.get('summary').element as HTMLElement;
+    const menu = details.get('ul').element as HTMLElement;
+    vi.spyOn(summary, 'getBoundingClientRect').mockReturnValue({
+      top: 700,
+      bottom: 740,
+      left: 20,
+      right: 120,
+      width: 100,
+      height: 40,
+      x: 20,
+      y: 700,
+      toJSON: () => ({}),
+    });
+    Object.defineProperty(menu, 'scrollHeight', { configurable: true, value: 200 });
+    vi.stubGlobal('innerHeight', 800);
+    await details.get('summary').trigger('click');
+    await details.trigger('toggle');
+    expect(Number.parseFloat(menu.style.top)).toBeGreaterThanOrEqual(8);
+    expect(Number.parseFloat(menu.style.top) + 200).toBeLessThanOrEqual(700);
+    expect(menu.style.overflowY).toBe('auto');
+    menu.dispatchEvent(new Event('scroll'));
+    expect(details.attributes('open')).toBeDefined();
+    window.dispatchEvent(new Event('scroll'));
+    await wrapper.vm.$nextTick();
+    expect(details.attributes('open')).toBeUndefined();
+    vi.unstubAllGlobals();
+    wrapper.unmount();
+  });
+
   it('there is no actions column when there are no actions', () => {
     expect(headers(render().wrapper)).not.toContain('AbpUi::Actions');
   });

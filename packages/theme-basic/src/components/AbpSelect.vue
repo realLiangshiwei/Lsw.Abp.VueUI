@@ -19,6 +19,7 @@ import {
 import { computed } from 'vue';
 import { useDirection } from '../services/direction.service.js';
 import { defined } from '../utils/defined.js';
+import AbpSearchSelect from './AbpSearchSelect.vue';
 
 const props = defineProps<AbpSelectProps>();
 
@@ -69,7 +70,17 @@ function onChange(next: unknown): void {
 </script>
 
 <template>
+  <AbpSearchSelect
+    v-if="searchable && !multiple"
+    v-bind="props"
+    @update:model-value="emit('update:modelValue', $event)"
+  >
+    <template #option="{ option, selected }">
+      <slot name="option" :option="option" :selected="selected">{{ option.label }}</slot>
+    </template>
+  </AbpSearchSelect>
   <SelectRoot
+    v-else
     v-bind="defined({ modelValue: selectedKey, multiple, name })"
     :dir="direction"
     :disabled="Boolean(disabled || readonly)"

@@ -1,12 +1,17 @@
 import {
   ABP_INJECTOR_KEY,
+  AbpHttpError,
   AuthService,
   ConfigStateService,
   createInjector,
   type Injector,
 } from '@lsw-abpvue/core';
 import { IdentitySessionService, type IdentitySessionDto } from '@lsw-abpvue/identity-pro/proxy';
-import { ConfirmationService, ConfirmationStatus } from '@lsw-abpvue/theme-shared';
+import {
+  ConfirmationService,
+  ConfirmationStatus,
+  provideAbpThemeShared,
+} from '@lsw-abpvue/theme-shared';
 import { plainTheme } from '@lsw-abpvue/theme-shared/testing';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -40,7 +45,8 @@ function api() {
 }
 async function render(service = api(), details = false, allowed = true) {
   const confirmation = {
-    warn: vi.fn<() => Promise<ConfirmationStatus>>(() =>
+    error: vi.fn(async () => ConfirmationStatus.confirm),
+    warn: vi.fn<(...args: unknown[]) => Promise<ConfirmationStatus>>(() =>
       Promise.resolve(ConfirmationStatus.confirm),
     ),
   };
@@ -50,6 +56,7 @@ async function render(service = api(), details = false, allowed = true) {
   };
   const injector = createInjector([
     ...plainTheme.providers,
+    provideAbpThemeShared(),
     { provide: IdentitySessionService, useValue: service },
     { provide: ConfirmationService, useValue: confirmation },
     { provide: AuthService, useValue: auth },
@@ -83,6 +90,29 @@ async function revoke(wrapper: VueWrapper) {
   await flushPromises();
 }
 describe('commercial user sessions', () => {
+  it('shows a rejected revocation once without locking further actions', async () => {
+    const service = api();
+    service.revoke.mockRejectedValueOnce(
+      new AbpHttpError({
+        status: 403,
+        statusText: '',
+        method: 'DELETE',
+        url: '/api/identity/sessions/session-a',
+        error: { message: 'The session cannot be revoked.' },
+      }),
+    );
+    const { wrapper, confirmation } = await render(service);
+    await revoke(wrapper);
+    expect(confirmation.error).toHaveBeenCalledOnce();
+    expect(confirmation.error).toHaveBeenCalledWith(
+      'The session cannot be revoked.',
+      expect.anything(),
+      expect.objectContaining({ hideCancelBtn: true }),
+    );
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    await revoke(wrapper);
+    expect(service.revoke).toHaveBeenCalledTimes(2);
+  });
   it('scopes the paged list to the selected user and shows all four session columns', async () => {
     const { wrapper, service } = await render();
     expect(service.getList).toHaveBeenCalledWith(
@@ -138,16 +168,29 @@ describe('commercial user sessions', () => {
     expect(wrapper.text()).toContain('ErrorLoadingDatatable');
     expect(wrapper.text()).not.toContain('private error');
   });
-  it('clears local authentication and refreshes app configuration after revoking the current session', async () => {
+  it('ends the identity-server login after revoking the current session', async () => {
     const service = api();
     service.get.mockResolvedValue({ ...session, isCurrent: false });
     service.getList.mockResolvedValue({ items: [{ ...session, isCurrent: true }], totalCount: 1 });
-    const { wrapper, auth, config } = await render(service);
+    const { wrapper, auth } = await render(service);
     await revoke(wrapper);
-    expect(auth.clearSession).toHaveBeenCalledTimes(1);
-    expect(auth.logout).not.toHaveBeenCalled();
-    expect(config.refreshAppState).toHaveBeenCalledTimes(1);
+    expect(auth.logout).toHaveBeenCalledTimes(1);
     expect(wrapper.emitted('close')).toHaveLength(1);
+  });
+  it('identifies the current session from its session id before asking to revoke it', async () => {
+    const service = api();
+    const current = { ...session, sessionId: 'browser-session' };
+    service.getList.mockResolvedValue({ items: [current], totalCount: 1 });
+    service.get.mockResolvedValue(current);
+    const { wrapper, confirmation, config } = await render(service);
+    config.setState({
+      ...config.snapshot(),
+      currentUser: { ...config.snapshot().currentUser, sessionId: 'browser-session' },
+    });
+    await wrapper.vm.$nextTick();
+    expect(wrapper.text()).toContain('Session:Current');
+    await revoke(wrapper);
+    expect(confirmation.warn.mock.calls[0]?.[0]).toContain('Session:Current');
   });
   it('does not revoke if the operator changes context during confirmation', async () => {
     const { wrapper, service, config, confirmation } = await render();

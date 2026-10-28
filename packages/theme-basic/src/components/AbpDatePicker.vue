@@ -7,7 +7,11 @@ import {
   type DateValue,
   type Time,
 } from '@internationalized/date';
-import type { AbpDatePickerEmits, AbpDatePickerProps } from '@lsw-abpvue/theme-shared';
+import type {
+  AbpDatePickerEmits,
+  AbpDatePickerProps,
+  AbpDatePickerSlots,
+} from '@lsw-abpvue/theme-shared';
 import {
   DatePickerRoot,
   DatePickerField,
@@ -34,6 +38,7 @@ import { defined } from '../utils/defined.js';
 const props = withDefaults(defineProps<AbpDatePickerProps>(), { type: 'date' });
 
 const emit = defineEmits<AbpDatePickerEmits>();
+defineSlots<AbpDatePickerSlots>();
 
 const config = useConfigState();
 const open = ref(false);
@@ -250,6 +255,14 @@ function clear(): void {
               </tbody>
             </DatePickerGrid>
           </DatePickerCalendar>
+          <slot
+            name="calendarFooter"
+            :close="
+              () => {
+                open = false;
+              }
+            "
+          />
           <button
             type="button"
             class="btn btn-sm btn-outline-secondary w-100 mt-2"
@@ -316,54 +329,5 @@ function clear(): void {
 }
 .abp-date-picker__trigger:disabled {
   opacity: 0.5;
-}
-.abp-date-picker__calendar {
-  z-index: 1090;
-  padding: 1rem;
-  border: 1px solid var(--bs-border-color);
-  border-radius: var(--bs-border-radius-lg);
-  background: var(--bs-body-bg);
-  color: var(--bs-body-color);
-  box-shadow: var(--bs-box-shadow);
-}
-.abp-date-picker__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.75rem;
-}
-.abp-date-picker__grid {
-  border-collapse: collapse;
-  text-align: center;
-}
-.abp-date-picker__grid th {
-  font-weight: 500;
-  padding-bottom: 0.5rem;
-}
-.abp-date-picker__day {
-  border: 0;
-  border-radius: var(--bs-border-radius);
-  width: 2.25rem;
-  height: 2.25rem;
-  margin: 0.1rem;
-  background: transparent;
-  color: inherit;
-}
-.abp-date-picker__day:hover,
-.abp-date-picker__day:focus-visible {
-  background: var(--bs-tertiary-bg);
-  outline: 2px solid var(--bs-primary);
-}
-.abp-date-picker__day[data-selected] {
-  background: var(--bs-primary);
-  color: rgb(var(--bs-white-rgb));
-}
-.abp-date-picker__day[data-disabled],
-.abp-date-picker__day[data-outside-view] {
-  opacity: 0.35;
-}
-.abp-date-picker__day[data-today]:not([data-selected]) {
-  box-shadow: inset 0 0 0 1px var(--bs-primary);
 }
 </style>

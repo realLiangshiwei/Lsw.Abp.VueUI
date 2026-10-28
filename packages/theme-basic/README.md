@@ -1,7 +1,7 @@
 # @lsw-abpvue/theme-basic
 
 The default theme of [Lsw.Abp.VueUI](https://github.com/realLiangshiwei/Lsw.Abp.VueUI), an
-**unofficial** Vue UI for the [ABP Framework](https://abp.io). The twelve contracts of
+**unofficial** Vue UI for the [ABP Framework](https://abp.io). The thirteen contracts of
 `@lsw-abpvue/theme-shared` implemented with [reka-ui](https://reka-ui.com) for behaviour
 and Bootstrap 5 for looks, plus the three layouts an ABP application is rendered in.
 

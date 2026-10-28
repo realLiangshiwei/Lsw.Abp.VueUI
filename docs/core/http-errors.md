@@ -11,7 +11,7 @@ The transport reports failed requests; `theme-shared` decides how they appear. B
 | 10 | `AuthenticationErrorHandler` | Sends a supported 401 to the authentication flow |
 | 20 | `TenantResolveErrorHandler` | Reports a tenant resolution failure and clears the selection |
 | 30 | `ValidationErrorHandler` | Sends validation errors to an active registered form |
-| 40 | `AbpFormatErrorHandler` | Shows the ABP envelope, using a dialog when details exist |
+| 40 | `AbpFormatErrorHandler` | Shows the ABP envelope in an error dialog |
 | 50 | `StatusCodeErrorHandler` | Shows the error page for supported HTTP statuses |
 | 99 | `UnknownStatusCodeErrorHandler` | Handles the remaining errors |
 
@@ -61,6 +61,8 @@ async function saveName(name: string): Promise<string | undefined> {
 ~~~
 
 The caller must display the returned message. `skipHandleError` suppresses all global reporting for this request, including automatic field-error dispatch; attach field messages yourself if needed. It does not convert a rejection into success.
+
+Business errors use one error dialog, matching ABP Angular. Field validation stays on the active form and successful saves use notifications. A consumer using `skipHandleError` may call `HttpErrorHandlerService.handle(error)` after checking its request context; it must not also render the same business envelope inline or as a toast. Requests reported automatically must not be reported a second time.
 
 ## Error pages
 

@@ -7,6 +7,7 @@ import {
 import { plainTheme } from '@lsw-abpvue/theme-shared/testing';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h, KeepAlive, ref } from 'vue';
 import type { AccountAdminSettings, AccountSettingSection } from '../models/settings.js';
 import { AccountSettingsService } from '@lsw-abpvue/account-pro/proxy';
 import AccountSettings from './AccountSettings.vue';
@@ -17,7 +18,7 @@ afterEach(() => {
   wrappers.splice(0).forEach(wrapper => wrapper.unmount());
   injectors.splice(0).forEach(injector => injector.destroy());
 });
-async function setup(allowed = true, sharedTenant = false) {
+async function setup(allowed = true, sharedTenant = false, switchable = false) {
   const settings: Pick<AccountAdminSettings, 'general' | 'external' | 'twoFactor' | 'captcha'> = {
     general: {
       isSelfRegistrationEnabled: true,
@@ -76,13 +77,23 @@ async function setup(allowed = true, sharedTenant = false) {
   const config = injector.get(ConfigStateService);
   config.setState({
     ...config.snapshot(),
+    currentUser: { ...config.snapshot().currentUser, id: 'operator', isAuthenticated: true },
     currentTenant: { isAvailable: sharedTenant, id: sharedTenant ? 'shared-tenant' : null },
     multiTenancy: { ...config.snapshot().multiTenancy, userSharingStrategy: sharedTenant ? 1 : 0 },
     auth: { grantedPolicies: { 'AbpAccount.SettingManagement': allowed } },
     features: { values: { 'Identity.TwoFactor': 'Optional' } },
   });
   vi.spyOn(config, 'refreshAppState').mockImplementation(() => Promise.resolve(config.snapshot()));
-  const wrapper = mount(AccountSettings, {
+  const active = ref(true);
+  const page = switchable
+    ? defineComponent({
+        setup: () => () =>
+          h(KeepAlive, null, {
+            default: () => (active.value ? h(AccountSettings) : h('p', 'another category')),
+          }),
+      })
+    : AccountSettings;
+  const wrapper = mount(page, {
     global: {
       provide: { [ABP_INJECTOR_KEY as symbol]: injector },
       mocks: { $t: (key: string) => key },
@@ -90,9 +101,72 @@ async function setup(allowed = true, sharedTenant = false) {
   });
   wrappers.push(wrapper);
   await flushPromises();
-  return { wrapper, settings, get, update, config };
+  return { wrapper, settings, get, update, config, active };
 }
 describe('commercial account settings', () => {
+  it('reads fresh values on returning to the category and preserves edited fields', async () => {
+    const { wrapper, settings, get, active } = await setup(true, false, true);
+    expect(get).toHaveBeenCalledTimes(1);
+    active.value = false;
+    await flushPromises();
+    active.value = true;
+    await flushPromises();
+    await wrapper.findAll('form input[type="checkbox"]')[0]?.setValue(false);
+    active.value = false;
+    await flushPromises();
+    settings.general.enableLocalLogin = false;
+    active.value = true;
+    await flushPromises();
+    expect(get).toHaveBeenCalledTimes(3);
+    const fields = wrapper.findAll('form input[type="checkbox"]');
+    expect((fields[0]?.element as HTMLInputElement).checked).toBe(false);
+    expect((fields[1]?.element as HTMLInputElement).checked).toBe(false);
+  });
+  it('does not show a refresh action while the form is ready', async () => {
+    const { wrapper } = await setup();
+    expect(wrapper.findAll('button').some(button => button.text() === 'AbpUi::Refresh')).toBe(
+      false,
+    );
+  });
+  it('clears account settings drafts when authentication ends', async () => {
+    const { wrapper, config } = await setup();
+    const first = wrapper.find('form input[type="checkbox"]');
+    const original = (first.element as HTMLInputElement).checked;
+    await first.setValue(!original);
+    config.setState({
+      ...config.snapshot(),
+      currentUser: { ...config.snapshot().currentUser, isAuthenticated: false },
+    });
+    await flushPromises();
+    expect(wrapper.find('form').exists()).toBe(false);
+    config.setState({
+      ...config.snapshot(),
+      currentUser: { ...config.snapshot().currentUser, isAuthenticated: true },
+    });
+    await flushPromises();
+    expect((wrapper.find('form input[type="checkbox"]').element as HTMLInputElement).checked).toBe(
+      original,
+    );
+  });
+  it('keeps unsaved edits when switching between account sections', async () => {
+    const { wrapper } = await setup();
+    const first = wrapper.find('form input[type="checkbox"]');
+    const original = (first.element as HTMLInputElement).checked;
+    await first.setValue(!original);
+    await wrapper
+      .findAll('[role="tab"]')
+      .find(tab => tab.text().includes('AccountSettingsTwoFactor'))
+      ?.trigger('click');
+    await flushPromises();
+    await wrapper
+      .findAll('[role="tab"]')
+      .find(tab => tab.text().includes('AccountSettingsGeneral'))
+      ?.trigger('click');
+    await flushPromises();
+    expect((wrapper.find('form input[type="checkbox"]').element as HTMLInputElement).checked).toBe(
+      !original,
+    );
+  });
   it('shows only tenant-editable CAPTCHA fields and the score only for v3', async () => {
     const { wrapper, config } = await setup();
     config.setState({

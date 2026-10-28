@@ -76,8 +76,8 @@ function apply(draft: AuditFilterDraft): void {
   applied.value = entityChangeQuery(draft);
   list.get();
 }
-async function exportChanges(draft: AuditFilterDraft): Promise<void> {
-  const query = { ...entityChangeQuery(draft), sorting: list.query.value.sorting };
+async function exportChanges(): Promise<void> {
+  const query = { ...applied.value, sorting: list.query.value.sorting };
   await exportToExcel(signal =>
     service.exportEntityChangesToExcel(query, { signal, skipHandleError: true }),
   );

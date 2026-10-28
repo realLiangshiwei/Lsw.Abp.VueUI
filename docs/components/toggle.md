@@ -50,6 +50,8 @@ Types come from the public contract and defaults from the current implementation
 | `name`            | `string \| undefined`                            | No       | —            |
 | `ariaDescribedby` | `string \| undefined`                            | No       | —            |
 | `ariaLabel`       | `string \| undefined`                            | No       | —            |
+| `ariaLabelledby`  | `string \| undefined`                            | No       | —            |
+| `ariaControls`    | `string \| undefined`                            | No       | —            |
 
 ### Events
 

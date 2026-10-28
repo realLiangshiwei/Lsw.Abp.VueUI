@@ -20,6 +20,8 @@ import Example from "../../examples/SelectExample.vue";
 
 单选保存一个值；`multiple` 保存数组，初始值使用 `[]`。`clearable` 提供清空操作。占位文字说明尚未选择的状态，不是业务选项。
 
+选项较多且已加载到内存时，可以为单选控件设置 `searchable`，按标签或值筛选。Basic Theme 会按需渲染匹配项；需要服务端搜索时使用 Typeahead。
+
 ## 加载选项
 
 组件接收选项，不负责请求。使用生成的服务或 `RestService` 加载，在首次加载期间显示反馈并禁用控件。编辑记录时，选项中应包含已有值，才能解析它的标签。请求失败不应自动清除已保存的值。
@@ -45,6 +47,7 @@ import Example from "../../examples/SelectExample.vue";
 | `modelValue`      | `AbpOptionValue \| readonly AbpOptionValue[] \| undefined` | 否   | —      |
 | `options`         | `readonly AbpOption[]`                                     | 是   | —      |
 | `multiple`        | `boolean \| undefined`                                     | 否   | —      |
+| `searchable`      | `boolean \| undefined`                                     | 否   | —      |
 | `placeholder`     | `string \| undefined`                                      | 否   | —      |
 | `disabled`        | `boolean \| undefined`                                     | 否   | —      |
 | `readonly`        | `boolean \| undefined`                                     | 否   | —      |

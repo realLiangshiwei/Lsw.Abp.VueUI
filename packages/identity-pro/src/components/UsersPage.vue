@@ -106,7 +106,7 @@
           {{ $t('AbpUi::Cancel') }}
         </AbpButton>
         <AbpButton
-          v-if="snapshot?.mode === 'edit' || writeUncertain"
+          v-if="writeUncertain"
           variant="secondary"
           outline
           :disabled="editor.busy.value"
@@ -302,6 +302,7 @@ import {
   watch,
   watchEffect,
 } from 'vue';
+import { isUncertainWriteError } from '../utils/write-errors.js';
 import { IdentityProPolicyNames } from '@lsw-abpvue/identity-pro/config';
 import type { UserSecurityOperation } from '../models/user-security.js';
 import type { IdentityUserAdvancedFilters } from '../models/user-filters.js';
@@ -808,8 +809,10 @@ function observeWrite<T>(request: Promise<T>): Promise<T> {
   const ownContext = editorContext.value;
   return request.catch((error: unknown) => {
     if (ownSnapshot === snapshot.value && ownContext === contextKey.value && editor.open.value) {
-      writeUncertain.value = true;
-      writeMessage.value = localization.t('AbpUi::ErrorLoadingDatatable');
+      writeUncertain.value = isUncertainWriteError(error);
+      writeMessage.value = writeUncertain.value
+        ? localization.t('AbpUi::ErrorLoadingDatatable')
+        : '';
     }
     throw error;
   });

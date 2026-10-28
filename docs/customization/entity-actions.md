@@ -2,6 +2,8 @@
 
 Row contributors change the built-in action menu. Several visible actions appear in a dropdown; a single action is a button; no visible actions leave no control.
 
+When rendering `AbpGridActions` directly, its `trigger` slot can replace the menu label with an icon. Set `aria-label` to a localized description including the target record. The shared menu stays within the viewport, closes when its surrounding region scrolls, and returns focus to the trigger after an action or Escape.
+
 ## Replace an action
 
 This example replaces Edit and shows it only for active users. This is an example business rule, not Identity's default editing policy.

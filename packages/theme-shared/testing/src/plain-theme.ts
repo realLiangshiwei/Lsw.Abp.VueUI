@@ -1,6 +1,6 @@
 import { useLocalization } from '@lsw-abpvue/core';
-import { provideThemeComponents, type AbpOption } from '@lsw-abpvue/theme-shared';
-import { computed, defineComponent, h, useId, type PropType, type VNodeChild } from 'vue';
+import { provideThemeComponents, type AbpOption, type AbpTreeNode } from '@lsw-abpvue/theme-shared';
+import { computed, defineComponent, h, ref, useId, type PropType, type VNodeChild } from 'vue';
 import type { ThemeUnderTest } from './harness.js';
 import {
   PlainConfirmHost,
@@ -62,6 +62,82 @@ const PlainSpinner = defineComponent({
         role: 'status',
         'aria-label': props.label ?? localization.t('AbpUi::LoadingWithThreeDot'),
       });
+  },
+});
+
+const PlainTree = defineComponent({
+  name: 'PlainTree',
+  props: {
+    items: { type: Array as PropType<readonly AbpTreeNode[]>, required: true },
+    modelValue: { type: String, default: undefined },
+    expanded: { type: Array as PropType<readonly string[]>, default: undefined },
+    ariaLabel: { type: String, default: undefined },
+    disabled: Boolean,
+    draggable: Boolean,
+  },
+  emits: ['update:modelValue', 'update:expanded', 'move'],
+  setup(props, { emit, slots }) {
+    const internal = ref<string[]>([]);
+    const expanded = computed(() => props.expanded ?? internal.value);
+    function toggle(id: string): void {
+      const next = expanded.value.includes(id)
+        ? expanded.value.filter(value => value !== id)
+        : [...expanded.value, id];
+      internal.value = next;
+      emit('update:expanded', next);
+    }
+    function nodes(items: readonly AbpTreeNode[], level = 1): VNodeChild[] {
+      return items.map(item =>
+        h(
+          'li',
+          {
+            role: 'treeitem',
+            'aria-label': item.label,
+            tabindex: props.modelValue === item.id ? 0 : -1,
+            'aria-selected': props.modelValue === item.id,
+            'aria-level': level,
+            'aria-expanded': item.children?.length ? expanded.value.includes(item.id) : undefined,
+            onClick: (event: MouseEvent) => {
+              event.stopPropagation();
+              if (!props.disabled) emit('update:modelValue', item.id);
+            },
+            onKeydown: (event: KeyboardEvent) => {
+              if (props.disabled) return;
+              if (event.key === 'Enter' || event.key === ' ') emit('update:modelValue', item.id);
+              if (
+                event.key === 'ArrowRight' &&
+                item.children?.length &&
+                !expanded.value.includes(item.id)
+              )
+                toggle(item.id);
+              if (event.key === 'ArrowLeft' && expanded.value.includes(item.id)) toggle(item.id);
+            },
+          },
+          [
+            item.children?.length
+              ? h(
+                  'button',
+                  {
+                    type: 'button',
+                    onClick: (event: MouseEvent) => {
+                      event.stopPropagation();
+                      toggle(item.id);
+                    },
+                  },
+                  expanded.value.includes(item.id) ? '−' : '+',
+                )
+              : null,
+            slots.icon?.({ node: item, expanded: expanded.value.includes(item.id), level }),
+            item.label,
+            slots.actions?.({ node: item }),
+            item.children?.length && expanded.value.includes(item.id)
+              ? h('ul', { role: 'group' }, nodes(item.children, level + 1))
+              : null,
+          ],
+        ),
+      );
+    }
+    return () => h('ul', { role: 'tree', 'aria-label': props.ariaLabel }, nodes(props.items));
   },
 });
 
@@ -304,6 +380,7 @@ export const plainTheme: ThemeUnderTest = {
       AbpSelect: PlainSelect,
       AbpDatePicker: PlainDatePicker,
       AbpTypeahead: PlainTypeahead,
+      AbpTree: PlainTree,
     }),
   ],
 };

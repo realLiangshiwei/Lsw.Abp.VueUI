@@ -357,6 +357,7 @@ export const DEFAULT_IDENTITY_PRO_USERS_TOOLBAR_ACTIONS = ToolbarAction.createMa
   {
     text: 'AbpIdentity::Search',
     icon: 'bi bi-person-search',
+    displayText: 'AbpIdentity::Permission:UserLookup',
     permission: `${IdentityProPolicyNames.Users} && ${IdentityProPolicyNames.UsersViewDetails}`,
     action: data => data.getInjected(IDENTITY_PRO_USERS_PAGE).findUser(),
   },

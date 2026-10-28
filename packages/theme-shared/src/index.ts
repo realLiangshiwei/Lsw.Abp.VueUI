@@ -12,6 +12,7 @@ export {
   AbpToastHost,
   AbpToggle,
   AbpTypeahead,
+  AbpTree,
 } from './components/contract-components.js';
 export { defineThemeComponent, useThemeComponent } from './components/theme-component.js';
 export type { ThemeComponent } from './components/theme-component.js';
@@ -24,6 +25,7 @@ export type { AbpConfirmHostProps } from './contracts/confirm-host.js';
 export type {
   AbpDatePickerEmits,
   AbpDatePickerProps,
+  AbpDatePickerSlots,
   AbpDateType,
 } from './contracts/date-picker.js';
 export type {
@@ -117,3 +119,5 @@ export {
 export type { PasswordRules } from './utils/password-validators.js';
 export { useValidationMessages } from './utils/use-validation-messages.js';
 export { VALIDATION_MESSAGES, Validators } from './utils/validators.js';
+
+export type { AbpTreeEmits, AbpTreeNode, AbpTreeProps, AbpTreeSlots } from './contracts/tree.js';

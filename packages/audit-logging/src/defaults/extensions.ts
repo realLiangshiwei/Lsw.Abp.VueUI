@@ -107,6 +107,7 @@ export const DEFAULT_AUDIT_LOGGING_ENTITY_ACTIONS = {
     {
       text: 'AbpAuditLogging::Detail',
       icon: 'bi bi-eye',
+      btnClass: 'abp-audit-detail-action',
       action: data => data.getInjected(AUDIT_LOGS_PAGE).openModal(data.record.id ?? ''),
     },
   ]),

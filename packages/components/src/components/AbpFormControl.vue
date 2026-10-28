@@ -188,6 +188,7 @@ async function search(term: string): Promise<AbpTypeaheadItem[]> {
             :id="id"
             v-model="control.value as string | number | boolean | null"
             :options="options"
+            :searchable="options.length > 100"
             :multiple="prop.type === PropType.MultiSelect"
             :name="prop.name"
             :disabled="control.disabled"

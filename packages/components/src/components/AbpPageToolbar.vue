@@ -52,7 +52,7 @@ function run(action: ToolbarAction<readonly R[]>): void {
           :icon-class="action.icon"
           @click="run(action)"
         >
-          {{ $t(action.text) }}
+          {{ $t(action.displayText ?? action.text) }}
         </AbpButton>
       </slot>
     </template>

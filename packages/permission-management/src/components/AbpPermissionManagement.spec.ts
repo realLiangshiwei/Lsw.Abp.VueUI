@@ -1,6 +1,8 @@
 import {
   ABP_INJECTOR_KEY,
+  AbpHttpError,
   ConfigStateService,
+  HttpErrorReporterService,
   createInjector,
   type Injector,
   type ProviderInput,
@@ -10,7 +12,13 @@ import {
   type GetPermissionListResultDto,
   type UpdatePermissionsDto,
 } from '@lsw-abpvue/permission-management/proxy';
-import { ToasterService } from '@lsw-abpvue/theme-shared';
+import {
+  ConfirmationService,
+  ConfirmationStatus,
+  provideAbpThemeShared,
+  HttpErrorHandlerService,
+  ToasterService,
+} from '@lsw-abpvue/theme-shared';
 import { expectAccessible, plainTheme } from '@lsw-abpvue/theme-shared/testing';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -122,6 +130,86 @@ async function open(providers: ProviderInput[] = []): Promise<{
 }
 
 describe('AbpPermissionManagement', () => {
+  it('shows a rejected save once and retains changed permissions for a direct retry', async () => {
+    const update = vi
+      .fn<Update>()
+      .mockRejectedValueOnce(
+        new AbpHttpError({
+          status: 403,
+          statusText: '',
+          method: 'PUT',
+          url: '/api/permission-management/permissions',
+          error: { message: 'This permission change is not allowed.' },
+        }),
+      )
+      .mockResolvedValue(undefined);
+    const { wrapper, injector } = await open([provideAbpThemeShared(), permissionsService(update)]);
+    checkboxes()[3]?.click();
+    await wrapper.vm.$nextTick();
+    clickSave();
+    await flushPromises();
+    const confirmation = injector.get(ConfirmationService);
+    expect(confirmation.current.value?.message).toBe('This permission change is not allowed.');
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(injector.get(ToasterService).toasts.value).toHaveLength(0);
+    confirmation.clear(ConfirmationStatus.confirm);
+    await flushPromises();
+    expect(
+      wrapper
+        .findAll('button')
+        .find(button => button.text().includes('AbpUi::Save'))
+        ?.attributes('disabled'),
+    ).toBeUndefined();
+    clickSave();
+    await flushPromises();
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(update.mock.calls[1]?.[2]).toEqual(update.mock.calls[0]?.[2]);
+    expect(wrapper.emitted('update:visible')?.at(-1)).toEqual([false]);
+    injector.destroy();
+  });
+
+  it('reports a post-save configuration failure once and reloads without repeating the write', async () => {
+    const update = vi.fn<Update>().mockResolvedValue(undefined);
+    const { wrapper, injector } = await open([provideAbpThemeShared(), permissionsService(update)]);
+    const config = injector.get(ConfigStateService);
+    config.setState({
+      ...config.snapshot(),
+      currentUser: { ...config.snapshot().currentUser, id: 'user-1' },
+    });
+    await flushPromises();
+    injector.get(HttpErrorHandlerService).init();
+    const confirmation = injector.get(ConfirmationService);
+    const feedback = vi.spyOn(confirmation, 'error');
+    const failure = new AbpHttpError({
+      status: 403,
+      statusText: '',
+      method: 'GET',
+      url: '/api/abp/application-configuration',
+      error: { message: 'The configuration could not be read.' },
+    });
+    vi.spyOn(config, 'refreshAppState').mockImplementationOnce(async () => {
+      injector.get(HttpErrorReporterService).reportError(failure);
+      throw failure;
+    });
+    checkboxes()[3]?.click();
+    await wrapper.vm.$nextTick();
+    clickSave();
+    await flushPromises();
+    expect(feedback).toHaveBeenCalledOnce();
+    expect(confirmation.current.value?.message).toBe('The configuration could not be read.');
+    expect(update).toHaveBeenCalledOnce();
+    confirmation.clear(ConfirmationStatus.confirm);
+    await flushPromises();
+    await wrapper
+      .findAll('button')
+      .find(button => button.text().includes('AbpUi::Refresh'))
+      ?.trigger('click');
+    await flushPromises();
+    expect(update).toHaveBeenCalledOnce();
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    injector.destroy();
+  });
+
   it('keeps saving disabled after a failed read and explicitly retries that read', async () => {
     const get = vi
       .fn<PermissionsService['get']>()

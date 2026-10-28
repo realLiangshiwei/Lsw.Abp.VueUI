@@ -48,13 +48,16 @@ import {
   useConfirmation,
   ConfirmationStatus,
   useToaster,
+  HttpErrorHandlerService,
 } from '@lsw-abpvue/theme-shared';
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { isUncertainWriteError } from '../utils/write-errors.js';
 import { canRemoveUserFromTenant } from '../utils/user-operation-policy.js';
 const props = defineProps<{ userId: string }>();
 const emit = defineEmits<{ close: []; saved: [] }>();
 const users = injectAbp(IdentityUserService);
 const config = injectAbp(ConfigStateService);
+const httpErrors = injectAbp(HttpErrorHandlerService);
 const permission = usePermission();
 const localization = useLocalization();
 const confirmation = useConfirmation();
@@ -141,10 +144,11 @@ async function remove(): Promise<void> {
     toaster.success('AbpIdentity::UserRemovedFromTenant');
     emit('saved');
     emit('close');
-  } catch {
-    if (own !== revision) return;
-    uncertain.value = true;
-    message.value = localization.t('AbpUi::ErrorLoadingDatatable');
+  } catch (error) {
+    if (own !== revision || controller.signal.aborted) return;
+    uncertain.value = isUncertainWriteError(error);
+    message.value = uncertain.value ? localization.t('AbpUi::ErrorLoadingDatatable') : '';
+    if (error instanceof AbpHttpError) await httpErrors.handle(error);
   } finally {
     if (own === revision) busy.value = false;
   }

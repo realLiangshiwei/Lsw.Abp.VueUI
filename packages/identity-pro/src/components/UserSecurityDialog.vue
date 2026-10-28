@@ -164,6 +164,7 @@ import {
   Validators,
 } from '@lsw-abpvue/theme-shared';
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { isUncertainWriteError } from '../utils/write-errors.js';
 import type { UserSecurityOperation } from '../models/user-security.js';
 import { generateIdentityPassword } from '../utils/generate-password.js';
 import {
@@ -429,10 +430,10 @@ async function save(): Promise<void> {
     );
     emit('saved');
     emit('close');
-  } catch {
+  } catch (error) {
     if (own === revision) {
-      uncertain.value = true;
-      recoveryMessage.value = localization.t('AbpUi::ErrorLoadingDatatable');
+      uncertain.value = isUncertainWriteError(error);
+      recoveryMessage.value = uncertain.value ? localization.t('AbpUi::ErrorLoadingDatatable') : '';
     }
   } finally {
     if (own === revision) busy.value = false;

@@ -278,7 +278,7 @@ const pageInfo = computed(() => {
           :value="value as PropValue"
         />
         <button
-          v-else-if="prop.action"
+          v-else-if="prop.action && value !== null && value !== undefined && value !== ''"
           type="button"
           class="abp-table-cell-action"
           @click="cellClicked(prop.name, row, index)"

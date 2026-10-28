@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { inject as injectAbp, useConfigState, useLocalization } from '@lsw-abpvue/core';
 import { AbpButton, AbpSpinner, AbpToggle, useToaster } from '@lsw-abpvue/theme-shared';
-import { computed, onMounted, ref, shallowRef } from 'vue';
+import { computed, onMounted, onScopeDispose, ref, shallowRef } from 'vue';
+import { useSettingDraft, useSettingTabRefresh } from '../utils/setting-drafts.js';
 import {
   AccountSettingsService,
   type AccountSettings,
@@ -44,17 +45,34 @@ const dirty = computed(
     (settings.value.isSelfRegistrationEnabled !== saved.value.isSelfRegistrationEnabled ||
       settings.value.enableLocalLogin !== saved.value.enableLocalLogin),
 );
+useSettingDraft(() => dirty.value);
 
-onMounted(async () => {
+let readRevision = 0;
+async function load(refresh = false): Promise<void> {
+  if (busy.value) return;
+  const own = ++readRevision;
+  const previous = { ...settings.value };
+  const before = saved.value;
+  loading.value = true;
   try {
+    if (refresh) await config.refreshAppState();
     const current = await service.get();
+    if (own !== readRevision) return;
     settings.value = { ...current };
+    for (const name of Object.keys(previous) as (keyof AccountSettings)[])
+      if (before && previous[name] !== before[name]) settings.value[name] = previous[name];
     saved.value = { ...current };
+    failed.value = false;
   } catch {
-    failed.value = true;
+    if (own === readRevision) failed.value = true;
   } finally {
-    loading.value = false;
+    if (own === readRevision) loading.value = false;
   }
+}
+onMounted(() => void load());
+useSettingTabRefresh(() => load(true));
+onScopeDispose(() => {
+  readRevision += 1;
 });
 
 async function submit(): Promise<void> {
@@ -74,7 +92,10 @@ async function submit(): Promise<void> {
 
 <template>
   <AbpSpinner v-if="loading" />
-  <p v-else-if="failed" role="alert">{{ $t('AbpUi::DefaultErrorMessage') }}</p>
+  <p v-else-if="failed" role="alert">
+    {{ $t('AbpUi::DefaultErrorMessage') }}
+    <AbpButton variant="secondary" @click="load(true)">{{ $t('AbpUi::Refresh') }}</AbpButton>
+  </p>
   <template v-else>
     <h2 class="h5 mb-3">{{ $t('AbpAccount::Menu:Account') }}</h2>
     <form class="abp-settings__form" novalidate @submit.prevent="submit">

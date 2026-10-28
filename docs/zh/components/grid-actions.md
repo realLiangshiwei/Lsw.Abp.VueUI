@@ -40,13 +40,14 @@ import Example from "../../examples/GridActionsExample.vue";
 
 ### Props
 
-| 名称       | 类型                                   | 必填 | 默认值      |
-| ---------- | -------------------------------------- | ---- | ----------- |
-| `record`   | `R`                                    | 是   | —           |
-| `index`    | `number \| undefined`                  | 否   | `0`         |
-| `actions`  | `readonly RowAction<R>[] \| undefined` | 否   | `undefined` |
-| `disabled` | `boolean \| undefined`                 | 否   | `false`     |
-| `text`     | `string \| undefined`                  | 否   | `undefined` |
+| 名称        | 类型                                   | 必填 | 默认值      |
+| ----------- | -------------------------------------- | ---- | ----------- |
+| `record`    | `R`                                    | 是   | —           |
+| `index`     | `number \| undefined`                  | 否   | `0`         |
+| `actions`   | `readonly RowAction<R>[] \| undefined` | 否   | `undefined` |
+| `disabled`  | `boolean \| undefined`                 | 否   | `false`     |
+| `text`      | `string \| undefined`                  | 否   | `undefined` |
+| `ariaLabel` | `string \| undefined`                  | 否   | `undefined` |
 
 ### Events
 
@@ -54,6 +55,8 @@ import Example from "../../examples/GridActionsExample.vue";
 
 ### Slots
 
-没有命名插槽。
+| 名称      | 上下文          |
+| --------- | --------------- |
+| `trigger` | `() => unknown` |
 
 <!-- component-contract:end -->

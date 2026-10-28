@@ -50,6 +50,8 @@ indeterminate 表示复选框的混合显示状态，例如部分行被选中，
 | `name`            | `string \| undefined`                            | 否   | —            |
 | `ariaDescribedby` | `string \| undefined`                            | 否   | —            |
 | `ariaLabel`       | `string \| undefined`                            | 否   | —            |
+| `ariaLabelledby`  | `string \| undefined`                            | 否   | —            |
+| `ariaControls`    | `string \| undefined`                            | 否   | —            |
 
 ### Events
 

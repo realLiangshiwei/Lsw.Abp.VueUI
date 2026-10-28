@@ -198,6 +198,7 @@ export const PlainSelect = defineComponent({
     modelValue: { type: null, default: undefined },
     options: { type: Array as PropType<readonly AbpOption[]>, default: () => [] },
     multiple: Boolean,
+    searchable: Boolean,
     placeholder: { type: String, default: undefined },
     disabled: Boolean,
     readonly: Boolean,
@@ -211,18 +212,30 @@ export const PlainSelect = defineComponent({
   emits: ['update:modelValue'],
   setup(props, { emit }) {
     const byText = new Map<string, unknown>();
+    const localization = useLocalization();
+    const search = ref('');
 
     return () => {
       byText.clear();
       for (const option of props.options) byText.set(String(option.value), option.value);
 
-      return h(
+      const term = search.value.trim().toLocaleLowerCase();
+      const options =
+        props.searchable && !props.multiple && term
+          ? props.options.filter(
+              option =>
+                option.value === props.modelValue ||
+                option.label.toLocaleLowerCase().includes(term) ||
+                String(option.value).toLocaleLowerCase().includes(term),
+            )
+          : props.options;
+      const select = h(
         'select',
         {
           id: props.id,
           name: props.name,
           multiple: props.multiple,
-          disabled: props.disabled,
+          disabled: props.disabled || props.readonly,
           'aria-invalid': props.invalid ? 'true' : undefined,
           'aria-describedby': props.ariaDescribedby,
           'aria-label': props.ariaLabel,
@@ -237,7 +250,7 @@ export const PlainSelect = defineComponent({
         },
         [
           props.placeholder ? h('option', { value: '' }, props.placeholder) : null,
-          ...props.options.map(option =>
+          ...options.map(option =>
             h(
               'option',
               {
@@ -252,6 +265,20 @@ export const PlainSelect = defineComponent({
           ),
         ],
       );
+      return props.searchable && !props.multiple
+        ? h('span', [
+            h('input', {
+              type: 'search',
+              value: search.value,
+              disabled: props.disabled || props.readonly,
+              'aria-label': `${props.ariaLabel ?? ''} ${localization.t('AbpUi::Search')}`.trim(),
+              onInput: (event: Event) => {
+                search.value = (event.target as HTMLInputElement).value;
+              },
+            }),
+            select,
+          ])
+        : select;
     };
   },
 });
@@ -276,7 +303,7 @@ export const PlainDatePicker = defineComponent({
     ariaLabel: { type: String, default: undefined },
   },
   emits: ['update:modelValue'],
-  setup(props, { emit }) {
+  setup(props, { emit, slots }) {
     const localization = useLocalization();
     return () =>
       h('span', [
@@ -295,6 +322,7 @@ export const PlainDatePicker = defineComponent({
           onInput: (event: Event) =>
             emit('update:modelValue', (event.target as HTMLInputElement).value || null),
         }),
+        slots.calendarFooter?.({ close: () => {} }),
         props.clearable
           ? h(
               'button',

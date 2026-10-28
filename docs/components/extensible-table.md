@@ -65,6 +65,7 @@ Types come from the public contract and defaults from the current implementation
 | Name             | Context                                                           |
 | ---------------- | ----------------------------------------------------------------- |
 | `toolbar`        | `() => unknown`                                                   |
+| `actions`        | `(props: { row: R; index: number }) => unknown`                   |
 | `expanded-row`   | `(props: { row: R; index: number }) => unknown`                   |
 | `empty`          | `() => unknown`                                                   |
 | `cell-${string}` | `(props: { row: R; value: PropValue; index: number }) => unknown` |

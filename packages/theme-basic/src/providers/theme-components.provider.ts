@@ -12,8 +12,9 @@ import AbpSpinner from '../components/AbpSpinner.vue';
 import AbpToastHost from '../components/AbpToastHost.vue';
 import AbpToggle from '../components/AbpToggle.vue';
 import AbpTypeahead from '../components/AbpTypeahead.vue';
+import AbpTree from '../components/AbpTree.vue';
 
-/** The twelve contracts, as this theme implements them. */
+/** The thirteen contracts, as this theme implements them. */
 export function provideThemeBasicComponents(): EnvironmentProviders {
   return makeEnvironmentProviders([
     provideThemeComponents({
@@ -29,6 +30,7 @@ export function provideThemeBasicComponents(): EnvironmentProviders {
       AbpToastHost,
       AbpToggle,
       AbpTypeahead,
+      AbpTree,
     }),
   ]);
 }

@@ -88,6 +88,7 @@
 </template>
 <script setup lang="ts">
 import {
+  AbpHttpError,
   ConfigStateService,
   inject as injectAbp,
   useLocalization,
@@ -102,11 +103,14 @@ import {
   AbpModal,
   AbpSelect,
   AbpSpinner,
+  HttpErrorHandlerService,
 } from '@lsw-abpvue/theme-shared';
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
+import { isUncertainWriteError } from '../utils/write-errors.js';
 const emit = defineEmits<{ close: []; saved: [user: IdentityUserDto] }>();
 const service = injectAbp(IdentityUserService);
 const config = injectAbp(ConfigStateService);
+const httpErrors = injectAbp(HttpErrorHandlerService);
 const permission = usePermission();
 const localization = useLocalization();
 const formId = useId();
@@ -245,10 +249,11 @@ async function save() {
     password.value = '';
     emit('saved', user);
     close();
-  } catch {
+  } catch (failure) {
     if (current(own)) {
-      uncertain.value = true;
-      error.value = localization.t('AbpUi::ErrorLoadingDatatable');
+      uncertain.value = isUncertainWriteError(failure);
+      error.value = uncertain.value ? localization.t('AbpUi::ErrorLoadingDatatable') : '';
+      if (failure instanceof AbpHttpError) await httpErrors.handle(failure);
     }
   } finally {
     if (current(own)) busy.value = false;

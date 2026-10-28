@@ -125,7 +125,7 @@ describe('commercial advanced user filters', () => {
     expect(wrapper.emitted('apply')).toBeUndefined();
   });
 
-  it('clears to active users without submitting or losing the current applied query', async () => {
+  it('clears all applied conditions and immediately refreshes the list', async () => {
     const current = {
       userName: 'Applied',
       roleId: 'role-reader',
@@ -136,16 +136,17 @@ describe('commercial advanced user filters', () => {
     await expand(wrapper);
     await button(wrapper, 'AbpUi::Clear').trigger('click');
     expect(wrapper.get<HTMLInputElement>('input[name="userName"]').element.value).toBe('');
-    expect(wrapper.get<HTMLSelectElement>('select[name="notActive"]').element.value).toBe('false');
-    expect(wrapper.emitted('apply')).toBeUndefined();
-    expect(current).toEqual({
-      userName: 'Applied',
-      roleId: 'role-reader',
-      isExternal: false,
-      notActive: true,
-    });
-    await wrapper.get('form').trigger('submit');
-    expect(wrapper.emitted('apply')?.[0]).toEqual([{ notActive: false }]);
+    expect(wrapper.get<HTMLSelectElement>('select[name="notActive"]').element.value).not.toBe(
+      'true',
+    );
+    expect(wrapper.emitted('apply')?.[0]).toEqual([{}]);
+    expect(wrapper.emitted('update:modelValue')).toEqual(wrapper.emitted('apply'));
+  });
+
+  it('shows the active default while advanced filters are collapsed', () => {
+    const { wrapper } = render();
+    expect(wrapper.text()).toContain('AbpIdentity::Active');
+    expect(wrapper.text()).toContain('AbpUi::Yes');
   });
 
   it('supports the all value independently from boolean false', async () => {
@@ -157,10 +158,10 @@ describe('commercial advanced user filters', () => {
     expect(wrapper.emitted('apply')?.[0]).toEqual([{ isExternal: false }]);
   });
 
-  it('searches all lookup options locally and retains the selected role', async () => {
+  it('selects lookup values without a separate search field', async () => {
     const { wrapper, service } = render({ roleId: 'role-admin', notActive: false });
     await expand(wrapper);
-    await wrapper.get('input[name="roleIdSearch"]').setValue('Read');
+    expect(wrapper.find('input[name="roleIdSearch"]').exists()).toBe(false);
     expect(wrapper.get('select[name="roleId"]').text()).toContain('Readers');
     expect(wrapper.get('select[name="roleId"]').text()).toContain('Administrators');
     await wrapper.get('select[name="roleId"]').setValue('role-reader');

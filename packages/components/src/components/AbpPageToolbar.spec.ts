@@ -108,6 +108,20 @@ describe('AbpPageToolbar', () => {
     ]);
   });
 
+  it('can show a distinct label while preserving the action identity and callback', async () => {
+    const acted = vi.fn();
+    const action = ToolbarAction.create<readonly Book[]>({
+      text: 'AbpIdentity::Search',
+      displayText: 'AbpIdentity::Permission:UserLookup',
+      action: data => acted(data.record),
+    });
+    const wrapper = render([action]);
+    expect(action.text).toBe('AbpIdentity::Search');
+    expect(wrapper.get('button').text()).toBe('AbpIdentity::Permission:UserLookup');
+    await wrapper.get('button').trigger('click');
+    expect(acted).toHaveBeenCalledWith(books);
+  });
+
   it('an action is handed the whole page of records', async () => {
     const acted = vi.fn();
     const wrapper = render([

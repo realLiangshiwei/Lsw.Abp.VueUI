@@ -43,6 +43,7 @@ AbpRecordModal 用于可复用模块基于扩展的页面。单个应用自己�
 | `createTitle` | `LocalizationParam`                         | 是   | —      |
 | `editTitle`   | `LocalizationParam \| undefined`            | 否   | —      |
 | `size`        | `'sm' \| 'md' \| 'lg' \| 'xl' \| undefined` | 否   | —      |
+| `dirty`       | `boolean \| undefined`                      | 否   | —      |
 | `save`        | `(() => void) \| undefined`                 | 否   | —      |
 
 ### Events

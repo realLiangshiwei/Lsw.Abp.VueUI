@@ -115,13 +115,16 @@ import {
   AbpSpinner,
   AbpToggle,
   useToaster,
+  HttpErrorHandlerService,
 } from '@lsw-abpvue/theme-shared';
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { isUncertainWriteError } from '../utils/write-errors.js';
 
 const props = defineProps<{ mode: 'delete' | 'move'; role: IdentityRoleDto }>();
 const emit = defineEmits<{ close: []; saved: [] }>();
 const roles = injectAbp(IdentityRoleService);
 const config = injectAbp(ConfigStateService);
+const httpErrors = injectAbp(HttpErrorHandlerService);
 const permission = usePermission();
 const localization = useLocalization();
 const toaster = useToaster();
@@ -273,6 +276,7 @@ async function save(): Promise<void> {
   const own = revision;
   busy.value = true;
   saveFailed.value = false;
+  let refreshingConfiguration = false;
   try {
     const settings = { signal: pending?.signal, skipHandleError: true };
     if (!moveCompleted.value && (props.mode === 'move' || assign.value)) {
@@ -281,7 +285,9 @@ async function save(): Promise<void> {
       if (props.mode === 'delete') {
         moveCompleted.value = true;
         emit('saved');
+        refreshingConfiguration = true;
         await config.refreshAppState();
+        refreshingConfiguration = false;
         if (own !== revision || !permitted.value) return;
       }
     }
@@ -293,8 +299,11 @@ async function save(): Promise<void> {
     );
     emit('saved');
     await refreshAuthorization();
-  } catch {
-    if (own === revision && !pending?.signal.aborted) saveFailed.value = true;
+  } catch (error) {
+    if (own === revision && !pending?.signal.aborted) {
+      saveFailed.value = refreshingConfiguration || isUncertainWriteError(error);
+      if (!refreshingConfiguration && error instanceof AbpHttpError) await httpErrors.handle(error);
+    }
   } finally {
     if (own === revision) busy.value = false;
   }

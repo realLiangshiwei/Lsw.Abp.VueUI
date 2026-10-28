@@ -20,6 +20,8 @@ Each `AbpOption` has `value` and `label`, with optional `disabled` and `group`. 
 
 Single selection stores one value. `multiple` stores an array; initialize it to `[]`. `clearable` exposes clearing, producing an empty selection. A placeholder describes the absence of a selection; it is not a selectable business value.
 
+For a large in-memory list, set `searchable` on a single-select field to filter choices by label or value. The basic theme renders the matching options on demand; use a typeahead when the server must search instead.
+
 ## Loading options
 
 The component receives options; it does not fetch them. Load through a generated service or `RestService`, show a separate loading state and disable interaction until the initial choices are ready. When editing, include the currently selected value in the available choices so its label can be resolved. Do not erase a stored value just because a request failed.
@@ -45,6 +47,7 @@ Types come from the public contract and defaults from the current implementation
 | `modelValue`      | `AbpOptionValue \| readonly AbpOptionValue[] \| undefined` | No       | —       |
 | `options`         | `readonly AbpOption[]`                                     | Yes      | —       |
 | `multiple`        | `boolean \| undefined`                                     | No       | —       |
+| `searchable`      | `boolean \| undefined`                                     | No       | —       |
 | `placeholder`     | `string \| undefined`                                      | No       | —       |
 | `disabled`        | `boolean \| undefined`                                     | No       | —       |
 | `readonly`        | `boolean \| undefined`                                     | No       | —       |

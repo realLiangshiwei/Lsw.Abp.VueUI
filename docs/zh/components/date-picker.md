@@ -26,6 +26,8 @@ import Example from "../../examples/DatePickerExample.vue";
 
 `min`、`max` 使用与字段类型一致的格式。可选字段可开启 `clearable`；清空后不允许保存时增加 required 验证。readonly 阻止编辑，disabled 还用于加载期间阻止交互。标签和错误属性的绑定方式与[输入框](/zh/components/input)一致。
 
+可通过 `calendarFooter` 插槽在日历内部加入快捷操作；应用快捷操作后调用插槽提供的 `close` 函数关闭弹层。
+
 ## 保存代表时间点的值
 
 生日、出版日期等只表示日历日期的值通常应保留日期字符串。代表具体时间点的预约需要明确时区规则。不能直接给本地值追加 `Z`，这只是把本地钟表时间标为 UTC，没有进行转换。保存前应根据应用约定的时区和 DTO 转换。
@@ -66,6 +68,8 @@ import Example from "../../examples/DatePickerExample.vue";
 
 ### Slots
 
-没有命名插槽。
+| 名称             | 上下文                                        |
+| ---------------- | --------------------------------------------- |
+| `calendarFooter` | `(context: { close: () => void }) => unknown` |
 
 <!-- component-contract:end -->

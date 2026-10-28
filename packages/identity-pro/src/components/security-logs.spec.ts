@@ -101,6 +101,19 @@ async function search(wrapper: VueWrapper) {
   await flushPromises();
 }
 describe('commercial security logs', () => {
+  it('does not offer a filter action for an empty client or correlation id', async () => {
+    const service = api();
+    service.getList.mockResolvedValue({
+      items: [{ ...log, clientId: '', correlationId: undefined }],
+      totalCount: 1,
+    });
+    const { wrapper } = await render(service);
+    for (const name of ['clientId', 'correlationId']) {
+      const cell = wrapper.get(`td[data-column="${name}"]`);
+      expect(cell.find('i').exists()).toBe(false);
+      expect(cell.find('button').exists()).toBe(false);
+    }
+  });
   it('applies a changed username query when navigation reuses the current page', async () => {
     const { wrapper, router, service } = await render();
     await router.push('/identity/security-logs?userName=another-user');
@@ -152,6 +165,23 @@ describe('commercial security logs', () => {
     expect(router.currentRoute.value.query.userName).toBe('initial');
     await search(wrapper);
     expect(router.currentRoute.value.query.userName).toBe('changed');
+  });
+  it('filters by a log value without applying unrelated draft fields', async () => {
+    const { wrapper, service } = await render();
+    await wrapper.get('input[name="clientId"]').setValue('unsubmitted');
+    await wrapper.get('td[data-column="action"] button').trigger('click');
+    await flushPromises();
+    expect(service.getList).toHaveBeenLastCalledWith(
+      expect.objectContaining({ userName: 'initial', action: 'LoginSucceeded' }),
+      expect.anything(),
+    );
+    expect(service.getList).toHaveBeenLastCalledWith(
+      expect.not.objectContaining({ clientId: 'unsubmitted' }),
+      expect.anything(),
+    );
+    expect(wrapper.get<HTMLInputElement>('input[name="clientId"]').element.value).toBe(
+      'unsubmitted',
+    );
   });
   it('clears all applied filters with a single action', async () => {
     const { wrapper, service } = await render();

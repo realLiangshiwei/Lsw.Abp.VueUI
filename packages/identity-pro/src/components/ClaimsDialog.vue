@@ -125,6 +125,7 @@
 
 <script setup lang="ts">
 import {
+  AbpHttpError,
   ConfigStateService,
   inject as injectAbp,
   useLocalization,
@@ -144,8 +145,10 @@ import {
   ConfirmationStatus,
   useConfirmation,
   useToaster,
+  HttpErrorHandlerService,
 } from '@lsw-abpvue/theme-shared';
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { isUncertainWriteError } from '../utils/write-errors.js';
 import type { IdentityClaimSubject, IdentitySubjectClaim } from '../models/claims.js';
 import {
   createIdentityClaimsPayload,
@@ -160,6 +163,7 @@ const emit = defineEmits<{ close: []; saved: [] }>();
 const users = injectAbp(IdentityUserService);
 const roles = injectAbp(IdentityRoleService);
 const config = injectAbp(ConfigStateService);
+const httpErrors = injectAbp(HttpErrorHandlerService);
 const localization = useLocalization();
 const permission = usePermission();
 const confirmation = useConfirmation();
@@ -357,8 +361,11 @@ async function save(): Promise<void> {
     toaster.success('AbpUi::SavedSuccessfully');
     emit('saved');
     close();
-  } catch {
-    if (own === revision && !controller.signal.aborted) saveFailed.value = true;
+  } catch (error) {
+    if (own === revision && !controller.signal.aborted) {
+      saveFailed.value = isUncertainWriteError(error);
+      if (error instanceof AbpHttpError) await httpErrors.handle(error);
+    }
   } finally {
     pending.delete(controller);
     if (own === revision) saving.value = false;

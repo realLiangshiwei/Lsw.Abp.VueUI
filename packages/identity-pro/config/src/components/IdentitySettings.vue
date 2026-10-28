@@ -3,23 +3,36 @@
     <AbpTabList
       :model-value="tab"
       :items="tabs"
+      orientation="horizontal"
       :aria-label="localization.t('AbpIdentity::Menu:IdentityManagement')"
       @update:model-value="selectTab"
-    />
+    >
+      <template #label="{ item }">
+        {{ localization.t(item.text) }}
+        <span
+          v-if="dirtyTabs.includes(item.name as IdentitySettingsTab)"
+          class="text-warning"
+          :title="unsavedText"
+          :aria-label="unsavedText"
+          >●</span
+        >
+      </template>
+    </AbpTabList>
     <AbpSpinner v-if="loading" />
     <div v-else-if="readFailed" role="alert">
       <p>{{ loadFailure }}</p>
-      <AbpButton variant="secondary" @click="load">{{
+      <AbpButton variant="secondary" @click="load(true)">{{
         localization.t('AbpUi::Refresh')
       }}</AbpButton>
     </div>
     <form
       v-else-if="ready"
       novalidate
+      class="abp-settings__form"
       :aria-label="localization.t(activeTitle)"
       @submit.prevent="save"
     >
-      <fieldset :disabled="busy || failed">
+      <fieldset :disabled="busy || failed" class="abp-settings__fields">
         <legend>{{ localization.t(activeTitle) }}</legend>
         <template v-if="tab === 'session'">
           <AbpFormField
@@ -107,9 +120,19 @@
           localization.t('AbpUi::Refresh')
         }}</AbpButton>
       </div>
-      <AbpButton variant="primary" type="submit" :loading="busy" :disabled="failed || !ready">{{
-        localization.t('AbpUi::Save')
-      }}</AbpButton>
+      <div v-if="refreshFailed" role="alert">
+        <p>{{ localization.t('AbpUi::SavedSuccessfully') }}. {{ loadFailure }}</p>
+        <AbpButton variant="secondary" :disabled="busy" @click="retryRefresh">{{
+          localization.t('AbpUi::Refresh')
+        }}</AbpButton>
+      </div>
+      <AbpButton
+        variant="primary"
+        type="submit"
+        :loading="busy"
+        :disabled="failed || refreshFailed || !ready"
+        >{{ localization.t('AbpUi::Save') }}</AbpButton
+      >
     </form>
   </section>
 </template>
@@ -118,6 +141,7 @@
 import { AbpTabList } from '@lsw-abpvue/components';
 import {
   ConfigStateService,
+  WindowService,
   inject as injectAbp,
   useLocalization,
   usePermission,
@@ -128,6 +152,7 @@ import {
   type IdentityLdapSettingsDto,
   type IdentityOAuthSettingsDto,
 } from '@lsw-abpvue/identity-pro/proxy';
+import { useSettingDraft, useSettingTabRefresh } from '@lsw-abpvue/setting-management/config';
 import {
   AbpButton,
   AbpFormField,
@@ -139,7 +164,16 @@ import {
   useConfirmation,
   useToaster,
 } from '@lsw-abpvue/theme-shared';
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
+import {
+  computed,
+  inject as injectVue,
+  onBeforeUnmount,
+  reactive,
+  ref,
+  shallowRef,
+  watch,
+} from 'vue';
+import { matchedRouteKey, onBeforeRouteLeave } from 'vue-router';
 import { IDENTITY_SETTINGS_FIELDS } from '../defaults/identity-settings.js';
 import type {
   IdentitySettingsField,
@@ -158,15 +192,30 @@ const permission = usePermission();
 const localization = useLocalization();
 const toaster = useToaster();
 const confirmation = useConfirmation();
+const windowService = injectAbp(WindowService);
 const tab = ref<IdentitySettingsTab>('password');
 const draft = reactive<Record<string, IdentitySettingsScalar>>({});
 const errors = ref<Record<string, boolean>>({});
-let baseline: Record<string, IdentitySettingsScalar> = {};
+const baseline = shallowRef<Record<string, IdentitySettingsScalar>>({});
+const drafts = reactive<
+  Partial<
+    Record<
+      IdentitySettingsTab,
+      {
+        values: Record<string, IdentitySettingsScalar>;
+        baseline: Record<string, IdentitySettingsScalar>;
+        failed: boolean;
+        refreshFailed: boolean;
+      }
+    >
+  >
+>({});
 const loading = ref(false);
 const busy = ref(false);
 const ready = ref(false);
 const readFailed = ref(false);
 const failed = ref(false);
+const refreshFailed = ref(false);
 let revision = 0;
 let pending: AbortController | undefined;
 const allowed = computed(
@@ -219,9 +268,29 @@ const loadFailure = computed(() => localization.t('AbpUi::ErrorLoadingDatatable'
 const saveFailure = computed(() => localization.t('AbpUi::ErrorLoadingDatatable'));
 const invalidValue = computed(() => localization.t('AbpValidation::ThisFieldIsNotValid.'));
 const secretPlaceholder = computed(() => localization.t('AbpAccount::EnterAValueToUpdateSecret'));
+const unsavedText = computed(() =>
+  localization.t('AbpUi::AreYouSureYouWantToCancelEditingWarningMessage'),
+);
+const dirtyTabs = computed(() =>
+  (Object.keys(titles) as IdentitySettingsTab[]).filter(name => {
+    const saved =
+      name === tab.value && ready.value
+        ? { values: draft, baseline: baseline.value }
+        : drafts[name];
+    return saved && JSON.stringify(saved.values) !== JSON.stringify(saved.baseline);
+  }),
+);
 function selectTab(value: string): void {
-  if (!busy.value && tabs.value.some(item => item.name === value))
+  if (!busy.value && tabs.value.some(item => item.name === value)) {
+    if (ready.value)
+      drafts[tab.value] = {
+        values: { ...draft },
+        baseline: { ...baseline.value },
+        failed: failed.value,
+        refreshFailed: refreshFailed.value,
+      };
     tab.value = value as IdentitySettingsTab;
+  }
 }
 
 function scalar(name: string): string | number | undefined {
@@ -244,14 +313,24 @@ function reset(): void {
   busy.value = false;
   ready.value = false;
   failed.value = false;
+  refreshFailed.value = false;
   readFailed.value = false;
   errors.value = {};
-  baseline = {};
+  baseline.value = {};
   for (const key of Object.keys(draft)) delete draft[key];
 }
-async function load(): Promise<void> {
+async function load(refresh = false): Promise<void> {
   reset();
   if (!allowed.value || !tabs.value.some(item => item.name === tab.value)) return;
+  const saved = drafts[tab.value];
+  if (saved && !refresh) {
+    Object.assign(draft, saved.values);
+    baseline.value = { ...saved.baseline };
+    failed.value = saved.failed;
+    refreshFailed.value = saved.refreshFailed;
+    ready.value = true;
+    return;
+  }
   const own = revision;
   pending = new AbortController();
   const signal = pending.signal;
@@ -280,7 +359,13 @@ async function load(): Promise<void> {
     delete draft.ldapPassword;
     delete draft.clientSecret;
     if (name === 'oauth') draft.clearClientSecret = false;
-    baseline = { ...draft };
+    baseline.value = { ...draft };
+    if (saved) {
+      for (const [key, value] of Object.entries(saved.values))
+        if (value !== saved.baseline[key]) draft[key] = value;
+      failed.value = saved.failed;
+      refreshFailed.value = saved.refreshFailed;
+    }
     ready.value = true;
   } catch {
     if (own === revision && !signal.aborted) readFailed.value = true;
@@ -308,11 +393,19 @@ function validate(): boolean {
   return Object.keys(invalid).length === 0;
 }
 async function save(): Promise<void> {
-  if (!allowed.value || busy.value || !ready.value || failed.value || !validate()) return;
+  if (
+    !allowed.value ||
+    busy.value ||
+    !ready.value ||
+    failed.value ||
+    refreshFailed.value ||
+    !validate()
+  )
+    return;
   const own = revision;
   const name = tab.value;
   const changes = Object.fromEntries(
-    Object.entries(draft).filter(([name, value]) => value !== baseline[name]),
+    Object.entries(draft).filter(([name, value]) => value !== baseline.value[name]),
   );
   const controller = new AbortController();
   pending = controller;
@@ -349,12 +442,36 @@ async function save(): Promise<void> {
         );
     }
     if (own !== revision || controller.signal.aborted) return;
-    await config.refreshAppState();
-    if (own !== revision || controller.signal.aborted) return;
+    delete draft.ldapPassword;
+    delete draft.clientSecret;
+    baseline.value = { ...draft };
     toaster.success('AbpUi::SavedSuccessfully');
+    try {
+      await config.refreshAppState();
+    } catch {
+      if (own === revision && !controller.signal.aborted) refreshFailed.value = true;
+      return;
+    }
+    if (own !== revision || controller.signal.aborted) return;
+    delete drafts[name];
     await load();
   } catch {
     if (own === revision && !controller.signal.aborted) failed.value = true;
+  } finally {
+    if (own === revision) busy.value = false;
+  }
+}
+async function retryRefresh(): Promise<void> {
+  if (!refreshFailed.value || busy.value) return;
+  const own = revision;
+  busy.value = true;
+  try {
+    await config.refreshAppState();
+    if (own !== revision) return;
+    delete drafts[tab.value];
+    await load();
+  } catch {
+    if (own === revision) refreshFailed.value = true;
   } finally {
     if (own === revision) busy.value = false;
   }
@@ -365,18 +482,56 @@ async function reloadAfterFailure(): Promise<void> {
   busy.value = true;
   try {
     const answer = await confirmation.warn(saveFailure.value, 'AbpUi::AreYouSure');
-    if (answer === ConfirmationStatus.confirm && own === revision) await load();
+    if (answer === ConfirmationStatus.confirm && own === revision) {
+      delete drafts[tab.value];
+      await load();
+    }
   } finally {
     if (own === revision) busy.value = false;
   }
 }
 watch(
   [tab, context],
-  () => {
+  (next, previous) => {
+    if (previous && next[1] !== previous[1]) {
+      for (const name of Object.keys(drafts) as IdentitySettingsTab[]) delete drafts[name];
+    }
     if (!tabs.value.some(item => item.name === tab.value)) tab.value = 'password';
     void load();
   },
   { immediate: true, flush: 'sync' },
 );
-onBeforeUnmount(reset);
+const registeredDraft = useSettingDraft(() => dirtyTabs.value.length > 0);
+useSettingTabRefresh(() => {
+  if (busy.value) return;
+  if (ready.value)
+    drafts[tab.value] = {
+      values: { ...draft },
+      baseline: { ...baseline.value },
+      failed: failed.value,
+      refreshFailed: refreshFailed.value,
+    };
+  return load(true);
+});
+if (!registeredDraft && injectVue(matchedRouteKey, undefined)) {
+  onBeforeRouteLeave(async () => {
+    if (!dirtyTabs.value.length) return true;
+    return (
+      (await confirmation.warn(
+        'AbpUi::AreYouSureYouWantToCancelEditingWarningMessage',
+        'AbpUi::AreYouSure',
+      )) === ConfirmationStatus.confirm
+    );
+  });
+}
+function beforeUnload(event: BeforeUnloadEvent): void {
+  if (!dirtyTabs.value.length) return;
+  event.preventDefault();
+  event.returnValue = '';
+}
+if (!registeredDraft) windowService.nativeWindow?.addEventListener('beforeunload', beforeUnload);
+onBeforeUnmount(() => {
+  windowService.nativeWindow?.removeEventListener('beforeunload', beforeUnload);
+  reset();
+});
 </script>

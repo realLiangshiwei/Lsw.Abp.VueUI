@@ -35,3 +35,5 @@ const moduleRoute = lazyRoutes('/setting-management', () =>
 提供邮件、账户和时区页签。默认账户页签只读显示本地登录与自注册设置，开源账户模块没有更新它们的端点。宿主可用可写适配器替换 `/config` 的 `AccountSettingsService`，要求的策略应匹配自定义 API。先注册设置配置，再注册功能配置。自定义页签使用 `SettingTabsService`，见[资料与设置页签](/zh/customization/profile-settings)。
 
 服务和 DTO 从 `@lsw-abpvue/setting-management/proxy` 导入。启动配置从包的 `/config` 入口导入，页面贡献者传给对应路由工厂。
+
+各类别在内存中保留未保存的编辑。切回类别时重新读取当前设置，保留已编辑字段并更新未编辑字段。身份、租户或可见类别变化会清理缓存实例。自定义类别可使用 Vue 的 `onActivated`，或从 `/config` 导入 `useSettingTabRefresh`，在首次加载后再次进入时刷新。通过 `useSettingDraft` 注册修改状态，可接入页面的未保存修改保护。

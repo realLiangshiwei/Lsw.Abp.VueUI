@@ -5,20 +5,31 @@
     :aria-label="localization.t('AbpAuditLogging::Menu:AuditLogging')"
   >
     <AbpTabList
-      v-model="tab"
+      :model-value="tab"
       :items="tabs"
       orientation="horizontal"
       :aria-label="localization.t('AbpAuditLogging::Menu:AuditLogging')"
-    />
+      @update:model-value="selectTab"
+    >
+      <template #label="{ item }">
+        {{ localization.t(item.text) }}
+        <span
+          v-if="isDirty(item.name)"
+          class="text-warning"
+          :title="localization.t('AbpUi::AreYouSureYouWantToCancelEditingWarningMessage')"
+          >●</span
+        >
+      </template>
+    </AbpTabList>
     <AbpSpinner v-if="loading" />
     <p v-else-if="readFailed" role="alert">
       {{ localization.t('AbpUi::ErrorLoadingDatatable')
-      }}<AbpButton variant="secondary" @click="load">{{
+      }}<AbpButton variant="secondary" @click="load(true)">{{
         localization.t('AbpUi::Refresh')
       }}</AbpButton>
     </p>
     <form v-else-if="ready" novalidate :aria-label="localization.t(title)" @submit.prevent="save">
-      <fieldset :disabled="saving || saved">
+      <fieldset :disabled="saving || saved || writeUncertain">
         <AbpFormField
           v-if="tab === 'global'"
           v-slot="control"
@@ -82,10 +93,17 @@
           localization.t('AbpAccount::Save')
         }}</AbpButton>
       </fieldset>
-      <p v-if="saveFailed" role="alert">{{ saveError }}</p>
-      <AbpButton v-if="saved" variant="secondary" :disabled="saving" @click="refresh">{{
-        localization.t('AbpUi::Refresh')
-      }}</AbpButton>
+      <p v-if="saveFailed" role="alert">
+        <template v-if="saved">{{ localization.t('AbpUi::SavedSuccessfully') }}. </template
+        >{{ saveError }}
+      </p>
+      <AbpButton
+        v-if="saved || writeUncertain"
+        variant="secondary"
+        :disabled="saving"
+        @click="saved ? refresh() : reconcile()"
+        >{{ localization.t('AbpUi::Refresh') }}</AbpButton
+      >
     </form>
   </section>
 </template>
@@ -110,6 +128,7 @@ import {
   AbpToggle,
   useToaster,
 } from '@lsw-abpvue/theme-shared';
+import { useSettingDraft, useSettingTabRefresh } from '@lsw-abpvue/setting-management/config';
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { AuditLoggingPolicyNames } from '../enums/route-names.js';
 const service = inject(AuditLogSettingsService);
@@ -148,14 +167,61 @@ const defaults = () => ({
   expiredDeleterPeriod: 0,
 });
 const draft = reactive(defaults());
+const baseline = ref(defaults());
+const drafts = reactive<
+  Record<
+    string,
+    {
+      values: ReturnType<typeof defaults>;
+      baseline: ReturnType<typeof defaults>;
+      saved: boolean;
+      saveFailed: boolean;
+      saveError: string;
+      writeUncertain: boolean;
+    }
+  >
+>({});
 const loading = ref(false);
 const saving = ref(false);
 const ready = ref(false);
 const readFailed = ref(false);
 const saveFailed = ref(false);
 const saved = ref(false);
+const writeUncertain = ref(false);
 const saveError = ref('');
 const invalid = ref(false);
+function isDirty(name: string): boolean {
+  const current =
+    name === tab.value && ready.value ? { values: draft, baseline: baseline.value } : drafts[name];
+  return !!current && JSON.stringify(current.values) !== JSON.stringify(current.baseline);
+}
+useSettingDraft(() => tabs.value.some(item => isDirty(item.name)));
+useSettingTabRefresh(() => {
+  if (saving.value) return;
+  if (ready.value)
+    drafts[tab.value] = {
+      values: { ...draft },
+      baseline: { ...baseline.value },
+      saved: saved.value,
+      saveFailed: saveFailed.value,
+      saveError: saveError.value,
+      writeUncertain: writeUncertain.value,
+    };
+  return load(true);
+});
+function selectTab(value: string): void {
+  if (saving.value || !tabs.value.some(item => item.name === value)) return;
+  if (ready.value)
+    drafts[tab.value] = {
+      values: { ...draft },
+      baseline: { ...baseline.value },
+      saved: saved.value,
+      saveFailed: saveFailed.value,
+      saveError: saveError.value,
+      writeUncertain: writeUncertain.value,
+    };
+  tab.value = value;
+}
 let controller = new AbortController();
 const cutoff = computed(() => {
   const days = Number(draft.expiredDeleterPeriod);
@@ -180,11 +246,23 @@ function reset(): void {
       false;
   saveError.value = '';
   saved.value = false;
+  writeUncertain.value = false;
   Object.assign(draft, defaults());
 }
-async function load(): Promise<void> {
+async function load(refresh = false): Promise<void> {
   reset();
   if (!allowed.value || (tab.value === 'global' && tenant.value)) return;
+  const cached = drafts[tab.value];
+  if (cached && !refresh) {
+    Object.assign(draft, cached.values);
+    baseline.value = { ...cached.baseline };
+    saved.value = cached.saved;
+    saveFailed.value = cached.saveFailed;
+    saveError.value = cached.saveError;
+    writeUncertain.value = cached.writeUncertain;
+    ready.value = true;
+    return;
+  }
   loading.value = true;
   const signal = controller.signal;
   try {
@@ -193,11 +271,18 @@ async function load(): Promise<void> {
         ? await service.getGlobal({ signal, skipHandleError: true })
         : await service.get({ signal, skipHandleError: true });
     if (signal.aborted) return;
-    Object.assign(draft, {
-      isPeriodicDeleterEnabled: value.isPeriodicDeleterEnabled ?? false,
-      isExpiredDeleterEnabled: value.isExpiredDeleterEnabled ?? false,
-      expiredDeleterPeriod: value.expiredDeleterPeriod ?? 0,
-    });
+    Object.assign(draft, settingValues(value));
+    baseline.value = { ...draft };
+    if (cached) {
+      for (const key of Object.keys(draft) as (keyof typeof draft)[]) {
+        if (cached.values[key] !== cached.baseline[key])
+          Object.assign(draft, { [key]: cached.values[key] });
+      }
+      saved.value = cached.saved;
+      saveFailed.value = cached.saveFailed;
+      saveError.value = cached.saveError;
+      writeUncertain.value = cached.writeUncertain;
+    }
     ready.value = true;
   } catch {
     if (!signal.aborted) readFailed.value = true;
@@ -211,6 +296,7 @@ async function save(): Promise<void> {
     !ready.value ||
     saving.value ||
     saved.value ||
+    writeUncertain.value ||
     (tab.value === 'global' && tenant.value)
   )
     return;
@@ -234,8 +320,56 @@ async function save(): Promise<void> {
       );
     else await service.update(input, { signal, skipHandleError: true });
     if (signal.aborted) return;
+    baseline.value = { ...draft, expiredDeleterPeriod: period };
+    draft.expiredDeleterPeriod = period;
+    delete drafts[tab.value];
     saved.value = true;
     await refresh();
+  } catch (error) {
+    if (!signal.aborted) {
+      writeUncertain.value =
+        !saved.value &&
+        !(
+          error instanceof AbpHttpError &&
+          error.status >= 400 &&
+          error.status < 500 &&
+          error.status !== 408
+        );
+      reportFailure(error);
+    }
+  } finally {
+    if (!signal.aborted) saving.value = false;
+  }
+}
+function settingValues(value: AuditLogGlobalSettingsDto): ReturnType<typeof defaults> {
+  return {
+    isPeriodicDeleterEnabled: value.isPeriodicDeleterEnabled ?? false,
+    isExpiredDeleterEnabled: value.isExpiredDeleterEnabled ?? false,
+    expiredDeleterPeriod: value.expiredDeleterPeriod ?? 0,
+  };
+}
+async function reconcile(): Promise<void> {
+  if (!writeUncertain.value || !allowed.value || saving.value) return;
+  const signal = controller.signal;
+  saving.value = true;
+  try {
+    const value =
+      tab.value === 'global'
+        ? await service.getGlobal({ signal, skipHandleError: true })
+        : await service.get({ signal, skipHandleError: true });
+    if (signal.aborted) return;
+    baseline.value = settingValues(value);
+    const expected = {
+      ...draft,
+      expiredDeleterPeriod: draft.isExpiredDeleterEnabled ? Number(draft.expiredDeleterPeriod) : 0,
+    };
+    writeUncertain.value = false;
+    saveFailed.value = false;
+    if (JSON.stringify(expected) === JSON.stringify(baseline.value)) {
+      Object.assign(draft, baseline.value);
+      saved.value = true;
+      await refresh();
+    }
   } catch (error) {
     if (!signal.aborted) reportFailure(error);
   } finally {
@@ -270,11 +404,12 @@ function reportFailure(error: unknown): void {
 watch(
   context,
   () => {
+    for (const name of Object.keys(drafts)) delete drafts[name];
     reset();
     tab.value = tenant.value ? 'general' : 'global';
   },
   { flush: 'sync' },
 );
-watch([context, tab], load, { immediate: true });
+watch([context, tab], () => void load(), { immediate: true });
 onBeforeUnmount(reset);
 </script>

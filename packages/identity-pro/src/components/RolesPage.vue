@@ -48,14 +48,6 @@
         <AbpButton variant="secondary" outline :disabled="editor.busy.value" @click="close">{{
           localization.t('AbpUi::Cancel')
         }}</AbpButton>
-        <AbpButton
-          v-if="pendingRole"
-          variant="secondary"
-          outline
-          :disabled="editor.busy.value"
-          @click="reloadEditor(close)"
-          >{{ localization.t('AbpUi::Refresh') }}</AbpButton
-        >
         <AbpButton :disabled="!canSave" :loading="editor.busy.value" @click="save">{{
           localization.t('AbpUi::Save')
         }}</AbpButton>
@@ -121,7 +113,12 @@ import {
   AbpPermissionManagement,
   PermissionManagementComponents,
 } from '@lsw-abpvue/permission-management';
-import { AbpButton, AbpSpinner, useToaster } from '@lsw-abpvue/theme-shared';
+import {
+  AbpButton,
+  AbpSpinner,
+  HttpErrorHandlerService,
+  useToaster,
+} from '@lsw-abpvue/theme-shared';
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { IdentityProComponents } from '../enums/components.js';
 import { IDENTITY_PRO_ROLES_PAGE } from '../tokens/roles-page.token.js';
@@ -140,6 +137,7 @@ const config = injectAbp(ConfigStateService);
 const permission = usePermission();
 const localization = useLocalization();
 const toaster = useToaster();
+const httpErrors = injectAbp(HttpErrorHandlerService);
 const contextKey = computed(() =>
   JSON.stringify([
     config.snapshot().currentUser.id,
@@ -289,16 +287,6 @@ async function show(role?: IdentityRoleDto): Promise<void> {
   }
 }
 
-async function reloadEditor(close: () => Promise<void>): Promise<void> {
-  if (!pendingRole.value || editor.busy.value) return;
-  const role = pendingRole.value;
-  const ownContext = contextKey.value;
-  await close();
-  if (editor.open.value || ownContext !== contextKey.value) return;
-  await nextTick();
-  await show(role);
-}
-
 async function save(): Promise<void> {
   const form = editor.form.value;
   if (!canSave.value || !form || editor.busy.value) return;
@@ -321,16 +309,11 @@ async function save(): Promise<void> {
       await refreshEffectiveConfiguration();
   } catch (error) {
     if (own !== revision || pending?.signal.aborted) return;
-    form.form.setServerErrors(
-      error instanceof AbpHttpError && error.error?.validationErrors?.length
-        ? error.error.validationErrors
-        : [
-            {
-              message: localization.t('AbpUi::ErrorLoadingDatatable'),
-              members: [],
-            },
-          ],
-    );
+    if (error instanceof AbpHttpError) await httpErrors.handle(error);
+    else
+      form.form.setServerErrors([
+        { message: localization.t('AbpUi::ErrorLoadingDatatable'), members: [] },
+      ]);
   } finally {
     if (own === revision) editor.busy.value = false;
   }

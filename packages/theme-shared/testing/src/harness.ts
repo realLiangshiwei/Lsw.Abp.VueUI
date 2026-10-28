@@ -14,7 +14,7 @@ import { nextTick, type Component } from 'vue';
 export interface ThemeUnderTest {
   /** Shown in the test names, so a failure says which theme failed. */
   name: string;
-  /** Everything needed to resolve the twelve contracts, e.g. `provideAbpThemeBasic()`. */
+  /** Everything needed to resolve the thirteen contracts, e.g. `provideAbpThemeBasic()`. */
   providers: readonly ProviderInput[];
   /**
    * Opens an overlay control. The default clicks whatever has `aria-expanded`, which

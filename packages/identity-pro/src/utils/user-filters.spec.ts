@@ -87,6 +87,7 @@ describe('commercial user filter query', () => {
     expect(buildIdentityUserListQuery(query, filters)).toEqual({
       ...query,
       ...filters,
+      maxCreationTime: '2026-10-02T23:59:59.9999999',
       extraProperties: { Company: 'ABP', Department: 'QA', Shared: 'advanced' },
     });
     expect(filters.extraProperties).toEqual({ Department: 'QA', Shared: 'advanced' });
@@ -137,11 +138,20 @@ describe('commercial user filter query', () => {
   it('uses local calendar days for Today and handles month and year boundaries', () => {
     expect(getIdentityUserTodayDateRange(new Date(2026, 9, 31, 23, 30))).toEqual({
       from: '2026-10-31',
-      to: '2026-11-01',
+      to: '2026-10-31',
     });
     expect(getIdentityUserTodayDateRange(new Date(2026, 11, 31, 23, 30))).toEqual({
       from: '2026-12-31',
-      to: '2027-01-01',
+      to: '2026-12-31',
+    });
+  });
+
+  it('uses the configured time zone for Today near midnight', () => {
+    expect(
+      getIdentityUserTodayDateRange(new Date('2026-10-28T00:30:00Z'), 'America/Los_Angeles'),
+    ).toEqual({
+      from: '2026-10-27',
+      to: '2026-10-27',
     });
   });
 });

@@ -40,13 +40,14 @@ Types come from the public contract and defaults from the current implementation
 
 ### Props
 
-| Name       | Type                                   | Required | Default     |
-| ---------- | -------------------------------------- | -------- | ----------- |
-| `record`   | `R`                                    | Yes      | —           |
-| `index`    | `number \| undefined`                  | No       | `0`         |
-| `actions`  | `readonly RowAction<R>[] \| undefined` | No       | `undefined` |
-| `disabled` | `boolean \| undefined`                 | No       | `false`     |
-| `text`     | `string \| undefined`                  | No       | `undefined` |
+| Name        | Type                                   | Required | Default     |
+| ----------- | -------------------------------------- | -------- | ----------- |
+| `record`    | `R`                                    | Yes      | —           |
+| `index`     | `number \| undefined`                  | No       | `0`         |
+| `actions`   | `readonly RowAction<R>[] \| undefined` | No       | `undefined` |
+| `disabled`  | `boolean \| undefined`                 | No       | `false`     |
+| `text`      | `string \| undefined`                  | No       | `undefined` |
+| `ariaLabel` | `string \| undefined`                  | No       | `undefined` |
 
 ### Events
 
@@ -54,6 +55,8 @@ No component-specific events are declared.
 
 ### Slots
 
-No named slots.
+| Name      | Context         |
+| --------- | --------------- |
+| `trigger` | `() => unknown` |
 
 <!-- component-contract:end -->

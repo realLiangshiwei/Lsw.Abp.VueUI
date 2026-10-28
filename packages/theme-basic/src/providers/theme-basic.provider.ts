@@ -11,7 +11,7 @@ import { ThemeModeService } from '../services/theme-mode.service.js';
 import { provideThemeBasicComponents } from './theme-components.provider.js';
 
 /**
- * Installs the basic theme: the twelve contracts, and everything `theme-shared` needs at
+ * Installs the basic theme: the thirteen contracts, and everything `theme-shared` needs at
  * application scope. An application provides this rather than `provideAbpThemeShared()`.
  */
 export function provideAbpThemeBasic(): EnvironmentProviders {

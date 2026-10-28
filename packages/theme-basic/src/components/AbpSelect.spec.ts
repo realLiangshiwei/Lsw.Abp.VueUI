@@ -1,6 +1,6 @@
 import { ABP_INJECTOR_KEY, createInjector, type Injector } from '@lsw-abpvue/core';
 import type { AbpSelectProps } from '@lsw-abpvue/theme-shared';
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import AbpSelect from './AbpSelect.vue';
 
@@ -25,7 +25,7 @@ function render(props: Partial<AbpSelectProps> = {}) {
       placeholder: 'Choose an option',
       ...props,
     },
-    global: { provide: { [ABP_INJECTOR_KEY]: injector } },
+    global: { provide: { [ABP_INJECTOR_KEY]: injector }, mocks: { $t: (key: string) => key } },
   });
   wrappers.push(wrapper);
   injectors.push(injector);
@@ -33,6 +33,13 @@ function render(props: Partial<AbpSelectProps> = {}) {
 }
 
 describe('AbpSelect', () => {
+  it('retains the first typed search term when the searchable selector opens', async () => {
+    const wrapper = render({ searchable: true });
+    const input = wrapper.get<HTMLInputElement>('input[role="combobox"]');
+    await input.setValue('Rea');
+    await flushPromises();
+    expect(input.element.value).toBe('Rea');
+  });
   it('announces an invalid selection and clears the state when corrected', async () => {
     const wrapper = render({ invalid: true, ariaDescribedby: 'selection-errors' });
     expect(wrapper.get('[role="combobox"]').attributes('aria-invalid')).toBe('true');

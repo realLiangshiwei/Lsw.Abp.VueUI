@@ -46,6 +46,8 @@ AbpPageToolbar 用于可复用模块基于扩展的页面。单个应用自己�
 
 ### Slots
 
-没有命名插槽。
+| 名称     | 上下文                                                                                       |
+| -------- | -------------------------------------------------------------------------------------------- |
+| `action` | `(props: { action: ToolbarAction<readonly R[]>; data: PropData<readonly R[]>; }) => unknown` |
 
 <!-- component-contract:end -->

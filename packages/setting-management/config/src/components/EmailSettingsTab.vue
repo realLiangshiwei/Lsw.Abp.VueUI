@@ -19,8 +19,9 @@ import {
   useValidationMessages,
   Validators,
 } from '@lsw-abpvue/theme-shared';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, onScopeDispose, ref } from 'vue';
 import { SettingManagementPolicyNames } from '../enums/policy-names.js';
+import { useSettingDraft, useSettingTabRefresh } from '../utils/setting-drafts.js';
 
 const settings = injectAbp(EmailSettingsService);
 const configState = injectAbp(ConfigStateService);
@@ -29,6 +30,7 @@ const toaster = useToaster();
 const messagesOf = useValidationMessages();
 
 const loading = ref(true);
+const failed = ref(false);
 const busy = ref(false);
 const testOpen = ref(false);
 const testBusy = ref(false);
@@ -44,6 +46,7 @@ const form = useAbpForm({
   smtpUserName: { value: '' },
   smtpPassword: { value: '' },
 });
+useSettingDraft(() => form.dirty);
 
 const testForm = useAbpForm({
   senderEmailAddress: { value: '', validators: [Validators.required(), Validators.email()] },
@@ -76,10 +79,18 @@ const subjectErrors = testErrorsOf('subject');
 // The server never sends the password back, so an empty box means "leave it alone".
 const credentialsShown = computed(() => !form.value.smtpUseDefaultCredentials);
 
-onMounted(async () => {
+let readController: AbortController | undefined;
+async function load(): Promise<void> {
+  if (busy.value) return;
+  readController?.abort();
+  const controller = new AbortController();
+  readController = controller;
+  loading.value = true;
+  failed.value = false;
   try {
-    const current = await settings.get();
-    form.patch({
+    const current = await settings.get({ signal: controller.signal });
+    if (controller.signal.aborted) return;
+    const values = {
       defaultFromDisplayName: current.defaultFromDisplayName ?? '',
       defaultFromAddress: current.defaultFromAddress ?? '',
       smtpHost: current.smtpHost ?? '',
@@ -89,11 +100,21 @@ onMounted(async () => {
       smtpDomain: current.smtpDomain ?? '',
       smtpUserName: current.smtpUserName ?? '',
       smtpPassword: '',
-    });
+    };
+    form.patch(
+      Object.fromEntries(
+        Object.entries(values).filter(([name]) => !form.controls[name as Field].dirty),
+      ),
+    );
+  } catch {
+    if (!controller.signal.aborted) failed.value = true;
   } finally {
-    loading.value = false;
+    if (!controller.signal.aborted) loading.value = false;
   }
-});
+}
+onMounted(() => void load());
+useSettingTabRefresh(load);
+onScopeDispose(() => readController?.abort());
 
 async function submit(): Promise<void> {
   if (!form.validate()) return;
@@ -101,7 +122,7 @@ async function submit(): Promise<void> {
 
   try {
     await settings.update(form.value);
-    form.controls.smtpPassword.reset('');
+    form.reset({ ...form.value, smtpPassword: '' });
     toaster.success('AbpSettingManagement::SavedSuccessfully');
   } finally {
     busy.value = false;
@@ -138,7 +159,10 @@ async function sendTest(): Promise<void> {
 
 <template>
   <AbpSpinner v-if="loading" />
-
+  <p v-else-if="failed" role="alert">
+    {{ $t('AbpUi::ErrorLoadingDatatable') }}
+    <AbpButton variant="secondary" @click="load">{{ $t('AbpUi::Refresh') }}</AbpButton>
+  </p>
   <template v-else>
     <h2 class="h5 mb-3">{{ $t('AbpSettingManagement::Menu:Emailing') }}</h2>
 

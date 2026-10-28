@@ -66,6 +66,8 @@ export interface EntityActionOptions<R> extends ActionOptions<R> {
 }
 
 export interface ToolbarActionOptions<R> extends ActionOptions<R> {
+  /** Display label when it differs from the stable `text` identifier. */
+  displayText?: string | undefined;
   /** Renders a component with the toolbar data instead of the default button. */
   component?: Component | undefined;
 }
@@ -99,10 +101,12 @@ export class EntityAction<R = unknown> extends Action<R> {
  */
 export class ToolbarAction<R = unknown> extends Action<R> {
   readonly component: Component | undefined;
+  readonly displayText: string | undefined;
 
   constructor(options: ToolbarActionOptions<R>) {
     super(options);
     this.component = options.component;
+    this.displayText = options.displayText;
   }
 
   /** @param options What the button is */

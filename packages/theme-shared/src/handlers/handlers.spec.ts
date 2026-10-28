@@ -138,11 +138,12 @@ describe('ValidationErrorHandler', () => {
   it('leaves them to the envelope handler when no form is listening', async () => {
     const injector = create();
 
-    await injector.get(HttpErrorHandlerService).handle(rejected());
-
-    expect(injector.get(ToasterService).toasts.value[0]?.message).toBe(
-      'Your request is not valid!',
-    );
+    const handled = injector.get(HttpErrorHandlerService).handle(rejected());
+    const confirmation = injector.get(ConfirmationService);
+    expect(confirmation.current.value?.message).toBe('Your request is not valid!');
+    expect(injector.get(ToasterService).toasts.value).toHaveLength(0);
+    confirmation.clear(ConfirmationStatus.confirm);
+    await handled;
   });
 
   it('stops taking them once the form has unregistered', async () => {
@@ -151,24 +152,36 @@ describe('ValidationErrorHandler', () => {
     const stop = injector.get(ValidationErrorService).register(form);
     stop();
 
-    await injector.get(HttpErrorHandlerService).handle(rejected());
-
+    const handled = injector.get(HttpErrorHandlerService).handle(rejected());
     expect(form.setServerErrors).not.toHaveBeenCalled();
+    expect(injector.get(ConfirmationService).current.value?.severity).toBe('error');
+    injector.get(ConfirmationService).clear(ConfirmationStatus.confirm);
+    await handled;
   });
 });
 
 describe('AbpFormatErrorHandler', () => {
-  it('shows a message on its own as a toast', async () => {
+  it('shows a business message once in an error dialog without a toast or inline error', async () => {
     const injector = create();
-
-    await injector
-      .get(HttpErrorHandlerService)
-      .handle(failure({ error: { message: 'There is already a user with this name.' } }));
-
-    expect(injector.get(ToasterService).toasts.value[0]).toMatchObject({
+    const form = { setServerErrors: vi.fn() };
+    injector.get(ValidationErrorService).register(form);
+    const handled = injector.get(HttpErrorHandlerService).handle(
+      failure({
+        status: 403,
+        error: { code: 'DuplicateName', message: 'The name already exists.' },
+      }),
+    );
+    const confirmation = injector.get(ConfirmationService);
+    expect(confirmation.current.value).toMatchObject({
       severity: 'error',
-      message: 'There is already a user with this name.',
+      message: 'The name already exists.',
+      title: 'AbpUi::DefaultErrorMessage',
+      options: { hideCancelBtn: true, yesText: 'AbpUi::Close' },
     });
+    expect(form.setServerErrors).not.toHaveBeenCalled();
+    expect(injector.get(ToasterService).toasts.value).toHaveLength(0);
+    confirmation.clear(ConfirmationStatus.confirm);
+    await handled;
   });
 
   it('shows details in a dialog, where there is room to read them', async () => {
@@ -198,12 +211,15 @@ describe('AbpFormatErrorHandler', () => {
   it('claims an envelope ABP marked in the headers even with nothing in it', async () => {
     const injector = create();
 
-    await injector
+    const handled = injector
       .get(HttpErrorHandlerService)
       .handle(failure({ status: 500, headers: { _AbpErrorFormat: 'true' } }));
-
-    expect(injector.get(ToasterService).toasts.value).toHaveLength(1);
+    const confirmation = injector.get(ConfirmationService);
+    expect(confirmation.current.value?.severity).toBe('error');
+    expect(injector.get(ToasterService).toasts.value).toHaveLength(0);
     expect(injector.get(ErrorPageService).current.value).toBeNull();
+    confirmation.clear(ConfirmationStatus.confirm);
+    await handled;
   });
 
   it('leaves a plain status with no envelope to the error page', async () => {

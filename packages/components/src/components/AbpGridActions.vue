@@ -16,9 +16,13 @@ const props = withDefaults(
     disabled?: boolean | undefined;
     /** Localization key of the label the menu opens under. */
     text?: string | undefined;
+    /** Accessible label when the trigger slot displays an icon. */
+    ariaLabel?: string | undefined;
   }>(),
-  { index: 0, actions: undefined, disabled: false, text: undefined },
+  { index: 0, actions: undefined, disabled: false, text: undefined, ariaLabel: undefined },
 );
+
+defineSlots<{ trigger?: () => unknown }>();
 
 const { getInjected } = useGetInjected();
 
@@ -52,7 +56,7 @@ const open = ref(false);
  * are more columns than fit, and a menu positioned inside that scroller is clipped by it.
  */
 const toggle = useTemplateRef<HTMLElement>('toggle');
-const position = ref<Record<string, string>>();
+const position = ref<Record<string, string>>({ position: 'fixed', visibility: 'hidden' });
 
 function place(): void {
   const element = toggle.value;
@@ -60,19 +64,54 @@ function place(): void {
 
   const rect = element.getBoundingClientRect();
   const rightToLeft = getComputedStyle(element).direction === 'rtl';
+  const menu = element.parentElement?.querySelector<HTMLElement>('.abp-grid-actions-menu');
+  if (!menu) return;
+  const availableWidth = Math.max(0, window.innerWidth - 16);
+  const minimumWidth = Math.min(availableWidth, Math.max(192, rect.width));
+  Object.assign(menu.style, {
+    position: 'fixed',
+    visibility: 'hidden',
+    width: 'max-content',
+    minWidth: `${minimumWidth}px`,
+    maxWidth: `${availableWidth}px`,
+    maxHeight: 'none',
+    top: '0',
+    bottom: 'auto',
+    left: '0',
+    right: 'auto',
+    margin: '0',
+  });
+  const desiredWidth = Math.min(
+    availableWidth,
+    Math.max(minimumWidth, menu.getBoundingClientRect().width, menu.scrollWidth),
+  );
+  const desiredHeight = menu.scrollHeight || actions.value.length * 40 + 16;
+  const anchor = rightToLeft ? rect.right - desiredWidth : rect.left;
+  const spaceBelow = window.innerHeight - rect.bottom - 12;
+  const above = spaceBelow < desiredHeight && rect.top > spaceBelow;
+  const availableHeight = Math.max(0, above ? rect.top - 12 : spaceBelow);
+  const height = Math.min(desiredHeight, availableHeight);
 
   position.value = {
     position: 'fixed',
-    top: `${rect.bottom}px`,
-    ...(rightToLeft
-      ? { right: `${window.innerWidth - rect.right}px`, left: 'auto' }
-      : { left: `${rect.left}px`, right: 'auto' }),
-    minWidth: `${rect.width}px`,
+    visibility: 'visible',
+    margin: '0',
+    top: `${above ? rect.top - height - 4 : rect.bottom + 4}px`,
+    bottom: 'auto',
+    maxHeight: `${availableHeight}px`,
+    overflowY: 'auto',
+    left: `${Math.max(8, Math.min(anchor, window.innerWidth - desiredWidth - 8))}px`,
+    right: 'auto',
+    width: `${desiredWidth}px`,
+    maxWidth: `${availableWidth}px`,
+    minWidth: `${minimumWidth}px`,
   };
 }
 
 /** A menu pinned to the viewport would be left behind by whatever scrolled under it. */
-function closeOnScroll(): void {
+function closeOnScroll(event: Event): void {
+  const menu = toggle.value?.parentElement?.querySelector('.abp-grid-actions-menu');
+  if (event.target instanceof Node && menu?.contains(event.target)) return;
   open.value = false;
 }
 
@@ -88,6 +127,7 @@ function onToggle(isOpen: boolean): void {
 
   window.removeEventListener('scroll', closeOnScroll, true);
   window.removeEventListener('resize', closeOnScroll);
+  position.value = { position: 'fixed', visibility: 'hidden' };
 }
 
 onScopeDispose(() => {
@@ -149,9 +189,10 @@ function closeOnLeave(event: FocusEvent): void {
       class="abp-grid-actions-toggle"
       :aria-disabled="disabled || undefined"
       :aria-expanded="open"
+      :aria-label="ariaLabel"
       @click="preventDisabledToggle"
     >
-      {{ $t(text ?? ACTIONS) }}
+      <slot name="trigger">{{ $t(text ?? ACTIONS) }}</slot>
     </summary>
     <ul class="abp-grid-actions-menu" :style="position">
       <li v-for="action in actions" :key="action.text">

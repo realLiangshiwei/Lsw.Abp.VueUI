@@ -34,6 +34,8 @@ In an action callback, resolve the page command token through `data.getInjected`
 
 Use `ToolbarAction` for text/icon/callback actions. Put custom rendered controls in a Vue toolbar slot or page component.
 
+When an existing action's visible label needs to differ from its stable `text` identifier, set `displayText` to another localization key. Contributors can still locate the action by `text`, and the toolbar executes its current callback.
+
 ## Permission and async behavior
 
 Set `permission` to the policy required by the action. Use `visible` for additional reactive business conditions. A Promise returned by the action is allowed, but explicit command state must protect repeated mutations and refresh the query when complete.

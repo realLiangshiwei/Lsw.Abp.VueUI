@@ -85,9 +85,9 @@ function apply(draft: AuditFilterDraft): void {
   applied.value = auditLogQuery(draft);
   list.get();
 }
-async function exportLogs(draft?: AuditFilterDraft): Promise<void> {
+async function exportLogs(): Promise<void> {
   const query = {
-    ...(draft ? auditLogQuery(draft) : applied.value),
+    ...applied.value,
     sorting: list.query.value.sorting,
   };
   await exportToExcel(signal => service.exportToExcel(query, { signal, skipHandleError: true }));
@@ -115,3 +115,14 @@ watch(
   { flush: 'sync' },
 );
 </script>
+
+<style scoped>
+:deep(td[data-column='__actions'] .abp-audit-detail-action.btn) {
+  background: transparent;
+  border-color: var(--abp-border, var(--bs-border-color));
+  color: var(--abp-link, var(--bs-primary));
+}
+:deep(td[data-column='__actions'] .abp-audit-detail-action.btn:hover) {
+  background: var(--abp-accent-soft, var(--bs-tertiary-bg));
+}
+</style>

@@ -23,3 +23,7 @@ export interface AbpDatePickerProps {
 export interface AbpDatePickerEmits {
   'update:modelValue': [value: string | null];
 }
+
+export interface AbpDatePickerSlots {
+  calendarFooter?: (context: { close: () => void }) => unknown;
+}

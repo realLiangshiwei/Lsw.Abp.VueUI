@@ -40,3 +40,5 @@ export { provideThemeBasicComponents } from './providers/theme-components.provid
 export { DirectionService, useDirection } from './services/direction.service.js';
 export { ThemeModeService, useThemeMode } from './services/theme-mode.service.js';
 export type { ThemeMode } from './services/theme-mode.service.js';
+
+export { default as AbpTree } from './components/AbpTree.vue';

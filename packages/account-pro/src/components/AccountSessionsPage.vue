@@ -8,10 +8,12 @@
       <AbpFormField v-slot="field" :label="$t('AbpIdentity::Session:ClientId')"
         ><AbpInput :id="field.id" v-model="clientId" name="clientId"
       /></AbpFormField>
-      <AbpButton type="submit">{{ $t('AbpUi::Search') }}</AbpButton
-      ><AbpButton variant="secondary" :disabled="busy" @click="list.getWithoutPageReset()">{{
-        $t('AbpUi::Refresh')
-      }}</AbpButton>
+      <div class="d-flex gap-2 mb-3">
+        <AbpButton type="submit">{{ $t('AbpUi::Search') }}</AbpButton>
+        <AbpButton variant="secondary" :disabled="busy" @click="list.getWithoutPageReset()">{{
+          $t('AbpUi::Refresh')
+        }}</AbpButton>
+      </div>
     </form>
     <div class="table-responsive">
       <table class="table">
@@ -41,7 +43,7 @@
                   variant="danger"
                   :disabled="busy || needsReload"
                   @click="revoke(record)"
-                  >{{ $t('AbpUi::Delete') }}</AbpButton
+                  >{{ $t('AbpIdentity::Session:Logout') }}</AbpButton
                 >
               </div>
             </td>
@@ -90,6 +92,7 @@ import {
   ConfigStateService,
   inject as injectAbp,
   useListService,
+  useLocalization,
 } from '@lsw-abpvue/core';
 import {
   AbpButton,
@@ -101,14 +104,13 @@ import {
   useConfirmation,
 } from '@lsw-abpvue/theme-shared';
 import { ref, shallowRef, watch } from 'vue';
-import { useRouter } from 'vue-router';
 import { useAccountOperation } from '../utils/use-account-operation.js';
 
 const service = injectAbp(AccountSessionService);
 const config = injectAbp(ConfigStateService);
 const auth = injectAbp(AuthService);
 const confirmation = useConfirmation();
-const router = useRouter();
+const localization = useLocalization();
 const list = useListService({ sortKey: 'signedIn', sortOrder: 'desc' });
 const device = ref('');
 const clientId = ref('');
@@ -172,15 +174,22 @@ async function revoke(record: IdentitySessionDto): Promise<void> {
   const id = record.id;
   if (busy.value || needsReload.value || !id) return;
   const subject = `${config.snapshot().currentTenant.id}:${config.snapshot().currentUser.id}`;
+  const current = isCurrent(record);
+  const message = [
+    localization.t('AbpIdentity::SessionLogoutConfirmationMessage'),
+    record.deviceInfo || record.device,
+    current
+      ? `${localization.t('AbpIdentity::Session:Current')}: ${localization.t('AbpIdentity::Session:Logout')}`
+      : undefined,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   if (
-    (await confirmation.warn(
-      'AbpIdentity::SessionLogoutConfirmationMessage',
-      'AbpUi::AreYouSure',
-    )) !== ConfirmationStatus.confirm ||
+    (await confirmation.warn(`_::${message}`, 'AbpUi::AreYouSure')) !==
+      ConfirmationStatus.confirm ||
     subject !== `${config.snapshot().currentTenant.id}:${config.snapshot().currentUser.id}`
   )
     return;
-  const current = isCurrent(record);
   if (
     await run(
       signal => service.revoke(id, { signal }),
@@ -190,12 +199,8 @@ async function revoke(record: IdentitySessionDto): Promise<void> {
       true,
     )
   ) {
-    if (current) {
-      if (auth.clearSession) {
-        await auth.clearSession();
-        await router.replace('/');
-      } else await auth.logout();
-    } else list.getWithoutPageReset();
+    if (current) await auth.logout();
+    else list.getWithoutPageReset();
   }
 }
 watch([() => config.snapshot().currentUser.id, () => config.snapshot().currentTenant.id], () => {

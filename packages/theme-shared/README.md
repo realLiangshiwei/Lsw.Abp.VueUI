@@ -1,7 +1,7 @@
 # @lsw-abpvue/theme-shared
 
 The theme contract of [Lsw.Abp.VueUI](https://github.com/realLiangshiwei/Lsw.Abp.VueUI), an
-**unofficial** Vue UI for the [ABP Framework](https://abp.io). Twelve component
+**unofficial** Vue UI for the [ABP Framework](https://abp.io). Thirteen component
 interfaces, the state services behind them, and no UI library of its own.
 
 ```bash
@@ -12,10 +12,13 @@ Applications install a theme rather than this package — `@lsw-abpvue/theme-bas
 includes it. What is here is what `components` and the module packages are written
 against, so that swapping the theme swaps every screen and nothing else.
 
-## The twelve contracts
+## The thirteen contracts
 
 `AbpModal` `AbpToastHost` `AbpConfirmHost` `AbpButton` `AbpFormField` `AbpInput`
-`AbpSelect` `AbpToggle` `AbpDatePicker` `AbpTypeahead` `AbpPagination` `AbpSpinner`
+`AbpSelect` `AbpToggle` `AbpDatePicker` `AbpTypeahead` `AbpPagination` `AbpSpinner` `AbpTree`
+
+`AbpTree` has an `icon` slot receiving the node, its expanded state and its depth. Themes
+keep the node label accessible when an application replaces its leading icon.
 
 Each is exported twice: as its types, and as a component that draws nothing of its own
 and forwards to whatever the theme registered.

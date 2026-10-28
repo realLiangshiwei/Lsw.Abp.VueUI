@@ -43,6 +43,15 @@ export function testSelect(theme: ThemeUnderTest): void {
       expect(rendered.emitted('update:modelValue').at(-1)?.[0]).toEqual(['editor']);
     });
 
+    it('accepts a search term without committing an option', async () => {
+      const rendered = select({ searchable: true });
+      const search = findRendered(rendered, 'input[role="combobox"], input[type="search"]');
+      expect(search).not.toBeNull();
+      await search?.setValue('edi');
+      expect((search?.element as HTMLInputElement).value).toBe('edi');
+      expect(rendered.emitted('update:modelValue')).toHaveLength(0);
+    });
+
     it('has an accessible name', () => {
       const rendered = select();
       const control = findRendered(rendered, 'select, [role="combobox"], [role="listbox"]');

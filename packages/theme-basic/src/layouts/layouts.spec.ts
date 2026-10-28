@@ -151,6 +151,18 @@ describe('ApplicationLayout', () => {
     expect(breadcrumb.find('[aria-current="page"]').text()).toContain('Authors');
   });
 
+  it('does not link breadcrumb groups without a matching page', async () => {
+    router.addRoute({ path: '/catalog/items', component: page });
+    injector.get(RoutesService).add([
+      { path: '/catalog', name: '::Catalog' },
+      { path: '/catalog/items', name: '::Items', parentName: '::Catalog' },
+    ]);
+    const wrapper = await render(ApplicationLayout, injector, router, '/catalog/items');
+    const breadcrumb = wrapper.get('.breadcrumb');
+    expect(breadcrumb.text()).toContain('Catalog');
+    expect(breadcrumb.find('a[href="/catalog"]').exists()).toBe(false);
+  });
+
   it('shows a page alert where the page can see it', async () => {
     injector.get(PageAlertService).show({ message: 'Your licence expires soon.' });
     const wrapper = await render(ApplicationLayout, injector, router);

@@ -39,7 +39,7 @@ export type ThemeComponent<
 /**
  * The theme's implementation of a contract. Resolved from the injector covering the
  * calling component, so a page can override one component for its own subtree.
- * @param key Which of the twelve contracts to resolve
+ * @param key Which of the thirteen contracts to resolve
  */
 export function useThemeComponent(key: AbpComponentKey): Component {
   const registrations = inject(THEME_COMPONENTS, { optional: true }) ?? [];
@@ -57,7 +57,7 @@ export function useThemeComponent(key: AbpComponentKey): Component {
  * resolves the theme's implementation once and forwards attributes and slots -- which is
  * what lets `components` and the module packages be type-checked against the contract
  * without importing a theme.
- * @param key Which of the twelve contracts this stands in for
+ * @param key Which of the thirteen contracts this stands in for
  */
 export function defineThemeComponent<
   Props,

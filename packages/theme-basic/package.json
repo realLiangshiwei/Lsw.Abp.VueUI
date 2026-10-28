@@ -1,7 +1,7 @@
 {
   "name": "@lsw-abpvue/theme-basic",
   "version": "0.1.0",
-  "description": "The default theme of the ABP Vue UI: the twelve contracts on reka-ui, the three layouts, and Bootstrap 5 for looks.",
+  "description": "The default theme of the ABP Vue UI: the thirteen contracts on reka-ui, the three layouts, and Bootstrap 5 for looks.",
   "license": "MIT",
   "type": "module",
   "sideEffects": [

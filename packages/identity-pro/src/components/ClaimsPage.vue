@@ -68,6 +68,7 @@ import {
   useRecordEditor,
 } from '@lsw-abpvue/components';
 import {
+  AbpHttpError,
   ConfigStateService,
   inject as injectAbp,
   useListService,
@@ -81,8 +82,10 @@ import {
   ConfirmationStatus,
   useConfirmation,
   useToaster,
+  HttpErrorHandlerService,
 } from '@lsw-abpvue/theme-shared';
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { isUncertainWriteError } from '../utils/write-errors.js';
 import { IdentityProComponents } from '../enums/components.js';
 import { IDENTITY_PRO_CLAIMS_PAGE } from '../tokens/claims-page.token.js';
 import {
@@ -94,6 +97,7 @@ import {
 
 const service = injectAbp(IdentityClaimTypeService);
 const config = injectAbp(ConfigStateService);
+const httpErrors = injectAbp(HttpErrorHandlerService);
 const permission = usePermission();
 const localization = useLocalization();
 const confirmation = useConfirmation();
@@ -231,7 +235,10 @@ async function write(id: string | undefined): Promise<unknown> {
     if (own !== revision || controller.signal.aborted) throw new ClaimTypeContextChangedError();
     return result;
   } catch (error) {
-    if (own === revision && !controller.signal.aborted) mutationFailed.value = true;
+    if (own === revision && !controller.signal.aborted) {
+      mutationFailed.value = isUncertainWriteError(error);
+      if (error instanceof AbpHttpError) await httpErrors.handle(error);
+    }
     throw error;
   } finally {
     writes.delete(controller);
@@ -274,8 +281,11 @@ async function remove(record: ClaimTypeDto): Promise<void> {
       if (own !== revision || controller.signal.aborted) return;
       toaster.success('AbpUi::DeletedSuccessfully');
       list.get();
-    } catch {
-      if (own === revision && !controller.signal.aborted) deletionFailed.value = true;
+    } catch (error) {
+      if (own === revision && !controller.signal.aborted) {
+        deletionFailed.value = isUncertainWriteError(error);
+        if (error instanceof AbpHttpError) await httpErrors.handle(error);
+      }
     } finally {
       writes.delete(controller);
     }

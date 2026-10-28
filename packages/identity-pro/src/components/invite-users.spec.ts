@@ -1,10 +1,17 @@
 import {
   ABP_INJECTOR_KEY,
+  AbpHttpError,
   ConfigStateService,
   createInjector,
   type Injector,
 } from '@lsw-abpvue/core';
 import { IdentityUserService } from '@lsw-abpvue/identity-pro/proxy';
+import {
+  ConfirmationService,
+  ConfirmationStatus,
+  provideAbpThemeShared,
+  ToasterService,
+} from '@lsw-abpvue/theme-shared';
 import { plainTheme } from '@lsw-abpvue/theme-shared/testing';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -49,6 +56,7 @@ function api() {
 function render(service = api(), initialTab: 'invite' | 'pending' = 'invite') {
   const injector = createInjector([
     ...plainTheme.providers,
+    provideAbpThemeShared(),
     { provide: IdentityUserService, useValue: service },
   ]);
   injectors.push(injector);
@@ -67,7 +75,13 @@ function render(service = api(), initialTab: 'invite' | 'pending' = 'invite') {
     global: { provide: { [ABP_INJECTOR_KEY]: injector } },
   });
   wrappers.push(wrapper);
-  return { wrapper, service, config };
+  return {
+    wrapper,
+    service,
+    config,
+    confirmation: injector.get(ConfirmationService),
+    toaster: injector.get(ToasterService),
+  };
 }
 
 async function selectTab(wrapper: VueWrapper, name: 'invite' | 'pending') {
@@ -85,6 +99,59 @@ async function send(wrapper: VueWrapper) {
 }
 
 describe('invitation tab loading', () => {
+  it('allows correcting a business rejection without refreshing or duplicating the feedback', async () => {
+    const service = api();
+    service.inviteUsers.mockRejectedValueOnce(
+      new AbpHttpError({
+        status: 403,
+        statusText: '',
+        method: 'POST',
+        url: '/api/identity/users/invite',
+        error: { message: 'The invitation was rejected.' },
+      }),
+    );
+    const { wrapper, confirmation, toaster } = render(service);
+    await flushPromises();
+    await send(wrapper);
+    expect(confirmation.current.value?.message).toBe('The invitation was rejected.');
+    expect(wrapper.findAll('[role="alert"]')).toHaveLength(0);
+    expect(toaster.toasts.value).toHaveLength(0);
+    confirmation.clear(ConfirmationStatus.confirm);
+    await flushPromises();
+    expect(wrapper.findAll('button').some(button => button.text() === 'Refresh')).toBe(false);
+    await wrapper.get('textarea').setValue('corrected@example.test');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(service.inviteUsers).toHaveBeenCalledTimes(2);
+    expect(service.getAssignableRoles).toHaveBeenCalledOnce();
+  });
+  it('refreshes the pending list after a known rejected resend so actions remain available', async () => {
+    const service = api();
+    service.resendInvitation.mockRejectedValueOnce(
+      new AbpHttpError({
+        status: 403,
+        statusText: '',
+        method: 'POST',
+        url: '/api/identity/users/resend-invitation',
+        error: { message: 'The resend was rejected.' },
+      }),
+    );
+    const { wrapper, confirmation } = render(service, 'pending');
+    await flushPromises();
+    const resend = () =>
+      wrapper.findAll('button').find(button => button.text() === 'ResendInvitation');
+    expect(resend()).toBeDefined();
+    await resend()?.trigger('click');
+    await flushPromises();
+    expect(confirmation.current.value?.message).toBe('The resend was rejected.');
+    confirmation.clear(ConfirmationStatus.confirm);
+    await flushPromises();
+    expect(service.getPendingInvitations).toHaveBeenCalledTimes(2);
+    expect(resend()?.attributes('disabled')).toBeUndefined();
+    await resend()?.trigger('click');
+    await flushPromises();
+    expect(service.resendInvitation).toHaveBeenCalledTimes(2);
+  });
   it('loads pending invitations on first visit and reuses them until an invitation is sent', async () => {
     const { wrapper, service } = render();
     await flushPromises();

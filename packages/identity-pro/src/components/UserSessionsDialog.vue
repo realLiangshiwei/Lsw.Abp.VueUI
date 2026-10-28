@@ -23,10 +23,14 @@
         <AbpFormField v-slot="control" :label="localization.t('AbpIdentity::Session:ClientId')"
           ><AbpInput :id="control.id" v-model="filterDraft.clientId" name="clientId"
         /></AbpFormField>
-        <AbpButton variant="primary" type="submit">{{ localization.t('AbpUi::Search') }}</AbpButton>
-        <AbpButton variant="secondary" @click="clearFilters">{{
-          localization.t('AbpUi::Clear')
-        }}</AbpButton>
+        <div class="d-flex gap-2 mb-3">
+          <AbpButton variant="primary" type="submit">{{
+            localization.t('AbpUi::Search')
+          }}</AbpButton>
+          <AbpButton variant="secondary" outline @click="clearFilters">{{
+            localization.t('AbpUi::Clear')
+          }}</AbpButton>
+        </div>
       </fieldset>
     </form>
     <div class="table-responsive">
@@ -83,9 +87,11 @@
             </td>
             <td>
               {{ item.device
-              }}<span v-if="item.isCurrent" class="badge text-bg-info">{{
-                localization.t('AbpIdentity::Session:Current')
-              }}</span>
+              }}<span
+                v-if="isCurrentIdentitySession(item, config.snapshot().currentUser)"
+                class="badge text-bg-info"
+                >{{ localization.t('AbpIdentity::Session:Current') }}</span
+              >
             </td>
             <td>{{ item.deviceInfo }}</td>
             <td>{{ date(item.signedIn) }}</td>
@@ -127,6 +133,7 @@
 </template>
 <script setup lang="ts">
 import {
+  AbpHttpError,
   AuthService,
   ConfigStateService,
   inject as injectAbp,
@@ -143,9 +150,11 @@ import {
   AbpPagination,
   AbpSpinner,
   ConfirmationStatus,
+  HttpErrorHandlerService,
   useConfirmation,
 } from '@lsw-abpvue/theme-shared';
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue';
+import { isUncertainWriteError } from '../utils/write-errors.js';
 import { formatIdentityUserDetailsDate } from '../utils/user-details.js';
 import { isCurrentIdentitySession } from '../utils/identity-session.js';
 import SessionDetailsDialog from './SessionDetailsDialog.vue';
@@ -157,6 +166,7 @@ const auth = injectAbp(AuthService, { optional: true });
 const localization = useLocalization();
 const permission = usePermission();
 const confirmation = useConfirmation();
+const httpErrors = injectAbp(HttpErrorHandlerService);
 const list = useListService({ sortKey: 'signedIn', sortOrder: 'desc' });
 const selected = shallowRef<IdentitySessionDto>();
 const filterDraft = reactive({ device: '', clientId: '' });
@@ -255,11 +265,18 @@ async function revoke(item: IdentitySessionDto): Promise<void> {
   const own = revision;
   const signal = controller.signal;
   busy.value = true;
+  let revoked = false;
   try {
-    const answer = await confirmation.warn(
-      'AbpIdentity::SessionLogoutConfirmationMessage',
-      'AbpUi::AreYouSure',
-    );
+    const message = [
+      localization.t('AbpIdentity::SessionLogoutConfirmationMessage'),
+      item.deviceInfo || item.device,
+      isCurrentIdentitySession(item, config.snapshot().currentUser)
+        ? `${localization.t('AbpIdentity::Session:Current')}: ${localization.t('AbpIdentity::Session:Logout')}`
+        : undefined,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const answer = await confirmation.warn(`_::${message}`, 'AbpUi::AreYouSure');
     if (
       answer !== ConfirmationStatus.confirm ||
       own !== revision ||
@@ -272,20 +289,20 @@ async function revoke(item: IdentitySessionDto): Promise<void> {
     if (fresh.id !== item.id || fresh.userId !== props.userId)
       throw new TypeError('The session does not match the selected user.');
     await service.revoke(item.id, { signal, skipHandleError: true });
+    revoked = true;
     if (own !== revision || signal.aborted) return;
     if (isCurrentIdentitySession(fresh, config.snapshot().currentUser, item)) {
       emit('close');
-      if (auth?.clearSession) await auth.clearSession();
-      else if (auth) {
-        await auth.logout();
-        return;
-      }
-      await config.refreshAppState();
+      if (auth) await auth.logout();
+      else config.clearIdentity();
       return;
     }
     list.getWithoutPageReset();
-  } catch {
-    if (own === revision && !signal.aborted) revokeFailed.value = true;
+  } catch (error) {
+    if (own === revision && !signal.aborted) {
+      revokeFailed.value = revoked || isUncertainWriteError(error);
+      if (!revoked && error instanceof AbpHttpError) await httpErrors.handle(error);
+    }
   } finally {
     if (own === revision) busy.value = false;
   }
