@@ -1,0 +1,63 @@
+{
+  "name": "@lsw-abpvue/chat",
+  "version": "0.1.0",
+  "description": "Real-time messaging for ABP Vue applications.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "dist",
+    "src",
+    "config/src",
+    "proxy/src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./config": {
+      "types": "./dist/config/index.d.ts",
+      "import": "./dist/config/index.js"
+    },
+    "./proxy": {
+      "types": "./dist/proxy/index.d.ts",
+      "import": "./dist/proxy/index.js"
+    },
+    "./package.json": "./package.json",
+    "./style.css": "./dist/style.css"
+  },
+  "scripts": {
+    "build": "vite build && vue-tsc -p tsconfig.build.proxy.json && vue-tsc -p tsconfig.build.config.json && vue-tsc -p tsconfig.build.json && node ../../scripts/rewrite-vue-declarations.mjs dist",
+    "typecheck": "vue-tsc -p tsconfig.json",
+    "test": "vitest run",
+    "clean": "rm -rf dist .turbo *.tsbuildinfo"
+  },
+  "dependencies": {
+    "@microsoft/signalr": "^7.0.0"
+  },
+  "peerDependencies": {
+    "@lsw-abpvue/core": "workspace:^",
+    "@lsw-abpvue/setting-management": "workspace:^",
+    "@lsw-abpvue/theme-shared": "workspace:^",
+    "vue": "^3.5.0",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@lsw-abpvue/core": "workspace:*",
+    "@lsw-abpvue/setting-management": "workspace:*",
+    "@lsw-abpvue/theme-shared": "workspace:*",
+    "vue": "3.5.41",
+    "vue-router": "^4.5.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/realLiangshiwei/Lsw.Abp.VueUI.git",
+    "directory": "packages/chat"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

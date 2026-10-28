@@ -41,3 +41,4 @@ function hideDotfiles(dir) {
 
 bundle('app');
 bundle('lib');
+bundle('localization');

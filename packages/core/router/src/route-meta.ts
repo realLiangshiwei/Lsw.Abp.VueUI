@@ -18,6 +18,8 @@ declare module 'vue-router' {
     providers?: ProviderInput[];
     /** Localization key for the document title. */
     title?: string;
+    /** Hides the application breadcrumb for pages with their own navigation. */
+    hideBreadcrumb?: boolean | undefined;
     layout?: LayoutType;
   }
 }

@@ -63,6 +63,9 @@ export const routes: RouteRecordRaw[] = [
   ),
   ...(import.meta.env.VITE_ABP_EDITION === 'pro'
     ? [
+        lazyRoutes('/chat', () =>
+          import('@lsw-abpvue/chat').then(module => module.createChatRoutes()),
+        ),
         lazyRoutes('/gdpr', () =>
           import('@lsw-abpvue/gdpr').then(module => module.createGdprRoutes()),
         ),

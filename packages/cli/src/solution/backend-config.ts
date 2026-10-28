@@ -3,6 +3,7 @@ import { join, relative } from 'node:path';
 import { applyEdits, modify, parse, type FormattingOptions } from 'jsonc-parser';
 import type { Rollback } from '../system/rollback.js';
 import type { Solution } from './locate.js';
+import { configureBackendLocalizations } from './backend-localization.js';
 
 /** One value the CLI changed in a solution's configuration. */
 export interface BackendEdit {
@@ -17,6 +18,7 @@ export interface BackendEdit {
 export interface ConfigureOptions {
   preview?: ((file: string, before: string, after: string) => void) | undefined;
   solution: Solution;
+  modules?: readonly string[] | undefined;
   /** Where the frontend is served from; the only value any of these edits carries. */
   appUrl: string;
   dryRun?: boolean | undefined;
@@ -169,5 +171,5 @@ export async function configureBackend(options: ConfigureOptions): Promise<Backe
     if (!options.dryRun) await file.write(options);
   }
 
-  return edits;
+  return [...edits, ...(await configureBackendLocalizations(options))];
 }

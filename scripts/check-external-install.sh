@@ -104,6 +104,17 @@ import { TemplateContentService, type TemplateDefinitionDto } from '@lsw-abpvue/
 import { AbpGdprPage, createGdprRoutes, GdprComponents, type GdprConfigOptions } from '@lsw-abpvue/gdpr';
 import { AbpGdprCookieConsent, provideGdprConfig, withCookieConsentOptions } from '@lsw-abpvue/gdpr/config';
 import { GdprRequestService, type GdprRequestDto } from '@lsw-abpvue/gdpr/proxy';
+import { AbpChatPage, ChatComponents, createChatRoutes } from '@lsw-abpvue/chat';
+import { AbpChatIcon, provideChatConfig } from '@lsw-abpvue/chat/config';
+import { ConversationService as ChatConversationService, type SendMessageInput } from '@lsw-abpvue/chat/proxy';
+
+export const chatPageIsTyped: IsAny<typeof AbpChatPage> extends false ? true : never = true;
+export const chatIconIsTyped: IsAny<typeof AbpChatIcon> extends false ? true : never = true;
+export const chatComponentKey: 'Chat.ChatComponent' = ChatComponents.Chat;
+export const chatRoutes = createChatRoutes();
+export const chatHidesBreadcrumb: boolean | undefined = chatRoutes[0]?.meta?.hideBreadcrumb;
+export const chatConfig = provideChatConfig();
+export const chatSend = (input: SendMessageInput) => createInjector([]).get(ChatConversationService).sendMessage(input);
 
 export const gdprPageIsTyped: IsAny<typeof AbpGdprPage> extends false ? true : never = true;
 export const gdprConsentIsTyped: IsAny<typeof AbpGdprCookieConsent> extends false ? true : never = true;
@@ -361,6 +372,9 @@ echo "Checking packed SaaS token identity and event delivery"
   --module esnext --moduleResolution bundler --outDir .runtime
 node --input-type=module <<'JS'
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { templateRoot } from '@lsw-abpvue/cli';
 import { ConfigStateService, createInjector, EventBusService } from '@lsw-abpvue/core';
 import { ExtensionsService } from '@lsw-abpvue/components';
 import { defaultUriPattern, hashSetParser } from '@lsw-abpvue/openiddict-pro';
@@ -375,6 +389,14 @@ import { TEXT_TEMPLATE_MANAGEMENT_FEATURES as configFeature } from '@lsw-abpvue/
 import { textTemplateManagementExtensionsResolver, TextTemplateManagementComponents } from '@lsw-abpvue/text-template-management';
 import { GdprRequestService } from '@lsw-abpvue/gdpr/proxy';
 import { CookieConsentService } from '@lsw-abpvue/gdpr/config';
+import { ConversationService as ChatConversationService } from '@lsw-abpvue/chat/proxy';
+
+assert.ok(import.meta.resolve('@lsw-abpvue/chat/style.css').endsWith('/dist/style.css'));
+for (const culture of ['en', 'zh-Hans', 'zh-Hant', 'ar']) {
+  const resource = JSON.parse(await readFile(join(templateRoot('localization'), 'chat', `${culture}.json`), 'utf8'));
+  assert.equal(resource.culture, culture);
+  assert.ok(resource.texts['ChatUi:Retry']);
+}
 
 assert.equal(consumerEvents.TenantsChanged, SaasEvents.TenantsChanged);
 assert.equal(consumerEvents.EditionsChanged, SaasEvents.EditionsChanged);
@@ -391,6 +413,7 @@ assert.equal(injector.get(commonFeature).value.enable, true);
 assert.equal(injector.get(TemplateContentService).apiName, 'TextTemplateManagement');
 assert.equal(injector.get(TemplateDefinitionService).apiName, 'TextTemplateManagement');
 assert.equal(injector.get(GdprRequestService).apiName, 'Gdpr');
+assert.equal(injector.get(ChatConversationService).apiName, 'Chat');
 assert.notEqual(injector.get(CookieConsentService), createInjector([]).get(CookieConsentService));
 const config = injector.get(ConfigStateService);
 config.setState({

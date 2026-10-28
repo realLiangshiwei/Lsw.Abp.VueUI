@@ -55,6 +55,10 @@ export async function writeSolutionFixture(
     },
   });
 
+  await project('Domain.Shared', {
+    'Localization/BookStore/en.json': { culture: 'en', texts: { Welcome: 'Welcome' } },
+  });
+
   await project('HttpApi.Host', {
     'appsettings.json': {
       App: { SelfUrl: hostUrl, HealthCheckUrl: '/health-status' },

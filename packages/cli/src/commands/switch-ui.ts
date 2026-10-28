@@ -236,6 +236,7 @@ export async function runSwitchUi(args: SwitchUiArgs): Promise<SwitchUiResult> {
         : await configureBackend({
             solution,
             appUrl,
+            modules: blocks,
             dryRun,
             backup: true,
             rollback,

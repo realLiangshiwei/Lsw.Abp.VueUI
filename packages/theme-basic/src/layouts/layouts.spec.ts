@@ -151,6 +151,17 @@ describe('ApplicationLayout', () => {
     expect(breadcrumb.find('[aria-current="page"]').text()).toContain('Authors');
   });
 
+  it('hides the breadcrumb only on routes that request it', async () => {
+    router.addRoute({ path: '/focused', component: page, meta: { hideBreadcrumb: true } });
+    injector.get(RoutesService).add([{ path: '/focused', name: '::Focused' }]);
+    const wrapper = await render(ApplicationLayout, injector, router, '/focused');
+
+    expect(wrapper.find('.breadcrumb').exists()).toBe(false);
+    await router.push('/books');
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('.breadcrumb').text()).toContain('Books');
+  });
+
   it('does not link breadcrumb groups without a matching page', async () => {
     router.addRoute({ path: '/catalog/items', component: page });
     injector.get(RoutesService).add([

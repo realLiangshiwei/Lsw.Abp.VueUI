@@ -1,0 +1,30 @@
+{
+  "culture": "zh-Hans",
+  "texts": {
+    "ChatUi:Chats": "聊天",
+    "ChatUi:NewChat": "发起聊天",
+    "ChatUi:SearchChats": "搜索会话",
+    "ChatUi:SearchPeople": "搜索联系人",
+    "ChatUi:NoChats": "你的会话会显示在这里。",
+    "ChatUi:NoMatches": "没有找到匹配的联系人，试试其他名字。",
+    "ChatUi:Welcome": "从这里开始交流",
+    "ChatUi:WelcomeHint": "选择一个会话，或发起新的聊天。",
+    "ChatUi:Draft": "草稿",
+    "ChatUi:Copy": "复制消息",
+    "ChatUi:CopyFailed": "无法复制消息，请选中文字进行复制。",
+    "ChatUi:Retry": "重试",
+    "ChatUi:SendFailed": "发送失败，消息已为你保留。",
+    "ChatUi:JumpToLatest": "回到最新消息",
+    "ChatUi:EnterToSend": "按 Enter 发送",
+    "ChatUi:ShiftEnterNewLine": "按 Shift + Enter 换行",
+    "ChatUi:DeleteMessage": "删除消息",
+    "ChatUi:DeleteConversation": "删除会话",
+    "ChatUi:DeleteMessageWarning": "这条消息将对双方删除。",
+    "ChatUi:DeleteConversationWarning": "这个会话及其中的消息将对双方删除。",
+    "ChatUi:Reconnecting": "正在重新连接…",
+    "ChatUi:Sending": "正在发送…",
+    "ChatUi:CtrlEnterToSend": "按 Ctrl / ⌘ + Enter 发送",
+    "ChatUi:Sent": "已发送",
+    "ChatUi:Yesterday": "昨天"
+  }
+}

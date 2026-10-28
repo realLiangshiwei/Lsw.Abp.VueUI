@@ -5,8 +5,15 @@ import tsconfigPaths from 'vite-tsconfig-paths';
 import { abpAutoImports } from './abp-auto-imports';
 import { abpSourceResolution } from './vite-source-aliases';
 
-/** API and OAuth back-channel requests stay on the frontend's development origin. */
-const BACKEND_PATHS = ['/api', '/connect', '/.well-known', '/getEnvConfig', '/Abp'];
+/** API, SignalR, and OAuth back-channel requests stay on the frontend's development origin. */
+const BACKEND_PATHS = [
+  '/api',
+  '/connect',
+  '/.well-known',
+  '/getEnvConfig',
+  '/Abp',
+  '/signalr-hubs',
+];
 
 /** Where the dev server listens: the port of the URL the application is served from. */
 function portOf(url: string): number {
@@ -50,6 +57,7 @@ export default defineConfig(({ mode }) => {
             target: path === '/connect' || path === '/.well-known' ? auth : api,
             changeOrigin: true,
             secure: false,
+            ws: path === '/signalr-hubs',
           },
         ]),
       ),

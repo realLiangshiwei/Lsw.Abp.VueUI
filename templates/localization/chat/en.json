@@ -1,0 +1,30 @@
+{
+  "culture": "en",
+  "texts": {
+    "ChatUi:Chats": "Chats",
+    "ChatUi:NewChat": "New chat",
+    "ChatUi:SearchChats": "Search chats",
+    "ChatUi:SearchPeople": "Search people",
+    "ChatUi:NoChats": "Your conversations will appear here.",
+    "ChatUi:NoMatches": "No matches found. Try another name.",
+    "ChatUi:Welcome": "Your conversations, together",
+    "ChatUi:WelcomeHint": "Choose a conversation or start a new one.",
+    "ChatUi:Draft": "Draft",
+    "ChatUi:Copy": "Copy message",
+    "ChatUi:CopyFailed": "Couldn't copy the message. Select the text to copy it.",
+    "ChatUi:Retry": "Retry",
+    "ChatUi:SendFailed": "Couldn't send. Your message is kept here.",
+    "ChatUi:JumpToLatest": "Jump to latest",
+    "ChatUi:EnterToSend": "Enter to send",
+    "ChatUi:ShiftEnterNewLine": "Shift + Enter for a new line",
+    "ChatUi:DeleteMessage": "Delete message",
+    "ChatUi:DeleteConversation": "Delete conversation",
+    "ChatUi:DeleteMessageWarning": "This message will be deleted for both people.",
+    "ChatUi:DeleteConversationWarning": "This conversation and its messages will be deleted for both people.",
+    "ChatUi:Reconnecting": "Reconnecting…",
+    "ChatUi:Sending": "Sending…",
+    "ChatUi:CtrlEnterToSend": "Ctrl / ⌘ + Enter to send",
+    "ChatUi:Sent": "Sent",
+    "ChatUi:Yesterday": "Yesterday"
+  }
+}

@@ -225,7 +225,7 @@ export async function runNew(
     });
 
     const edits = solution
-      ? (await configureBackend({ solution, appUrl, dryRun })).map(edit => ({
+      ? (await configureBackend({ solution, appUrl, modules, dryRun, rollback })).map(edit => ({
           ...edit,
           file: relative(root, join(solution.root, edit.file)),
         }))

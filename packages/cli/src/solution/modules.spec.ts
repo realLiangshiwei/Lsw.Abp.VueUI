@@ -86,6 +86,20 @@ describe('backend module selection', () => {
     );
   });
 
+  it('selects Chat only when its backend module is present or explicitly requested', async () => {
+    const template = await manifest;
+    expect(selectModules(template)).not.toContain('chat');
+    expect(
+      selectModules(
+        template,
+        new Set(['Volo.Chat.Application', 'Volo.Abp.SettingManagement.Application']),
+      ),
+    ).toEqual(['setting-management', 'chat']);
+    expect(() => selectModules(template, undefined, ['chat'])).toThrow(
+      'requires setting-management',
+    );
+  });
+
   it('prefers commercial replacements when a backend also references the basic packages', async () => {
     expect(
       selectModules(

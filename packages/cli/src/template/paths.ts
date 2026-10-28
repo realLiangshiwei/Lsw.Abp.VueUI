@@ -12,9 +12,9 @@ const CANDIDATES = ['./template/', '../template/', '../../../../templates/'];
 
 /**
  * The directory a command renders from.
- * @param name `app` for `abpv new`, `lib` for `abpv create-lib`
+ * @param name The frontend, library, or backend localization template
  */
-export function templateRoot(name: 'app' | 'lib' = 'app'): string {
+export function templateRoot(name: 'app' | 'lib' | 'localization' = 'app'): string {
   for (const candidate of CANDIDATES) {
     const path = fileURLToPath(new URL(`${candidate}${name}`, import.meta.url));
     if (existsSync(path)) return path;

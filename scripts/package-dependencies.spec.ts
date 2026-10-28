@@ -95,6 +95,14 @@ const ALLOWED = {
     'vue',
     'vue-router',
   ],
+  chat: [
+    '@lsw-abpvue/core',
+    '@lsw-abpvue/setting-management',
+    '@lsw-abpvue/theme-shared',
+    '@microsoft/signalr',
+    'vue',
+    'vue-router',
+  ],
   'language-management': [
     '@lsw-abpvue/core',
     '@lsw-abpvue/components',

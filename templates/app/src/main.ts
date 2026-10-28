@@ -4,6 +4,9 @@ import '@lsw-abpvue/theme-basic/style.css';
 // abpv:begin gdpr
 import '@lsw-abpvue/gdpr/style.css';
 // abpv:end gdpr
+// abpv:begin chat
+import '@lsw-abpvue/chat/style.css';
+// abpv:end chat
 import {
   createAbpApp,
   loadRuntimeConfig,
@@ -57,6 +60,9 @@ import { provideOpenIddictProConfig } from '@lsw-abpvue/openiddict-pro/config';
 // abpv:begin gdpr
 import { provideGdprConfig } from '@lsw-abpvue/gdpr/config';
 // abpv:end gdpr
+// abpv:begin chat
+import { provideChatConfig } from '@lsw-abpvue/chat/config';
+// abpv:end chat
 import App from './App.vue';
 import { defaultEnvironment } from './env';
 import { developmentEnvironment } from './development';
@@ -124,6 +130,9 @@ const { mount } = await createAbpApp(App, {
     // abpv:begin setting-management
     provideSettingManagementConfig(),
     // abpv:end setting-management
+    // abpv:begin chat
+    provideChatConfig(),
+    // abpv:end chat
     // abpv:begin account-pro-admin
     provideAccountProAdminConfig(),
     // abpv:end account-pro-admin

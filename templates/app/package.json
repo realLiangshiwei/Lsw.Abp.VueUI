@@ -19,6 +19,7 @@
     "@lsw-abpvue/components": "workspace:*",
     "@lsw-abpvue/core": "workspace:*",
     "@lsw-abpvue/audit-logging": "workspace:*",
+    "@lsw-abpvue/chat": "workspace:*",
     "@lsw-abpvue/gdpr": "workspace:*",
     "@lsw-abpvue/feature-management": "workspace:*",
     "@lsw-abpvue/identity": "workspace:*",

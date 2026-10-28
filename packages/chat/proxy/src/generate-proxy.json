@@ -1,0 +1,37 @@
+{
+  "generated": [
+    "README.md",
+    "chat/conversations/conversation.service.ts",
+    "chat/conversations/index.ts",
+    "chat/conversations/models.ts",
+    "chat/index.ts",
+    "chat/messages/chat-deleting-conversations.enum.ts",
+    "chat/messages/chat-deleting-messages.enum.ts",
+    "chat/messages/chat-message-side.enum.ts",
+    "chat/messages/index.ts",
+    "chat/messages/models.ts",
+    "chat/messages/validators.ts",
+    "chat/settings/index.ts",
+    "chat/settings/models.ts",
+    "chat/settings/settings.service.ts",
+    "chat/settings/validators.ts",
+    "chat/users/contact.service.ts",
+    "chat/users/index.ts",
+    "chat/users/models.ts",
+    "index.ts"
+  ],
+  "removed": [],
+  "modules": {
+    "chat": {
+      "rootPath": "chat",
+      "remoteServiceName": "Chat"
+    }
+  },
+  "source": {
+    "serviceType": "application",
+    "rootNamespace": "Volo",
+    "index": true,
+    "validators": true,
+    "policyNames": false
+  }
+}

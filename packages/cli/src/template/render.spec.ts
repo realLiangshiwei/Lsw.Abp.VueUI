@@ -153,6 +153,17 @@ describe('renderTemplate', () => {
     expect(await read('src/App.vue')).not.toContain('EntityHistoryHost');
   });
 
+  it('wires Chat only when selected with its settings page', async () => {
+    await render({ blocks: ['chat', 'setting-management'] });
+    const main = await read('src/main.ts');
+    const routes = await read('src/routes.ts');
+    const manifest = JSON.parse(await read('package.json'));
+    expect(main).toContain("import '@lsw-abpvue/chat/style.css'");
+    expect(main).toContain('provideChatConfig()');
+    expect(routes).toContain('createChatRoutes()');
+    expect(manifest.dependencies['@lsw-abpvue/chat']).toBe('1.2.3');
+  });
+
   it('leaves commercial dependencies and hosts out of an OSS application', async () => {
     await render({ blocks: ['account', 'identity'] });
     const manifest = JSON.parse(await read('package.json'));

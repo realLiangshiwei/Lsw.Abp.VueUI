@@ -22,7 +22,7 @@ echo "Creating a project"
 mkdir -p "$work/project"
 (cd "$work/project" && node "$root/packages/cli/dist/bin.js" new Acme.BookStore \
   --no-backend --backend https://localhost:44335 --skip-install --skip-proxy \
-  --modules account-pro,account-pro-admin,identity-pro,saas,audit-logging,language-management,text-template-management,openiddict-pro,gdpr,setting-management,feature-management >/dev/null)
+  --modules account-pro,account-pro-admin,identity-pro,saas,audit-logging,language-management,text-template-management,openiddict-pro,gdpr,chat,setting-management,feature-management >/dev/null)
 
 app="$work/project/Acme.BookStore"
 
@@ -113,6 +113,8 @@ for entry in packages/identity/src/index.ts packages/identity/config/src/index.t
              packages/openiddict-pro/proxy/src/index.ts \
              packages/gdpr/src/index.ts packages/gdpr/config/src/index.ts \
              packages/gdpr/proxy/src/index.ts packages/gdpr/src/styles/style.css \
+             packages/chat/src/index.ts packages/chat/config/src/index.ts \
+             packages/chat/proxy/src/index.ts packages/chat/src/styles/style.css \
              packages/tenant-management/proxy/src/index.ts \
              packages/theme-basic/src/styles/style.css .abpvue/source-code.json; do
   [ -f "$app/$entry" ] || { echo "Missing $entry" >&2; exit 1; }
@@ -128,7 +130,7 @@ const record = JSON.parse(readFileSync(`${root}/.abpvue/source-code.json`, 'utf8
 const result = readConfigFile(`${root}/tsconfig.json`, sys.readFile);
 if (result.error) throw new TypeError('The released TypeScript configuration cannot be read.');
 const config = result.config;
-for (const name of ['identity-pro', 'account-pro', 'audit-logging', 'saas', 'language-management', 'text-template-management', 'openiddict-pro', 'gdpr']) {
+for (const name of ['identity-pro', 'account-pro', 'audit-logging', 'saas', 'language-management', 'text-template-management', 'openiddict-pro', 'gdpr', 'chat']) {
   if (!record.packages[`@lsw-abpvue/${name}`]) throw new TypeError(`Missing source record for ${name}.`);
   for (const entry of ['', '/config', '/proxy', ...(name === 'text-template-management' ? ['/common'] : [])]) {
     if (!config.compilerOptions.paths[`@lsw-abpvue/${name}${entry}`]) {

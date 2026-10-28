@@ -15,6 +15,7 @@
     "@lsw-abpvue/account": "workspace:*",
     "@lsw-abpvue/account-core": "workspace:*",
     "@lsw-abpvue/components": "workspace:*",
+    "@lsw-abpvue/chat": "workspace:*",
     "@lsw-abpvue/core": "workspace:*",
     "@lsw-abpvue/feature-management": "workspace:*",
     "@lsw-abpvue/identity": "workspace:*",

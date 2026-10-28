@@ -108,7 +108,7 @@ function toggleSidebar(): void {
 
       <main class="abp-shell__content" @keydown.esc="drawerOpen = false">
         <AbpPageAlerts />
-        <AbpBreadcrumb />
+        <AbpBreadcrumb v-if="!route.meta.hideBreadcrumb" />
         <slot />
       </main>
     </div>

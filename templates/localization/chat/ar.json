@@ -1,0 +1,30 @@
+{
+  "culture": "ar",
+  "texts": {
+    "ChatUi:Chats": "المحادثات",
+    "ChatUi:NewChat": "محادثة جديدة",
+    "ChatUi:SearchChats": "البحث في المحادثات",
+    "ChatUi:SearchPeople": "البحث عن أشخاص",
+    "ChatUi:NoChats": "ستظهر محادثاتك هنا.",
+    "ChatUi:NoMatches": "لم يتم العثور على نتائج. جرّب اسمًا آخر.",
+    "ChatUi:Welcome": "محادثاتك في مكان واحد",
+    "ChatUi:WelcomeHint": "اختر محادثة أو ابدأ محادثة جديدة.",
+    "ChatUi:Draft": "مسودة",
+    "ChatUi:Copy": "نسخ الرسالة",
+    "ChatUi:CopyFailed": "تعذّر نسخ الرسالة. حدّد النص لنسخه.",
+    "ChatUi:Retry": "إعادة المحاولة",
+    "ChatUi:SendFailed": "تعذّر الإرسال. تم الاحتفاظ برسالتك هنا.",
+    "ChatUi:JumpToLatest": "الانتقال إلى أحدث رسالة",
+    "ChatUi:EnterToSend": "Enter للإرسال",
+    "ChatUi:ShiftEnterNewLine": "Shift + Enter لسطر جديد",
+    "ChatUi:DeleteMessage": "حذف الرسالة",
+    "ChatUi:DeleteConversation": "حذف المحادثة",
+    "ChatUi:DeleteMessageWarning": "ستُحذف هذه الرسالة لدى الطرفين.",
+    "ChatUi:DeleteConversationWarning": "ستُحذف هذه المحادثة ورسائلها لدى الطرفين.",
+    "ChatUi:Reconnecting": "جارٍ إعادة الاتصال…",
+    "ChatUi:Sending": "جارٍ الإرسال…",
+    "ChatUi:CtrlEnterToSend": "Ctrl / ⌘ + Enter للإرسال",
+    "ChatUi:Sent": "تم الإرسال",
+    "ChatUi:Yesterday": "أمس"
+  }
+}
