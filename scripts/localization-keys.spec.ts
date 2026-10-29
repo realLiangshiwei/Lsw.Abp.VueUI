@@ -103,6 +103,7 @@ function isOssSource(file: string): boolean {
       'account-pro',
       'audit-logging',
       'chat',
+      'cms-kit-pro',
       'gdpr',
       'file-management',
       'saas',
@@ -127,6 +128,7 @@ describe('the localization keys the packages ship', () => {
     for (const [module, prefix] of [
       ['chat', 'ChatUi'],
       ['file-management', 'FileManagementUi'],
+      ['cms-kit-pro', 'CmsKitProUi'],
     ] as const) {
       const template = join(repoRoot, 'templates/localization', module);
       const english = JSON.parse(readFileSync(join(template, 'en.json'), 'utf8')).texts as Record<

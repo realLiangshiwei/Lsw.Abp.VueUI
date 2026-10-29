@@ -106,6 +106,17 @@
       "kind": "module",
       "default": false,
       "backendPackages": ["Volo.FileManagement.Application", "Volo.FileManagement.HttpApi"]
+    },
+    "cms-kit-pro": {
+      "kind": "module",
+      "default": false,
+      "requires": ["setting-management"],
+      "backendPackages": [
+        "Volo.CmsKit.Pro.Application",
+        "Volo.CmsKit.Pro.HttpApi",
+        "Volo.CmsKit.Pro.Admin.Application",
+        "Volo.CmsKit.Pro.Admin.HttpApi"
+      ]
     }
   },
   "conditionalDependencies": {
@@ -119,6 +130,7 @@
     "@lsw-abpvue/gdpr": ["gdpr"],
     "@lsw-abpvue/chat": ["chat"],
     "qrcode": ["account-pro", "account-pro-admin", "identity-pro"],
-    "@lsw-abpvue/file-management": ["file-management"]
+    "@lsw-abpvue/file-management": ["file-management"],
+    "@lsw-abpvue/cms-kit-pro": ["cms-kit-pro"]
   }
 }

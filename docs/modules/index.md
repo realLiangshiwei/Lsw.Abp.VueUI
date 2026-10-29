@@ -9,6 +9,7 @@ ABP module UIs are available for open-source modules and selected commercial bac
 | [Permission management](./permission-management) | `@lsw-abpvue/permission-management` | Provider dialog |
 | [Tenant management](./tenant-management) | `@lsw-abpvue/tenant-management` | Tenant routes |
 | [Feature management](./feature-management) | `@lsw-abpvue/feature-management` | Provider dialog and settings contribution |
+| [CMS Kit Pro](./cms-kit-pro) | `@lsw-abpvue/cms-kit-pro` | Six CMS Pro administration areas; base CMS and public widgets are separate |
 | [File management](./file-management) | `@lsw-abpvue/file-management` | File workspace for the commercial backend module |
 | [Setting management](./setting-management) | `@lsw-abpvue/setting-management` | Settings routes and tabs |
 

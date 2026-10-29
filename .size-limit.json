@@ -421,5 +421,52 @@
     "name": "@lsw-abpvue/file-management/style.css",
     "path": "packages/file-management/dist/style.css",
     "limit": "3 kB"
+  },
+  {
+    "name": "@lsw-abpvue/cms-kit-pro",
+    "path": "packages/cms-kit-pro/dist/index.js",
+    "ignore": [
+      "vue",
+      "vue-router",
+      "@lsw-abpvue/core",
+      "@lsw-abpvue/core/router",
+      "@lsw-abpvue/components",
+      "@lsw-abpvue/theme-shared",
+      "@lsw-abpvue/setting-management/config",
+      "@lsw-abpvue/cms-kit-pro",
+      "@lsw-abpvue/cms-kit-pro/common",
+      "@lsw-abpvue/cms-kit-pro/proxy",
+      "@toast-ui/editor"
+    ],
+    "limit": "20 kB"
+  },
+  {
+    "name": "@lsw-abpvue/cms-kit-pro/config",
+    "path": "packages/cms-kit-pro/dist/config/index.js",
+    "ignore": [
+      "vue",
+      "vue-router",
+      "@lsw-abpvue/core",
+      "@lsw-abpvue/core/router",
+      "@lsw-abpvue/components",
+      "@lsw-abpvue/theme-shared",
+      "@lsw-abpvue/setting-management/config",
+      "@lsw-abpvue/cms-kit-pro",
+      "@lsw-abpvue/cms-kit-pro/common",
+      "@lsw-abpvue/cms-kit-pro/proxy",
+      "@toast-ui/editor"
+    ],
+    "limit": "1.25 kB"
+  },
+  {
+    "name": "@lsw-abpvue/cms-kit-pro/proxy",
+    "path": "packages/cms-kit-pro/dist/proxy/index.js",
+    "ignore": ["@lsw-abpvue/core", "@lsw-abpvue/theme-shared"],
+    "limit": "2 kB"
+  },
+  {
+    "name": "@lsw-abpvue/cms-kit-pro/style.css",
+    "path": "packages/cms-kit-pro/dist/style.css",
+    "limit": "110 kB"
   }
 ]

@@ -1,0 +1,52 @@
+{
+  "generated": [
+    "README.md",
+    "cms-kit/admin/contact/contact-setting.service.ts",
+    "cms-kit/admin/contact/index.ts",
+    "cms-kit/admin/contact/models.ts",
+    "cms-kit/admin/contact/validators.ts",
+    "cms-kit/admin/faqs/faq-group-admin.service.ts",
+    "cms-kit/admin/faqs/faq-question-admin.service.ts",
+    "cms-kit/admin/faqs/faq-section-admin.service.ts",
+    "cms-kit/admin/faqs/index.ts",
+    "cms-kit/admin/faqs/models.ts",
+    "cms-kit/admin/faqs/validators.ts",
+    "cms-kit/admin/index.ts",
+    "cms-kit/admin/newsletters/index.ts",
+    "cms-kit/admin/newsletters/models.ts",
+    "cms-kit/admin/newsletters/newsletter-record-admin.service.ts",
+    "cms-kit/admin/newsletters/validators.ts",
+    "cms-kit/admin/page-feedbacks/index.ts",
+    "cms-kit/admin/page-feedbacks/models.ts",
+    "cms-kit/admin/page-feedbacks/page-feedback-admin.service.ts",
+    "cms-kit/admin/page-feedbacks/page-feedback-settings.service.ts",
+    "cms-kit/admin/page-feedbacks/validators.ts",
+    "cms-kit/admin/polls/index.ts",
+    "cms-kit/admin/polls/models.ts",
+    "cms-kit/admin/polls/poll-admin.service.ts",
+    "cms-kit/admin/polls/validators.ts",
+    "cms-kit/admin/url-shorting/index.ts",
+    "cms-kit/admin/url-shorting/models.ts",
+    "cms-kit/admin/url-shorting/url-shorting-admin.service.ts",
+    "cms-kit/admin/url-shorting/validators.ts",
+    "cms-kit/index.ts",
+    "cms-kit/public/index.ts",
+    "cms-kit/public/newsletters/index.ts",
+    "cms-kit/public/newsletters/models.ts",
+    "index.ts"
+  ],
+  "removed": [],
+  "modules": {
+    "cms-kit-pro-admin": {
+      "rootPath": "cms-kit-pro-admin",
+      "remoteServiceName": "CmsKitAdmin"
+    }
+  },
+  "source": {
+    "serviceType": "application",
+    "rootNamespace": "Volo",
+    "index": true,
+    "validators": true,
+    "policyNames": false
+  }
+}

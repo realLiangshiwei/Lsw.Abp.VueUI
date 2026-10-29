@@ -15,6 +15,7 @@ export type ActionCallback<R> = (data: PropData<R>) => unknown;
 /** An application row action whose callback receives the record directly. */
 export interface RowAction<R> {
   text: string;
+  displayText?: string | undefined;
   action: (record: R) => unknown;
   icon?: string | undefined;
   btnClass?: string | undefined;
@@ -26,6 +27,8 @@ export interface RowAction<R> {
 export interface ActionOptions<R> {
   /** Localization key of the label. */
   text: string;
+  /** Display label when it differs from the stable `text` identifier. */
+  displayText?: string | undefined;
   /** An icon font class, e.g. `bi bi-pencil`. */
   icon?: string | undefined;
   /** Policy that has to be granted for the button to appear. */
@@ -40,6 +43,7 @@ export interface ActionOptions<R> {
 
 abstract class Action<R = unknown> {
   readonly text: string;
+  readonly displayText: string | undefined;
   readonly icon: string;
   readonly permission: string;
   readonly visible: ActionPredicate<R>;
@@ -50,6 +54,7 @@ abstract class Action<R = unknown> {
 
   protected constructor(options: ActionOptions<R>) {
     this.text = options.text;
+    this.displayText = options.displayText;
     this.icon = options.icon ?? '';
     this.permission = options.permission ?? '';
     this.visible = options.visible ?? (() => true);
@@ -66,8 +71,6 @@ export interface EntityActionOptions<R> extends ActionOptions<R> {
 }
 
 export interface ToolbarActionOptions<R> extends ActionOptions<R> {
-  /** Display label when it differs from the stable `text` identifier. */
-  displayText?: string | undefined;
   /** Renders a component with the toolbar data instead of the default button. */
   component?: Component | undefined;
 }
@@ -101,12 +104,10 @@ export class EntityAction<R = unknown> extends Action<R> {
  */
 export class ToolbarAction<R = unknown> extends Action<R> {
   readonly component: Component | undefined;
-  readonly displayText: string | undefined;
 
   constructor(options: ToolbarActionOptions<R>) {
     super(options);
     this.component = options.component;
-    this.displayText = options.displayText;
   }
 
   /** @param options What the button is */

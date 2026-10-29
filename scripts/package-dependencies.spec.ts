@@ -117,6 +117,15 @@ const ALLOWED = {
     'vue',
     'vue-router',
   ],
+  'cms-kit-pro': [
+    '@lsw-abpvue/core',
+    '@lsw-abpvue/components',
+    '@lsw-abpvue/theme-shared',
+    '@lsw-abpvue/setting-management',
+    '@toast-ui/editor',
+    'vue',
+    'vue-router',
+  ],
   'file-management': [
     '@lsw-abpvue/core',
     '@lsw-abpvue/components',

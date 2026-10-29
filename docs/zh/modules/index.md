@@ -9,6 +9,7 @@
 | [权限管理](./permission-management) | `@lsw-abpvue/permission-management` | 提供者对话框 |
 | [租户管理](./tenant-management) | `@lsw-abpvue/tenant-management` | 租户路由 |
 | [功能管理](./feature-management) | `@lsw-abpvue/feature-management` | 提供者对话框与设置贡献 |
+| [CMS Kit Pro](./cms-kit-pro) | `@lsw-abpvue/cms-kit-pro` | 六类 CMS Pro 后台管理能力，不含基础 CMS 和网站前台 |
 | [文件管理](./file-management) | `@lsw-abpvue/file-management` | 商业后端模块的文件工作区 |
 | [设置管理](./setting-management) | `@lsw-abpvue/setting-management` | 设置路由与页签 |
 

@@ -333,6 +333,15 @@ const options: FileManagementConfigOptions = {
 export const fileManagementConsumer = [createFileManagementRoutes(options), provideFileManagementConfig(withFileUploadOptions({ allowedFileTypes: ['.pdf'], maxNumberOfFiles: 3 })), FILE_MANAGEMENT_FEATURES, FILE_MANAGEMENT_WORKSPACE, DirectoryDescriptorService, FileDescriptorService, AbpResourcePermissionManagement];
 TS
 
+cat > cms-kit-pro-consumer.ts <<'TS'
+import { createCmsKitProAdminRoutes, CmsKitProAdminComponents, CMS_KIT_PRO_PAGE, type CmsKitProAdminConfigOptions } from '@lsw-abpvue/cms-kit-pro';
+import { provideCmsKitProAdminConfig, CMS_KIT_PRO_FEATURES } from '@lsw-abpvue/cms-kit-pro/config';
+import { PollAdminService, createPollDtoValidators } from '@lsw-abpvue/cms-kit-pro/proxy';
+import { EntityAction } from '@lsw-abpvue/components';
+const options: CmsKitProAdminConfigOptions = { entityActionContributors: { [CmsKitProAdminComponents.PollList]: [actions => actions.addTail(new EntityAction({ text: 'CmsKit::ShowResults', action: data => data.getInjected(CMS_KIT_PRO_PAGE).execute('results', data.record) }))] } };
+export const cmsConsumer = [createCmsKitProAdminRoutes(options), provideCmsKitProAdminConfig(), CMS_KIT_PRO_FEATURES, PollAdminService, createPollDtoValidators];
+TS
+
 cat > events-consumer.ts <<'TS'
 import { EventBusService, type Injector } from '@lsw-abpvue/core';
 import { SaasEvents } from '@lsw-abpvue/saas/config';
@@ -410,11 +419,15 @@ import { textTemplateManagementExtensionsResolver, TextTemplateManagementCompone
 import { FILE_MANAGEMENT_FEATURES as fileCommonFeatures } from '@lsw-abpvue/file-management/common';
 import { FILE_MANAGEMENT_FEATURES as fileConfigFeatures } from '@lsw-abpvue/file-management/config';
 import { FileManagementComponents } from '@lsw-abpvue/file-management';
+import { CMS_KIT_PRO_FEATURES as cmsCommonFeatures } from '@lsw-abpvue/cms-kit-pro/common';
+import { CMS_KIT_PRO_FEATURES as cmsConfigFeatures } from '@lsw-abpvue/cms-kit-pro/config';
 import { GdprRequestService } from '@lsw-abpvue/gdpr/proxy';
 import { CookieConsentService } from '@lsw-abpvue/gdpr/config';
 import { ConversationService as ChatConversationService } from '@lsw-abpvue/chat/proxy';
 
 assert.equal(fileCommonFeatures, fileConfigFeatures);
+assert.equal(cmsCommonFeatures, cmsConfigFeatures);
+assert.ok(import.meta.resolve('@lsw-abpvue/cms-kit-pro/style.css').endsWith('/dist/style.css'));
 assert.equal(FileManagementComponents.FolderContent, 'FileManagement.FolderContentComponent');
 assert.ok(import.meta.resolve('@lsw-abpvue/file-management/style.css').endsWith('/dist/style.css'));
 assert.ok(import.meta.resolve('@lsw-abpvue/permission-management/style.css').endsWith('/dist/style.css'));

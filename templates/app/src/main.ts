@@ -1,3 +1,7 @@
+// abpv:begin cms-kit-pro
+import '@lsw-abpvue/cms-kit-pro/style.css';
+import { provideCmsKitProAdminConfig } from '@lsw-abpvue/cms-kit-pro/config';
+// abpv:end cms-kit-pro
 // abpv:begin file-management
 import '@lsw-abpvue/file-management/style.css';
 import '@lsw-abpvue/permission-management/style.css';
@@ -137,6 +141,9 @@ const { mount } = await createAbpApp(App, {
     // abpv:begin setting-management
     provideSettingManagementConfig(),
     // abpv:end setting-management
+    // abpv:begin cms-kit-pro
+    provideCmsKitProAdminConfig(),
+    // abpv:end cms-kit-pro
     // abpv:begin file-management
     provideFileManagementConfig(),
     // abpv:end file-management

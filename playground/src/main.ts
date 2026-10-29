@@ -3,6 +3,7 @@ import 'bootstrap-icons/font/bootstrap-icons.css';
 import '@lsw-abpvue/theme-basic/style.css';
 import '@lsw-abpvue/chat/style.css';
 import '@lsw-abpvue/file-management/style.css';
+import '@lsw-abpvue/cms-kit-pro/style.css';
 import '@lsw-abpvue/permission-management/style.css';
 import {
   createAbpApp,
@@ -18,6 +19,7 @@ import { provideManageProfileTabs } from '@lsw-abpvue/account';
 import { provideAccountConfig } from '@lsw-abpvue/account/config';
 import { provideFeatureManagementConfig } from '@lsw-abpvue/feature-management/config';
 import { provideGdprConfig } from '@lsw-abpvue/gdpr/config';
+import { provideCmsKitProAdminConfig } from '@lsw-abpvue/cms-kit-pro/config';
 import { provideFileManagementConfig } from '@lsw-abpvue/file-management/config';
 import { provideChatConfig } from '@lsw-abpvue/chat/config';
 import { provideIdentityConfig } from '@lsw-abpvue/identity/config';
@@ -75,7 +77,7 @@ const { mount } = await createAbpApp(App, {
     // the second puts one of its own into it.
     provideSettingManagementConfig(),
     ...(import.meta.env.VITE_ABP_EDITION === 'pro'
-      ? [provideChatConfig(), provideFileManagementConfig()]
+      ? [provideChatConfig(), provideFileManagementConfig(), provideCmsKitProAdminConfig()]
       : []),
     ...(import.meta.env.VITE_ABP_EDITION === 'pro' ? [provideAccountProAdminConfig()] : []),
     provideFeatureManagementConfig(),

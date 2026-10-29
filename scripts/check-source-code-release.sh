@@ -22,7 +22,7 @@ echo "Creating a project"
 mkdir -p "$work/project"
 (cd "$work/project" && node "$root/packages/cli/dist/bin.js" new Acme.BookStore \
   --no-backend --backend https://localhost:44335 --skip-install --skip-proxy \
-  --modules account-pro,account-pro-admin,identity-pro,saas,audit-logging,language-management,text-template-management,openiddict-pro,gdpr,chat,file-management,setting-management,feature-management >/dev/null)
+  --modules account-pro,account-pro-admin,identity-pro,saas,audit-logging,language-management,text-template-management,openiddict-pro,gdpr,chat,file-management,cms-kit-pro,setting-management,feature-management >/dev/null)
 
 app="$work/project/Acme.BookStore"
 
@@ -37,12 +37,13 @@ import { createOpenIddictProRoutes, OpenIddictProComponents } from '@lsw-abpvue/
 import { provideOpenIddictProConfig, type OpenIddictProPolicyName } from '@lsw-abpvue/openiddict-pro/config';
 import { ApplicationService, ScopeService } from '@lsw-abpvue/openiddict-pro/proxy';
 import type { FileManagementPolicyName } from '@lsw-abpvue/file-management/config';
+import type { CmsKitProAdminPolicyName } from '@lsw-abpvue/cms-kit-pro/config';
 import type { IdentityProPolicyName } from '@lsw-abpvue/identity-pro/config';
 import type { AuditLoggingPolicyName } from '@lsw-abpvue/audit-logging/config';
 import type { LanguageManagementPolicyName } from '@lsw-abpvue/language-management/config';
 import type { TextTemplateManagementPolicyName } from '@lsw-abpvue/text-template-management/config';
 declare module '@lsw-abpvue/core' {
-  interface AbpKnownPolicyName extends Record<OpenIddictProPolicyName | IdentityProPolicyName | AuditLoggingPolicyName | LanguageManagementPolicyName | TextTemplateManagementPolicyName | FileManagementPolicyName, true> {}
+  interface AbpKnownPolicyName extends Record<OpenIddictProPolicyName | IdentityProPolicyName | AuditLoggingPolicyName | LanguageManagementPolicyName | TextTemplateManagementPolicyName | FileManagementPolicyName | CmsKitProAdminPolicyName, true> {}
 }
 export const openIddictConsumer = [createOpenIddictProRoutes(), provideOpenIddictProConfig(), OpenIddictProComponents, ApplicationService, ScopeService];
 TS
@@ -103,7 +104,10 @@ if [ "$before" != "$after" ]; then
 fi
 echo "  the application's own source is untouched"
 
-for entry in packages/file-management/src/index.ts packages/file-management/config/src/index.ts \
+for entry in packages/cms-kit-pro/src/index.ts packages/cms-kit-pro/config/src/index.ts \
+             packages/cms-kit-pro/common/src/index.ts packages/cms-kit-pro/proxy/src/index.ts \
+             packages/cms-kit-pro/src/types/toast-ui-editor.d.ts \
+             packages/file-management/src/index.ts packages/file-management/config/src/index.ts \
              packages/file-management/common/src/index.ts packages/file-management/proxy/src/index.ts \
              packages/file-management/src/styles/style.css \
              packages/identity/src/index.ts packages/identity/config/src/index.ts \
@@ -143,9 +147,9 @@ const record = JSON.parse(readFileSync(`${root}/.abpvue/source-code.json`, 'utf8
 const result = readConfigFile(`${root}/tsconfig.json`, sys.readFile);
 if (result.error) throw new TypeError('The released TypeScript configuration cannot be read.');
 const config = result.config;
-for (const name of ['identity-pro', 'account-pro', 'audit-logging', 'saas', 'language-management', 'text-template-management', 'openiddict-pro', 'gdpr', 'chat']) {
+for (const name of ['identity-pro', 'account-pro', 'audit-logging', 'saas', 'language-management', 'text-template-management', 'openiddict-pro', 'gdpr', 'chat', 'cms-kit-pro']) {
   if (!record.packages[`@lsw-abpvue/${name}`]) throw new TypeError(`Missing source record for ${name}.`);
-  for (const entry of ['', '/config', '/proxy', ...(name === 'text-template-management' ? ['/common'] : [])]) {
+  for (const entry of ['', '/config', '/proxy', ...(['text-template-management', 'cms-kit-pro'].includes(name) ? ['/common'] : [])]) {
     if (!config.compilerOptions.paths[`@lsw-abpvue/${name}${entry}`]) {
       throw new TypeError(`Missing released source alias for ${name}${entry}.`);
     }

@@ -63,6 +63,9 @@ export const routes: RouteRecordRaw[] = [
   ),
   ...(import.meta.env.VITE_ABP_EDITION === 'pro'
     ? [
+        lazyRoutes('/cms', () =>
+          import('@lsw-abpvue/cms-kit-pro').then(module => module.createCmsKitProAdminRoutes()),
+        ),
         lazyRoutes('/file-management', () =>
           import('@lsw-abpvue/file-management').then(module => module.createFileManagementRoutes()),
         ),

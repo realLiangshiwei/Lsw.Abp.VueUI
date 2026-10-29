@@ -18,6 +18,20 @@ function render(actions: RowAction<typeof record>[], disabled = false) {
 }
 
 describe('explicit row actions', () => {
+  it('uses a display label while preserving the action identifier', async () => {
+    const action = { text: 'Stable.Action', displayText: 'Readable label', action: vi.fn() };
+    const wrapper = render([action]);
+    expect(wrapper.get('button').text()).toBe('Readable label');
+    await wrapper.get('button').trigger('click');
+    expect(action.text).toBe('Stable.Action');
+    expect(action.action).toHaveBeenCalledWith(record);
+    await wrapper.setProps({ actions: [action, { text: 'Delete', action: vi.fn() }] } as never);
+    expect(wrapper.findAll('button').map(button => button.text())).toEqual([
+      'Readable label',
+      'Delete',
+    ]);
+    wrapper.unmount();
+  });
   it('keeps an action menu inside the horizontal viewport near its edge', async () => {
     const wrapper = render([
       { text: 'Edit', action: vi.fn() },

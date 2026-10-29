@@ -17,6 +17,7 @@ const modules: Entry[] = [
   ['modules/tenant-management', 'Tenant management', '租户管理'],
   ['modules/feature-management', 'Feature management', '功能管理'],
   ['modules/setting-management', 'Setting management', '设置管理'],
+  ['modules/cms-kit-pro', 'CMS Kit Pro', 'CMS Kit Pro'],
   ['modules/file-management', 'File management', '文件管理'],
 ];
 const cli: Entry[] = [

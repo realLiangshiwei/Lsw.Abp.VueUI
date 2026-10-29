@@ -1,4 +1,5 @@
 import type { FileManagementPolicyName } from '@lsw-abpvue/file-management/config';
+import type { CmsKitProAdminPolicyName } from '@lsw-abpvue/cms-kit-pro/config';
 import type { AbpPolicyName } from '@lsw-abpvue/core';
 import type { IdentityProPolicyName } from '@lsw-abpvue/identity-pro/config';
 import type { AuditLoggingPolicyName } from '@lsw-abpvue/audit-logging/config';
@@ -20,7 +21,8 @@ declare module '@lsw-abpvue/core' {
     | LanguageManagementPolicyName
     | TextTemplateManagementPolicyName
     | OpenIddictProPolicyName
-    | FileManagementPolicyName,
+    | FileManagementPolicyName
+    | CmsKitProAdminPolicyName,
     true
   > {}
 }

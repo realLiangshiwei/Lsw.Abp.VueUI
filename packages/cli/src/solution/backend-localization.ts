@@ -8,7 +8,9 @@ import type { BackendEdit, ConfigureOptions } from './backend-config.js';
 export async function configureBackendLocalizations(
   options: ConfigureOptions,
 ): Promise<BackendEdit[]> {
-  const modules = ['chat', 'file-management'].filter(name => options.modules?.includes(name));
+  const modules = ['chat', 'file-management', 'cms-kit-pro'].filter(name =>
+    options.modules?.includes(name),
+  );
   if (!modules.length) return [];
   const project = options.solution.projects['Domain.Shared'];
   if (!project) throw new CliError('UI texts need the backend Domain.Shared localization project.');

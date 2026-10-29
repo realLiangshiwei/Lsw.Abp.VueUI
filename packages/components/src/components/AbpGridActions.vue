@@ -170,10 +170,14 @@ function closeOnLeave(event: FocusEvent): void {
     :style="actions[0].btnStyle"
     :icon-class="actions[0].icon"
     :disabled="disabled || actions[0].disabled"
-    :aria-label="actions[0].showOnlyIcon ? $t(actions[0].text) : undefined"
+    :aria-label="
+      actions[0].showOnlyIcon ? $t(actions[0].displayText ?? actions[0].text) : undefined
+    "
     @click="run(actions[0])"
   >
-    <template v-if="!actions[0].showOnlyIcon">{{ $t(actions[0].text) }}</template>
+    <template v-if="!actions[0].showOnlyIcon">{{
+      $t(actions[0].displayText ?? actions[0].text)
+    }}</template>
   </AbpButton>
 
   <details
@@ -205,7 +209,7 @@ function closeOnLeave(event: FocusEvent): void {
           @click="run(action)"
         >
           <i v-if="action.icon" :class="action.icon" aria-hidden="true" />
-          <span>{{ $t(action.text) }}</span>
+          <span>{{ $t(action.displayText ?? action.text) }}</span>
         </button>
       </li>
     </ul>

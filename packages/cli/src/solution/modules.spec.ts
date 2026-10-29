@@ -71,6 +71,19 @@ describe('backend module selection', () => {
     expect(await selected()).toEqual(['account-pro', 'identity-pro', 'saas']);
   });
 
+  it('selects only CMS Pro administration when the corresponding backend module is installed', async () => {
+    const template = await manifest;
+    expect(
+      selectModules(
+        template,
+        new Set(['Volo.CmsKit.Pro.Admin.HttpApi', 'Volo.Abp.SettingManagement.Application']),
+      ),
+    ).toEqual(['setting-management', 'cms-kit-pro']);
+    expect(selectModules(template)).not.toContain('cms-kit-pro');
+    expect(() => selectModules(template, undefined, ['cms-kit-pro'])).toThrow(
+      'requires setting-management',
+    );
+  });
   it('allows explicit modules for customized backends', async () => {
     expect(selectModules(await manifest, new Set(), ['identity-pro'])).toEqual(['identity-pro']);
     expect(() => selectModules({ blocks: {} }, undefined, ['missing'])).toThrow('--modules has no');
