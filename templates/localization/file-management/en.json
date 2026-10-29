@@ -1,0 +1,17 @@
+{
+  "culture": "en",
+  "texts": {
+    "FileManagementUi:GridView": "Grid view",
+    "FileManagementUi:ListView": "List view",
+    "FileManagementUi:Folders": "Folders",
+    "FileManagementUi:Files": "Files",
+    "FileManagementUi:SearchFiles": "Search in this folder",
+    "FileManagementUi:SortBy": "Sort by",
+    "FileManagementUi:Ascending": "Sort ascending",
+    "FileManagementUi:Descending": "Sort descending",
+    "FileManagementUi:EmptyTitle": "A little space for your files",
+    "FileManagementUi:EmptyHint": "Upload files or create a folder to get started. You can also drop files here.",
+    "FileManagementUi:NoResults": "No files found",
+    "FileManagementUi:NoResultsHint": "Try a different name or clear your search."
+  }
+}

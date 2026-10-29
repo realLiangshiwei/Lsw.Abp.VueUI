@@ -2,6 +2,8 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import '@lsw-abpvue/theme-basic/style.css';
 import '@lsw-abpvue/chat/style.css';
+import '@lsw-abpvue/file-management/style.css';
+import '@lsw-abpvue/permission-management/style.css';
 import {
   createAbpApp,
   loadRuntimeConfig,
@@ -16,6 +18,7 @@ import { provideManageProfileTabs } from '@lsw-abpvue/account';
 import { provideAccountConfig } from '@lsw-abpvue/account/config';
 import { provideFeatureManagementConfig } from '@lsw-abpvue/feature-management/config';
 import { provideGdprConfig } from '@lsw-abpvue/gdpr/config';
+import { provideFileManagementConfig } from '@lsw-abpvue/file-management/config';
 import { provideChatConfig } from '@lsw-abpvue/chat/config';
 import { provideIdentityConfig } from '@lsw-abpvue/identity/config';
 import { provideIdentityProConfig } from '@lsw-abpvue/identity-pro/config';
@@ -71,7 +74,9 @@ const { mount } = await createAbpApp(App, {
     // Setting management before feature management: the tab tree lives in the first, and
     // the second puts one of its own into it.
     provideSettingManagementConfig(),
-    ...(import.meta.env.VITE_ABP_EDITION === 'pro' ? [provideChatConfig()] : []),
+    ...(import.meta.env.VITE_ABP_EDITION === 'pro'
+      ? [provideChatConfig(), provideFileManagementConfig()]
+      : []),
     ...(import.meta.env.VITE_ABP_EDITION === 'pro' ? [provideAccountProAdminConfig()] : []),
     provideFeatureManagementConfig(),
     // Without one of these an unreachable backend would leave a blank page.

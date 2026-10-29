@@ -15,6 +15,7 @@ import { defineComponent, h } from 'vue';
 import { PropType } from '../enums/prop-type.js';
 import { EntityAction } from '../models/actions.js';
 import { EntityProp } from '../models/entity-props.js';
+import type { AbpExtensibleRow } from '../models/table.js';
 import { ExtensionsService } from '../services/extensions.service.js';
 import { EXTENSIONS_IDENTIFIER } from '../tokens/extensions.token.js';
 import { mergeWithDefaultActions, mergeWithDefaultProps } from '../utils/merge.js';
@@ -93,6 +94,15 @@ const column = (wrapper: VueWrapper, name: string) =>
   wrapper.findAll(`td[data-column="${name}"]`).map(cell => cell.text());
 
 describe('a supplied row action template', () => {
+  it('can put the action column after contributed data columns', () => {
+    const { wrapper } = render(
+      {},
+      { actionsPosition: 'end' },
+      { actions: () => h('button', 'Choose') },
+    );
+    expect(headers(wrapper)).toEqual(['name', 'isPublished', 'Actions']);
+  });
+
   it('renders custom actions without a contributed action and retains contributed columns', () => {
     const { wrapper } = render(
       {},
@@ -120,6 +130,65 @@ describe('a supplied row action template', () => {
     expect(wrapper.text()).not.toContain('Delete');
     expect(wrapper.findAll('button').filter(button => button.text() === 'Choose')).toHaveLength(2);
     expect(remove).not.toHaveBeenCalled();
+  });
+});
+
+describe('a custom content layout', () => {
+  it('retains resolved text, per-row visibility, permission filtering and cell actions', async () => {
+    const choose = vi.fn();
+    const { wrapper } = render(
+      {
+        props: [
+          ...defaultProps,
+          EntityProp.create<Book>({
+            name: 'restricted',
+            type: PropType.String,
+            permission: 'Books.Private',
+            valueResolver: () => 'Secret',
+          }),
+          EntityProp.create<Book>({
+            name: 'hidden',
+            type: PropType.String,
+            visible: data => data?.record.id === '2',
+            valueResolver: () => 'Second only',
+          }),
+          EntityProp.create<Book>({
+            name: 'choose',
+            type: PropType.String,
+            valueResolver: () => 'Choose',
+            action: choose,
+          }),
+        ],
+      },
+      {},
+      {
+        content: ({ rows }: { rows: AbpExtensibleRow<Book>[] }) =>
+          h(
+            'ul',
+            rows.map(row =>
+              h(
+                'li',
+                row.cells.map(cell =>
+                  cell.prop.action
+                    ? h('button', { onClick: cell.activate }, String(cell.value))
+                    : String(cell.value),
+                ),
+              ),
+            ),
+          ),
+      },
+    );
+    expect(wrapper.find('table').exists()).toBe(false);
+    expect(wrapper.get('ul').text()).toContain('Yes');
+    expect(wrapper.get('ul').text()).not.toContain('Secret');
+    expect(wrapper.findAll('li')[0]?.text()).not.toContain('Second only');
+    expect(wrapper.findAll('li')[1]?.text()).toContain('Second only');
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === 'Choose')
+      ?.trigger('click');
+    expect(choose).toHaveBeenCalledWith(expect.objectContaining({ record: books[0], index: 0 }));
+    expect(wrapper.find('.abp-extensible-table-footer').exists()).toBe(true);
   });
 });
 
@@ -231,6 +300,32 @@ describe('the columns come from the extension point', () => {
 });
 
 describe('custom rendering', () => {
+  it.each(['component', 'slot'])('honors row visibility for a custom %s', renderer => {
+    const resolve = vi.fn((data: { record: Book }) => data.record.name);
+    const Cell = defineComponent({
+      props: { record: { type: Object, required: true } },
+      setup: props => () => h('em', (props.record as Book).name),
+    });
+    const { wrapper } = render(
+      {
+        props: [
+          EntityProp.create<Book>({
+            type: PropType.String,
+            name: 'name',
+            visible: data => data?.record.id === '2',
+            valueResolver: resolve,
+            ...(renderer === 'component' ? { component: Cell } : {}),
+          }),
+        ],
+      },
+      {},
+      renderer === 'slot' ? { 'cell-name': ({ row }: { row: Book }) => h('em', row.name) } : {},
+    );
+
+    expect(column(wrapper, 'name')).toEqual(['', 'Neuromancer']);
+    expect(resolve).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ record: books[1] }));
+  });
+
   it('a slot takes over one column', () => {
     const { wrapper } = render(
       {},

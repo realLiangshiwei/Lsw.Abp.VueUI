@@ -198,7 +198,8 @@ function revealFocused(event: FocusEvent): void {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  height: 2.5rem;
+  min-height: 2.5rem;
+  padding-block: 0.3rem;
   padding-inline-end: 0.25rem;
   border-radius: var(--bs-border-radius);
   cursor: pointer;
@@ -265,9 +266,8 @@ button.abp-tree__toggle:hover {
 .abp-tree__label {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .abp-tree__actions {
   flex: 0 0 auto;

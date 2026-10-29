@@ -117,6 +117,14 @@ const ALLOWED = {
     'vue',
     'vue-router',
   ],
+  'file-management': [
+    '@lsw-abpvue/core',
+    '@lsw-abpvue/components',
+    '@lsw-abpvue/theme-shared',
+    '@lsw-abpvue/permission-management',
+    'vue',
+    'vue-router',
+  ],
   'text-template-management': [
     '@lsw-abpvue/core',
     '@lsw-abpvue/components',

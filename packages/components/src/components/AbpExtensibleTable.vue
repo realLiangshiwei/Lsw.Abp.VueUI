@@ -12,7 +12,7 @@ import { ACTIONS, NO, PAGER_INFO, PAGER_SEARCH, YES } from '../defaults/texts.js
 import { PropType } from '../enums/prop-type.js';
 import type { EntityProp, PropValue } from '../models/entity-props.js';
 import { unwrapResolvable, type PropData } from '../models/prop-data.js';
-import type { AbpTableColumn } from '../models/table.js';
+import type { AbpExtensibleRow, AbpTableColumn } from '../models/table.js';
 import { ExtensionsService } from '../services/extensions.service.js';
 import { ENTITY_PROP_TYPE_CLASSES, EXTENSIONS_IDENTIFIER } from '../tokens/extensions.token.js';
 import { useGetInjected } from '../utils/use-action-list.js';
@@ -32,6 +32,8 @@ const props = withDefaults(
     /** Localization key of the actions column header. */
     actionsText?: string | undefined;
     actionsColumnWidth?: number | undefined;
+    /** Places row actions before or after the data columns. */
+    actionsPosition?: 'start' | 'end' | undefined;
     /** Localization key naming the table for a screen reader. */
     caption?: string | undefined;
     selectable?: boolean | undefined;
@@ -49,6 +51,7 @@ const props = withDefaults(
     recordKey: undefined,
     actionsText: undefined,
     actionsColumnWidth: undefined,
+    actionsPosition: 'start',
     caption: undefined,
     persistKey: undefined,
     selectable: false,
@@ -69,6 +72,8 @@ const slots = defineSlots<
     actions?: (props: { row: R; index: number }) => unknown;
     'expanded-row'?: (props: { row: R; index: number }) => unknown;
     empty?: () => unknown;
+    /** Replaces the table body while retaining resolved extensions, sorting and paging. */
+    content?: (props: { rows: AbpExtensibleRow<R>[]; props: EntityProp<R>[] }) => unknown;
   } & {
     [name: `cell-${string}`]: (props: { row: R; value: PropValue; index: number }) => unknown;
   }
@@ -122,26 +127,19 @@ const hasActions = computed(
 
 const dataFor = (record: R, index: number): PropData<R> => ({ record, index, getInjected });
 
-interface PreparedCell {
-  value: Ref<PropValue>;
-  visible: boolean;
-}
-
 /**
  * The cells of the current page, resolved once per change of data or columns. Resolving
  * inside the accessor instead would build a new promise on every render of an
  * asynchronous value, and each one would ask for another render.
  */
-const prepared = computed<Map<string, PreparedCell>[]>(() =>
+const prepared = computed<Map<string, Ref<PropValue>>[]>(() =>
   props.data.map((record, index) => {
     const data = dataFor(record, index);
-    const cells = new Map<string, PreparedCell>();
+    const cells = new Map<string, Ref<PropValue>>();
 
     for (const prop of visibleProps.value) {
-      cells.set(prop.name, {
-        value: unwrapResolvable(prop.valueResolver(data)) as Ref<PropValue>,
-        visible: prop.visible(data),
-      });
+      if (prop.visible(data))
+        cells.set(prop.name, unwrapResolvable(prop.valueResolver(data)) as Ref<PropValue>);
     }
 
     return cells;
@@ -158,17 +156,8 @@ function textOf(prop: EntityProp<R>, value: PropValue): PropValue {
   return value;
 }
 
-const columns = computed<AbpTableColumn<R>[]>(() => [
-  ...(hasActions.value
-    ? [
-        {
-          id: ACTIONS_COLUMN,
-          header: localization.t(props.actionsText ?? ACTIONS),
-          width: props.actionsColumnWidth ?? 150,
-        },
-      ]
-    : []),
-  ...visibleProps.value.map(prop => ({
+const columns = computed<AbpTableColumn<R>[]>(() => {
+  const result: AbpTableColumn<R>[] = visibleProps.value.map(prop => ({
     id: prop.name,
     header: localization.t(prop.displayName),
     sortable: prop.sortable,
@@ -176,20 +165,45 @@ const columns = computed<AbpTableColumn<R>[]>(() => [
     cellClass: [prop.className, typeClasses[prop.type]].filter(Boolean).join(' ') || undefined,
     value: (_record: R, index: number) => {
       const cell = prepared.value[index]?.get(prop.name);
-      return cell?.visible === false ? null : textOf(prop, cell?.value.value ?? null);
+      return textOf(prop, cell?.value ?? null);
     },
+  }));
+  if (hasActions.value) {
+    const actionColumn = {
+      id: ACTIONS_COLUMN,
+      header: localization.t(props.actionsText ?? ACTIONS),
+      width: props.actionsColumnWidth ?? 150,
+    };
+    if (props.actionsPosition === 'end') result.push(actionColumn);
+    else result.unshift(actionColumn);
+  }
+  return result;
+});
+
+const contentRows = computed<AbpExtensibleRow<R>[]>(() =>
+  props.data.map((record, index) => ({
+    record,
+    index,
+    cells: visibleProps.value.flatMap(prop => {
+      const cell = prepared.value[index]?.get(prop.name);
+      return cell
+        ? [
+            {
+              prop,
+              value: textOf(prop, cell.value ?? null),
+              activate: () => void prop.action?.(dataFor(record, index)),
+            },
+          ]
+        : [];
+    }),
   })),
-]);
+);
 
-const propsByName = computed(() => new Map(visibleProps.value.map(prop => [prop.name, prop])));
-
-// Two columns of one name is a contributor adding what is already there; the table would
-// render both and the second would win every lookup by name. Gated on the expression a
-// bundler substitutes, so the message -- which names the inspector -- is not in a
-// production build either.
+// Duplicate contributed columns are ambiguous; keep the diagnostic out of production.
 if ((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV) {
   watchEffect(() => {
-    if (propsByName.value.size === visibleProps.value.length) return;
+    if (new Set(visibleProps.value.map(prop => prop.name)).size === visibleProps.value.length)
+      return;
 
     console.warn(
       `[abp] Two columns of ${identifier} carry the same name. __abpvue.inspect('${identifier}') says which contributor added the second one.`,
@@ -197,27 +211,11 @@ if ((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV) {
   });
 }
 
-function cellProp(name: string): EntityProp<R> | undefined {
-  return propsByName.value.get(name);
-}
-
-function cellClicked(name: string, record: R, index: number): void {
-  cellProp(name)?.action?.(dataFor(record, index));
-}
-
 // Sorting from the fifth page should show the first page of the new order, not the
 // fifth of it.
 watch([() => props.list.sortKey.value, () => props.list.sortOrder.value], () => {
   props.list.page.value = 0;
 });
-
-function goToPage(page: number): void {
-  props.list.page.value = page;
-}
-
-function setPageSize(size: number): void {
-  props.list.maxResultCount.value = size;
-}
 
 const pageInfo = computed(() => {
   const first = props.list.page.value * props.list.maxResultCount.value;
@@ -244,66 +242,75 @@ const pageInfo = computed(() => {
       :aria-label="$t(PAGER_SEARCH)"
     />
 
-    <AbpDataTable
-      v-model:sort-key="list.sortKey.value"
-      v-model:sort-order="list.sortOrder.value"
-      v-model:selected="selected"
-      v-model:expanded="expanded"
-      :columns="columns"
-      :data="data"
-      :record-key="recordKey"
-      :caption="caption ? $t(caption) : undefined"
-      :selectable="selectable"
-      :expandable="expandable"
-      :loading="list.requestStatus.value === 'loading'"
-    >
-      <template v-if="$slots.toolbar" #toolbar><slot name="toolbar" /></template>
-
-      <template #[`cell-${ACTIONS_COLUMN}`]="{ row, index }">
-        <slot name="actions" :row="row" :index="index">
-          <AbpGridActions :record="row" :index="index" :text="actionsText" />
-        </slot>
-      </template>
-
-      <template
-        v-for="prop in visibleProps"
-        :key="prop.name"
-        #[`cell-${prop.name}`]="{ row, value, index }"
+    <slot name="content" :rows="contentRows" :props="visibleProps">
+      <AbpDataTable
+        v-model:sort-key="list.sortKey.value"
+        v-model:sort-order="list.sortOrder.value"
+        v-model:selected="selected"
+        v-model:expanded="expanded"
+        :columns="columns"
+        :data="data"
+        :record-key="recordKey"
+        :caption="caption ? $t(caption) : undefined"
+        :selectable="selectable"
+        :expandable="expandable"
+        :loading="list.requestStatus.value === 'loading'"
       >
-        <AbpPropCell
-          v-if="prop.component"
-          :prop="prop"
-          :record="row"
-          :index="index"
-          :value="value as PropValue"
-        />
-        <button
-          v-else-if="prop.action && value !== null && value !== undefined && value !== ''"
-          type="button"
-          class="abp-table-cell-action"
-          @click="cellClicked(prop.name, row, index)"
-        >
-          <slot :name="`cell-${prop.name}`" :row="row" :value="value as PropValue" :index="index">
-            {{ value ?? '' }}
+        <template v-if="$slots.toolbar" #toolbar><slot name="toolbar" /></template>
+
+        <template #[`cell-${ACTIONS_COLUMN}`]="{ row, index }">
+          <slot name="actions" :row="row" :index="index">
+            <AbpGridActions :record="row" :index="index" :text="actionsText" />
           </slot>
-        </button>
-        <slot
-          v-else
-          :name="`cell-${prop.name}`"
-          :row="row"
-          :value="value as PropValue"
-          :index="index"
+        </template>
+
+        <template
+          v-for="prop in visibleProps"
+          :key="prop.name"
+          #[`cell-${prop.name}`]="{ row, value, index }"
         >
-          {{ value ?? '' }}
-        </slot>
-      </template>
+          <template v-if="prepared[index]?.has(prop.name)">
+            <AbpPropCell
+              v-if="prop.component"
+              :prop="prop"
+              :record="row"
+              :index="index"
+              :value="value as PropValue"
+            />
+            <button
+              v-else-if="prop.action && value !== null && value !== undefined && value !== ''"
+              type="button"
+              class="abp-table-cell-action"
+              @click="void prop.action?.(dataFor(row, index))"
+            >
+              <slot
+                :name="`cell-${prop.name}`"
+                :row="row"
+                :value="value as PropValue"
+                :index="index"
+              >
+                {{ value ?? '' }}
+              </slot>
+            </button>
+            <slot
+              v-else
+              :name="`cell-${prop.name}`"
+              :row="row"
+              :value="value as PropValue"
+              :index="index"
+            >
+              {{ value ?? '' }}
+            </slot>
+          </template>
+        </template>
 
-      <template v-if="$slots['expanded-row']" #expanded-row="{ row, index }">
-        <slot name="expanded-row" :row="row" :index="index" />
-      </template>
+        <template v-if="$slots['expanded-row']" #expanded-row="{ row, index }">
+          <slot name="expanded-row" :row="row" :index="index" />
+        </template>
 
-      <template v-if="$slots.empty" #empty><slot name="empty" /></template>
-    </AbpDataTable>
+        <template v-if="$slots.empty" #empty><slot name="empty" /></template>
+      </AbpDataTable>
+    </slot>
 
     <div v-if="list.totalCount.value > 0" class="abp-extensible-table-footer">
       <p class="abp-table-info">{{ pageInfo }}</p>
@@ -313,8 +320,8 @@ const pageInfo = computed(() => {
         :total="list.totalCount.value"
         :aria-label="pageInfo"
         show-size-selector
-        @update:page="goToPage($event)"
-        @update:page-size="setPageSize($event)"
+        @update:page="list.page.value = $event"
+        @update:page-size="list.maxResultCount.value = $event"
       />
     </div>
   </div>

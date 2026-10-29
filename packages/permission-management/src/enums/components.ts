@@ -4,6 +4,7 @@
  */
 export const PermissionManagementComponents = {
   PermissionManagement: 'PermissionManagement.PermissionManagementComponent',
+  ResourcePermissions: 'PermissionManagement.ResourcePermissionsComponent',
 } as const;
 
 export type PermissionManagementComponent =

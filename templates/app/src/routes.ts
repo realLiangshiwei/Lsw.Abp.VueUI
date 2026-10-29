@@ -84,6 +84,11 @@ export const routes: RouteRecordRaw[] = [
   // abpv:begin gdpr
   lazyRoutes('/gdpr', () => import('@lsw-abpvue/gdpr').then(module => module.createGdprRoutes())),
   // abpv:end gdpr
+  // abpv:begin file-management
+  lazyRoutes('/file-management', () =>
+    import('@lsw-abpvue/file-management').then(module => module.createFileManagementRoutes()),
+  ),
+  // abpv:end file-management
   // abpv:begin chat
   lazyRoutes('/chat', () => import('@lsw-abpvue/chat').then(module => module.createChatRoutes())),
   // abpv:end chat

@@ -10,6 +10,29 @@ import { ossLocalizationResources } from '../../../../e2e/fixtures/localization.
 import AbpPagination from './AbpPagination.vue';
 
 describe('AbpPagination localization', () => {
+  it('displays a controlled page size outside the suggested options', () => {
+    const injector = createInjector([]);
+    const wrapper = mount(AbpPagination, {
+      props: { page: 0, pageSize: 20, total: 50, showSizeSelector: true, pageSizes: [10, 25, 50] },
+      global: {
+        provide: { [ABP_INJECTOR_KEY]: injector },
+        mocks: { $t: (key: string) => key },
+      },
+    });
+    try {
+      expect(wrapper.get('select').element.value).toBe('20');
+      expect(wrapper.findAll('option').map(option => option.text())).toEqual([
+        '10',
+        '20',
+        '25',
+        '50',
+      ]);
+    } finally {
+      wrapper.unmount();
+      injector.destroy();
+    }
+  });
+
   it('names its size selector with the official backend entry-count template', async () => {
     const injector = createInjector([]);
     const config = injector.get(ConfigStateService);

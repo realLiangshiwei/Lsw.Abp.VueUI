@@ -313,6 +313,26 @@ export const runtimeStringCompiles: boolean = permission.isGranted(userName);
 export const misspelledDoesNot: boolean = permission.isGranted('AbpIdentity.Userz');
 TS
 
+cat > file-management-consumer.ts <<'TS'
+import { EntityAction } from '@lsw-abpvue/components';
+import { createFileManagementRoutes, FILE_MANAGEMENT_WORKSPACE, FileManagementComponents, type FileManagementConfigOptions } from '@lsw-abpvue/file-management';
+import { FILE_MANAGEMENT_FEATURES, provideFileManagementConfig, withFileUploadOptions } from '@lsw-abpvue/file-management/config';
+import { DirectoryDescriptorService, FileDescriptorService, type DirectoryContentDto } from '@lsw-abpvue/file-management/proxy';
+import { AbpExtensibleTable, AbpPropCell } from '@lsw-abpvue/components';
+type FileTableSlots = NonNullable<Parameters<typeof AbpExtensibleTable<DirectoryContentDto>>[1]>['slots'];
+export const renderFileContent = ({ rows }: Parameters<NonNullable<FileTableSlots['content']>>[0]): string => rows[0]?.record.name ?? '';
+export const filePropCell = AbpPropCell<DirectoryContentDto>;
+import { AbpResourcePermissionManagement } from '@lsw-abpvue/permission-management';
+const options: FileManagementConfigOptions = {
+  entityActionContributors: {
+    [FileManagementComponents.FolderContent]: [actions => {
+      actions.addTail(new EntityAction<DirectoryContentDto>({ text: 'FileManagement::Download', action: data => data.getInjected(FILE_MANAGEMENT_WORKSPACE).open(data.record) }));
+    }],
+  },
+};
+export const fileManagementConsumer = [createFileManagementRoutes(options), provideFileManagementConfig(withFileUploadOptions({ allowedFileTypes: ['.pdf'], maxNumberOfFiles: 3 })), FILE_MANAGEMENT_FEATURES, FILE_MANAGEMENT_WORKSPACE, DirectoryDescriptorService, FileDescriptorService, AbpResourcePermissionManagement];
+TS
+
 cat > events-consumer.ts <<'TS'
 import { EventBusService, type Injector } from '@lsw-abpvue/core';
 import { SaasEvents } from '@lsw-abpvue/saas/config';
@@ -387,15 +407,25 @@ import { TemplateContentService, TemplateDefinitionService } from '@lsw-abpvue/t
 import { TEXT_TEMPLATE_MANAGEMENT_FEATURES as commonFeature } from '@lsw-abpvue/text-template-management/common';
 import { TEXT_TEMPLATE_MANAGEMENT_FEATURES as configFeature } from '@lsw-abpvue/text-template-management/config';
 import { textTemplateManagementExtensionsResolver, TextTemplateManagementComponents } from '@lsw-abpvue/text-template-management';
+import { FILE_MANAGEMENT_FEATURES as fileCommonFeatures } from '@lsw-abpvue/file-management/common';
+import { FILE_MANAGEMENT_FEATURES as fileConfigFeatures } from '@lsw-abpvue/file-management/config';
+import { FileManagementComponents } from '@lsw-abpvue/file-management';
 import { GdprRequestService } from '@lsw-abpvue/gdpr/proxy';
 import { CookieConsentService } from '@lsw-abpvue/gdpr/config';
 import { ConversationService as ChatConversationService } from '@lsw-abpvue/chat/proxy';
 
+assert.equal(fileCommonFeatures, fileConfigFeatures);
+assert.equal(FileManagementComponents.FolderContent, 'FileManagement.FolderContentComponent');
+assert.ok(import.meta.resolve('@lsw-abpvue/file-management/style.css').endsWith('/dist/style.css'));
+assert.ok(import.meta.resolve('@lsw-abpvue/permission-management/style.css').endsWith('/dist/style.css'));
 assert.ok(import.meta.resolve('@lsw-abpvue/chat/style.css').endsWith('/dist/style.css'));
 for (const culture of ['en', 'zh-Hans', 'zh-Hant', 'ar']) {
   const resource = JSON.parse(await readFile(join(templateRoot('localization'), 'chat', `${culture}.json`), 'utf8'));
   assert.equal(resource.culture, culture);
   assert.ok(resource.texts['ChatUi:Retry']);
+  const files = JSON.parse(await readFile(join(templateRoot('localization'), 'file-management', `${culture}.json`), 'utf8'));
+  assert.equal(files.culture, culture);
+  assert.ok(files.texts['FileManagementUi:GridView']);
 }
 
 assert.equal(consumerEvents.TenantsChanged, SaasEvents.TenantsChanged);

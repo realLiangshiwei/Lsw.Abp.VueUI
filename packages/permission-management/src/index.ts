@@ -1,4 +1,5 @@
 export { default as AbpPermissionManagement } from './components/AbpPermissionManagement.vue';
+export { default as AbpResourcePermissionManagement } from './components/AbpResourcePermissionManagement.vue';
 
 export { PermissionManagementComponents } from './enums/components.js';
 export type { PermissionManagementComponent } from './enums/components.js';

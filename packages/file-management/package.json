@@ -1,0 +1,68 @@
+{
+  "name": "@lsw-abpvue/file-management",
+  "version": "0.1.0",
+  "description": "File and directory management for ABP Vue applications.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "dist",
+    "src",
+    "common/src",
+    "config/src",
+    "proxy/src",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./common": {
+      "types": "./dist/common/index.d.ts",
+      "import": "./dist/common/index.js"
+    },
+    "./config": {
+      "types": "./dist/config/index.d.ts",
+      "import": "./dist/config/index.js"
+    },
+    "./proxy": {
+      "types": "./dist/proxy/index.d.ts",
+      "import": "./dist/proxy/index.js"
+    },
+    "./package.json": "./package.json",
+    "./style.css": "./dist/style.css"
+  },
+  "scripts": {
+    "build": "vite build && vue-tsc -p tsconfig.build.proxy.json && vue-tsc -p tsconfig.build.common.json && vue-tsc -p tsconfig.build.config.json && vue-tsc -p tsconfig.build.json && node ../../scripts/rewrite-vue-declarations.mjs dist",
+    "typecheck": "vue-tsc -p tsconfig.json",
+    "test": "vitest run",
+    "clean": "rm -rf dist .turbo *.tsbuildinfo"
+  },
+  "peerDependencies": {
+    "@lsw-abpvue/components": "workspace:^",
+    "@lsw-abpvue/core": "workspace:^",
+    "@lsw-abpvue/theme-shared": "workspace:^",
+    "vue": "^3.5.0",
+    "vue-router": "^4.5.0",
+    "@lsw-abpvue/permission-management": "workspace:^"
+  },
+  "devDependencies": {
+    "@lsw-abpvue/components": "workspace:*",
+    "@lsw-abpvue/core": "workspace:*",
+    "@lsw-abpvue/theme-shared": "workspace:*",
+    "vue": "3.5.41",
+    "vue-router": "^4.5.1",
+    "@lsw-abpvue/permission-management": "workspace:*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/realLiangshiwei/Lsw.Abp.VueUI.git",
+    "directory": "packages/file-management"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

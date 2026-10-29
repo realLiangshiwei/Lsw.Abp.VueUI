@@ -1,6 +1,7 @@
 export { default as AbpDataTable } from './components/AbpDataTable.vue';
 export { default as AbpExtensibleForm } from './components/AbpExtensibleForm.vue';
 export { default as AbpExtensibleTable } from './components/AbpExtensibleTable.vue';
+export { default as AbpPropCell } from './components/AbpPropCell.vue';
 export { default as AbpGridActions } from './components/AbpGridActions.vue';
 export { default as AbpPage } from './components/AbpPage.vue';
 export { default as AbpPageToolbar } from './components/AbpPageToolbar.vue';
@@ -66,7 +67,12 @@ export type {
   GroupedFormProps,
 } from './models/form-props.js';
 export { unwrapResolvable } from './models/prop-data.js';
-export type { AbpTableColumn, AbpTableRecordKey, AbpTableSort } from './models/table.js';
+export type {
+  AbpExtensibleRow,
+  AbpTableColumn,
+  AbpTableRecordKey,
+  AbpTableSort,
+} from './models/table.js';
 export type { AbpTabItem } from './models/tab.js';
 export type {
   GetInjected,

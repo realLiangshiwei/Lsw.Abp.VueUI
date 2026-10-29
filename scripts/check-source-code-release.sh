@@ -22,7 +22,7 @@ echo "Creating a project"
 mkdir -p "$work/project"
 (cd "$work/project" && node "$root/packages/cli/dist/bin.js" new Acme.BookStore \
   --no-backend --backend https://localhost:44335 --skip-install --skip-proxy \
-  --modules account-pro,account-pro-admin,identity-pro,saas,audit-logging,language-management,text-template-management,openiddict-pro,gdpr,chat,setting-management,feature-management >/dev/null)
+  --modules account-pro,account-pro-admin,identity-pro,saas,audit-logging,language-management,text-template-management,openiddict-pro,gdpr,chat,file-management,setting-management,feature-management >/dev/null)
 
 app="$work/project/Acme.BookStore"
 
@@ -36,14 +36,24 @@ cat > "$app/src/openiddict-consumer.ts" <<'TS'
 import { createOpenIddictProRoutes, OpenIddictProComponents } from '@lsw-abpvue/openiddict-pro';
 import { provideOpenIddictProConfig, type OpenIddictProPolicyName } from '@lsw-abpvue/openiddict-pro/config';
 import { ApplicationService, ScopeService } from '@lsw-abpvue/openiddict-pro/proxy';
+import type { FileManagementPolicyName } from '@lsw-abpvue/file-management/config';
 import type { IdentityProPolicyName } from '@lsw-abpvue/identity-pro/config';
 import type { AuditLoggingPolicyName } from '@lsw-abpvue/audit-logging/config';
 import type { LanguageManagementPolicyName } from '@lsw-abpvue/language-management/config';
 import type { TextTemplateManagementPolicyName } from '@lsw-abpvue/text-template-management/config';
 declare module '@lsw-abpvue/core' {
-  interface AbpKnownPolicyName extends Record<OpenIddictProPolicyName | IdentityProPolicyName | AuditLoggingPolicyName | LanguageManagementPolicyName | TextTemplateManagementPolicyName, true> {}
+  interface AbpKnownPolicyName extends Record<OpenIddictProPolicyName | IdentityProPolicyName | AuditLoggingPolicyName | LanguageManagementPolicyName | TextTemplateManagementPolicyName | FileManagementPolicyName, true> {}
 }
 export const openIddictConsumer = [createOpenIddictProRoutes(), provideOpenIddictProConfig(), OpenIddictProComponents, ApplicationService, ScopeService];
+TS
+
+cat > "$app/src/file-management-consumer.ts" <<'TS'
+import '@lsw-abpvue/file-management/style.css';
+import '@lsw-abpvue/permission-management/style.css';
+import { createFileManagementRoutes, FileManagementComponents } from '@lsw-abpvue/file-management';
+import { provideFileManagementConfig, withFileUploadOptions } from '@lsw-abpvue/file-management/config';
+import { DirectoryDescriptorService, FileDescriptorService } from '@lsw-abpvue/file-management/proxy';
+export const fileManagementConsumer = [createFileManagementRoutes(), FileManagementComponents, provideFileManagementConfig(withFileUploadOptions({ maxNumberOfFiles: 3 })), DirectoryDescriptorService, FileDescriptorService];
 TS
 
 cat > "$app/src/gdpr-consumer.ts" <<'TS'
@@ -93,7 +103,10 @@ if [ "$before" != "$after" ]; then
 fi
 echo "  the application's own source is untouched"
 
-for entry in packages/identity/src/index.ts packages/identity/config/src/index.ts \
+for entry in packages/file-management/src/index.ts packages/file-management/config/src/index.ts \
+             packages/file-management/common/src/index.ts packages/file-management/proxy/src/index.ts \
+             packages/file-management/src/styles/style.css \
+             packages/identity/src/index.ts packages/identity/config/src/index.ts \
              packages/identity/proxy/src/index.ts packages/account/config/src/index.ts \
              packages/identity-pro/src/index.ts packages/identity-pro/config/src/index.ts \
              packages/identity-pro/proxy/src/index.ts \

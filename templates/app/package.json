@@ -39,7 +39,8 @@
     "bootstrap-icons": "^1.13.1",
     "qrcode": "1.5.4",
     "vue": "3.5.41",
-    "vue-router": "^4.5.1"
+    "vue-router": "^4.5.1",
+    "@lsw-abpvue/file-management": "workspace:*"
   },
   "devDependencies": {
     "@lsw-abpvue/cli": "workspace:*",

@@ -26,6 +26,11 @@ AbpExtensibleTable 用于可复用模块基于扩展的页面。单个应用自�
 
 配套端点由[后端示例](/zh/tutorials/backend-examples)提供。复制目录服务，使用拥有 `AbpIdentity.Users` 权限的用户登录。它是宿主重启会清空的教学存储，不是框架内置业务 API。
 
+`actionsPosition="end"` 将操作列放到数据列末尾。卡片等布局可使用 `content` 插槽：
+`rows` 包含原始记录、行索引和已解析的 `cells`，`props` 提供可见列，用于排序等控件。
+权限和逐行可见性判断仍然生效。自定义单元格组件通过导出的 `AbpPropCell` 渲染，
+保留行的注入上下文；文本使用 `cell.value`，列操作使用 `cell.activate()`，分页继续由表格处理。
+
 <!-- component-contract:start -->
 
 ## 属性、事件与插槽
@@ -36,21 +41,22 @@ AbpExtensibleTable 用于可复用模块基于扩展的页面。单个应用自�
 
 ### Props
 
-| 名称                 | 类型                   | 必填 | 默认值      |
-| -------------------- | ---------------------- | ---- | ----------- |
-| `data`               | `readonly R[]`         | 是   | —           |
-| `list`               | `ListService`          | 是   | —           |
-| `recordKey`          | `string \| undefined`  | 否   | `undefined` |
-| `actionsText`        | `string \| undefined`  | 否   | `undefined` |
-| `actionsColumnWidth` | `number \| undefined`  | 否   | `undefined` |
-| `caption`            | `string \| undefined`  | 否   | `undefined` |
-| `selectable`         | `boolean \| undefined` | 否   | `false`     |
-| `expandable`         | `boolean \| undefined` | 否   | `false`     |
-| `searchable`         | `boolean \| undefined` | 否   | `false`     |
-| `persistKey`         | `string \| undefined`  | 否   | `undefined` |
-| `selected`           | `string[]`             | 否   | `() => []`  |
-| `expanded`           | `string[]`             | 否   | `() => []`  |
-| `hiddenColumns`      | `string[]`             | 否   | `() => []`  |
+| 名称                 | 类型                            | 必填 | 默认值      |
+| -------------------- | ------------------------------- | ---- | ----------- |
+| `data`               | `readonly R[]`                  | 是   | —           |
+| `list`               | `ListService`                   | 是   | —           |
+| `recordKey`          | `string \| undefined`           | 否   | `undefined` |
+| `actionsText`        | `string \| undefined`           | 否   | `undefined` |
+| `actionsColumnWidth` | `number \| undefined`           | 否   | `undefined` |
+| `actionsPosition`    | `'start' \| 'end' \| undefined` | 否   | `'start'`   |
+| `caption`            | `string \| undefined`           | 否   | `undefined` |
+| `selectable`         | `boolean \| undefined`          | 否   | `false`     |
+| `expandable`         | `boolean \| undefined`          | 否   | `false`     |
+| `searchable`         | `boolean \| undefined`          | 否   | `false`     |
+| `persistKey`         | `string \| undefined`           | 否   | `undefined` |
+| `selected`           | `string[]`                      | 否   | `() => []`  |
+| `expanded`           | `string[]`                      | 否   | `() => []`  |
+| `hiddenColumns`      | `string[]`                      | 否   | `() => []`  |
 
 ### Events
 
@@ -62,12 +68,13 @@ AbpExtensibleTable 用于可复用模块基于扩展的页面。单个应用自�
 
 ### Slots
 
-| 名称             | 上下文                                                            |
-| ---------------- | ----------------------------------------------------------------- |
-| `toolbar`        | `() => unknown`                                                   |
-| `actions`        | `(props: { row: R; index: number }) => unknown`                   |
-| `expanded-row`   | `(props: { row: R; index: number }) => unknown`                   |
-| `empty`          | `() => unknown`                                                   |
-| `cell-${string}` | `(props: { row: R; value: PropValue; index: number }) => unknown` |
+| 名称             | 上下文                                                                        |
+| ---------------- | ----------------------------------------------------------------------------- |
+| `toolbar`        | `() => unknown`                                                               |
+| `actions`        | `(props: { row: R; index: number }) => unknown`                               |
+| `expanded-row`   | `(props: { row: R; index: number }) => unknown`                               |
+| `empty`          | `() => unknown`                                                               |
+| `content`        | `(props: { rows: AbpExtensibleRow<R>[]; props: EntityProp<R>[] }) => unknown` |
+| `cell-${string}` | `(props: { row: R; value: PropValue; index: number }) => unknown`             |
 
 <!-- component-contract:end -->

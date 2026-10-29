@@ -44,7 +44,7 @@
     "name": "@lsw-abpvue/components",
     "path": "packages/components/dist/index.js",
     "ignore": ["vue", "@lsw-abpvue/core", "@lsw-abpvue/theme-shared", "@tanstack/vue-table"],
-    "limit": "12 kB"
+    "limit": "12.1 kB"
   },
   {
     "name": "@lsw-abpvue/theme-basic",
@@ -378,5 +378,48 @@
     "path": "packages/audit-logging/dist/proxy/index.js",
     "ignore": ["@lsw-abpvue/core", "@lsw-abpvue/theme-shared"],
     "limit": "1.8 kB"
+  },
+  {
+    "name": "@lsw-abpvue/file-management",
+    "path": "packages/file-management/dist/index.js",
+    "ignore": [
+      "vue",
+      "vue-router",
+      "@lsw-abpvue/core",
+      "@lsw-abpvue/components",
+      "@lsw-abpvue/theme-shared",
+      "@lsw-abpvue/permission-management",
+      "@lsw-abpvue/file-management/common",
+      "@lsw-abpvue/file-management/config",
+      "@lsw-abpvue/file-management/proxy"
+    ],
+    "limit": "12.25 kB"
+  },
+  {
+    "name": "@lsw-abpvue/file-management/config",
+    "path": "packages/file-management/dist/config/index.js",
+    "ignore": [
+      "vue",
+      "vue-router",
+      "@lsw-abpvue/core",
+      "@lsw-abpvue/components",
+      "@lsw-abpvue/theme-shared",
+      "@lsw-abpvue/permission-management",
+      "@lsw-abpvue/file-management/common",
+      "@lsw-abpvue/file-management/config",
+      "@lsw-abpvue/file-management/proxy"
+    ],
+    "limit": "1 kB"
+  },
+  {
+    "name": "@lsw-abpvue/file-management/proxy",
+    "path": "packages/file-management/dist/proxy/index.js",
+    "ignore": ["@lsw-abpvue/core"],
+    "limit": "1.25 kB"
+  },
+  {
+    "name": "@lsw-abpvue/file-management/style.css",
+    "path": "packages/file-management/dist/style.css",
+    "limit": "3 kB"
   }
 ]

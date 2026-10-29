@@ -18,6 +18,7 @@ const BUSINESS_MODULES = [
   '@lsw-abpvue/audit-logging',
   '@lsw-abpvue/chat',
   '@lsw-abpvue/feature-management',
+  '@lsw-abpvue/file-management',
   '@lsw-abpvue/gdpr',
   '@lsw-abpvue/identity',
   '@lsw-abpvue/identity-pro',

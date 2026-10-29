@@ -1,0 +1,32 @@
+.abp-file-workspace {
+  --abp-file-surface: var(--abp-surface, var(--bs-body-bg, #fff));
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  min-height: 24rem;
+  color: var(--bs-body-color, #25314a);
+}
+.abp-file-workspace .abp-grid-actions-toggle {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--bs-secondary-color, #697586);
+}
+.abp-file-workspace .abp-grid-actions-toggle::after {
+  display: none;
+}
+.abp-file-workspace .abp-grid-actions-toggle:hover,
+.abp-file-workspace .abp-grid-actions[open] > summary {
+  background: var(--bs-secondary-bg, #e9eef5);
+  color: var(--bs-body-color, #25314a);
+}
+.abp-file-workspace button:focus-visible,
+.abp-file-workspace summary:focus-visible,
+.abp-file-workspace select:focus-visible {
+  outline: 2px solid var(--bs-primary, #416bc5);
+  outline-offset: 3px;
+}

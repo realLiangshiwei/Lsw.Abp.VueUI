@@ -1,0 +1,28 @@
+{
+  "generated": [
+    "README.md",
+    "file-management/directories/directory-descriptor.service.ts",
+    "file-management/directories/index.ts",
+    "file-management/directories/models.ts",
+    "file-management/files/file-descriptor.service.ts",
+    "file-management/files/file-icon-type.enum.ts",
+    "file-management/files/index.ts",
+    "file-management/files/models.ts",
+    "file-management/index.ts",
+    "index.ts"
+  ],
+  "removed": [],
+  "modules": {
+    "fileManagement": {
+      "rootPath": "fileManagement",
+      "remoteServiceName": "FileManagement"
+    }
+  },
+  "source": {
+    "serviceType": "application",
+    "rootNamespace": "Volo",
+    "index": true,
+    "validators": false,
+    "policyNames": false
+  }
+}

@@ -21,6 +21,9 @@ const localization = useLocalization();
 const sizeLabel = computed(() =>
   localization.t('AbpUi::PagerShowMenuEntries').replace('_MENU_', String(props.pageSize)),
 );
+const sizes = computed(() =>
+  [...new Set([...props.pageSizes, props.pageSize])].sort((a, b) => a - b),
+);
 
 /** reka-ui counts pages from one; the contract counts from zero, as `ListService` does. */
 const oneBased = computed(() => props.page + 1);
@@ -74,7 +77,7 @@ const oneBased = computed(() => props.page + 1);
         :aria-label="sizeLabel"
         @change="emit('update:pageSize', Number(($event.target as HTMLSelectElement).value))"
       >
-        <option v-for="size in pageSizes" :key="size" :value="String(size)">{{ size }}</option>
+        <option v-for="size in sizes" :key="size" :value="String(size)">{{ size }}</option>
       </select>
     </div>
   </PaginationRoot>

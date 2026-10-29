@@ -14,6 +14,13 @@ This complete integration assumes `/api/app/documentation-catalog` supports GET 
 
 The enclosing editor provides `EXTENSIONS_IDENTIFIER`; registered columns and actions are assembled before the table mounts. The table binds paging, sorting, range summary and optional search to its list. The backend must support the filter and sort fields. Use stable `recordKey`, a unique preference key, and named `cell-{name}` slots for one-page rendering overrides. `columnVisible` hides the whole column; `visible` can hide one row's value. `hiddenColumns` stores names, not translated headers. Permission checks affect rendering, but the backend still authorizes the query.
 
+Use `actionsPosition="end"` to place the action menu after the data columns. For a card
+layout, the `content` slot supplies `rows` with the original record, index and resolved
+`cells`, plus the visible entity `props` for controls such as sorting. Permission and row
+visibility checks still apply. Render a cell's custom component with the exported
+`AbpPropCell` to preserve its row injection context; use `cell.value` for text and
+`cell.activate()` for a contributed cell action. The table keeps the shared pager.
+
 ## Extend the module
 
 Use a stable public component identifier such as `Catalog.BooksComponent`. Consumers register contributors under that identifier. A changed key starts a different extension bucket and preference identity. Contributors execute in registration order; adding the same name again does not automatically replace it.
@@ -36,21 +43,22 @@ Types come from the public contract and defaults from the current implementation
 
 ### Props
 
-| Name                 | Type                   | Required | Default     |
-| -------------------- | ---------------------- | -------- | ----------- |
-| `data`               | `readonly R[]`         | Yes      | —           |
-| `list`               | `ListService`          | Yes      | —           |
-| `recordKey`          | `string \| undefined`  | No       | `undefined` |
-| `actionsText`        | `string \| undefined`  | No       | `undefined` |
-| `actionsColumnWidth` | `number \| undefined`  | No       | `undefined` |
-| `caption`            | `string \| undefined`  | No       | `undefined` |
-| `selectable`         | `boolean \| undefined` | No       | `false`     |
-| `expandable`         | `boolean \| undefined` | No       | `false`     |
-| `searchable`         | `boolean \| undefined` | No       | `false`     |
-| `persistKey`         | `string \| undefined`  | No       | `undefined` |
-| `selected`           | `string[]`             | No       | `() => []`  |
-| `expanded`           | `string[]`             | No       | `() => []`  |
-| `hiddenColumns`      | `string[]`             | No       | `() => []`  |
+| Name                 | Type                            | Required | Default     |
+| -------------------- | ------------------------------- | -------- | ----------- |
+| `data`               | `readonly R[]`                  | Yes      | —           |
+| `list`               | `ListService`                   | Yes      | —           |
+| `recordKey`          | `string \| undefined`           | No       | `undefined` |
+| `actionsText`        | `string \| undefined`           | No       | `undefined` |
+| `actionsColumnWidth` | `number \| undefined`           | No       | `undefined` |
+| `actionsPosition`    | `'start' \| 'end' \| undefined` | No       | `'start'`   |
+| `caption`            | `string \| undefined`           | No       | `undefined` |
+| `selectable`         | `boolean \| undefined`          | No       | `false`     |
+| `expandable`         | `boolean \| undefined`          | No       | `false`     |
+| `searchable`         | `boolean \| undefined`          | No       | `false`     |
+| `persistKey`         | `string \| undefined`           | No       | `undefined` |
+| `selected`           | `string[]`                      | No       | `() => []`  |
+| `expanded`           | `string[]`                      | No       | `() => []`  |
+| `hiddenColumns`      | `string[]`                      | No       | `() => []`  |
 
 ### Events
 
@@ -62,12 +70,13 @@ Types come from the public contract and defaults from the current implementation
 
 ### Slots
 
-| Name             | Context                                                           |
-| ---------------- | ----------------------------------------------------------------- |
-| `toolbar`        | `() => unknown`                                                   |
-| `actions`        | `(props: { row: R; index: number }) => unknown`                   |
-| `expanded-row`   | `(props: { row: R; index: number }) => unknown`                   |
-| `empty`          | `() => unknown`                                                   |
-| `cell-${string}` | `(props: { row: R; value: PropValue; index: number }) => unknown` |
+| Name             | Context                                                                       |
+| ---------------- | ----------------------------------------------------------------------------- |
+| `toolbar`        | `() => unknown`                                                               |
+| `actions`        | `(props: { row: R; index: number }) => unknown`                               |
+| `expanded-row`   | `(props: { row: R; index: number }) => unknown`                               |
+| `empty`          | `() => unknown`                                                               |
+| `content`        | `(props: { rows: AbpExtensibleRow<R>[]; props: EntityProp<R>[] }) => unknown` |
+| `cell-${string}` | `(props: { row: R; value: PropValue; index: number }) => unknown`             |
 
 <!-- component-contract:end -->

@@ -1,3 +1,4 @@
+import type { FileManagementPolicyName } from '@lsw-abpvue/file-management/config';
 import type { AbpPolicyName } from '@lsw-abpvue/core';
 import type { IdentityProPolicyName } from '@lsw-abpvue/identity-pro/config';
 import type { AuditLoggingPolicyName } from '@lsw-abpvue/audit-logging/config';
@@ -18,7 +19,8 @@ declare module '@lsw-abpvue/core' {
     | AuditLoggingPolicyName
     | LanguageManagementPolicyName
     | TextTemplateManagementPolicyName
-    | OpenIddictProPolicyName,
+    | OpenIddictProPolicyName
+    | FileManagementPolicyName,
     true
   > {}
 }

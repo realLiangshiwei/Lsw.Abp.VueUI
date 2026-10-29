@@ -1,9 +1,16 @@
+// abpv:begin file-management
+import '@lsw-abpvue/file-management/style.css';
+import '@lsw-abpvue/permission-management/style.css';
+// abpv:end file-management
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import '@lsw-abpvue/theme-basic/style.css';
 // abpv:begin gdpr
 import '@lsw-abpvue/gdpr/style.css';
 // abpv:end gdpr
+// abpv:begin file-management
+import { provideFileManagementConfig } from '@lsw-abpvue/file-management/config';
+// abpv:end file-management
 // abpv:begin chat
 import '@lsw-abpvue/chat/style.css';
 // abpv:end chat
@@ -130,6 +137,9 @@ const { mount } = await createAbpApp(App, {
     // abpv:begin setting-management
     provideSettingManagementConfig(),
     // abpv:end setting-management
+    // abpv:begin file-management
+    provideFileManagementConfig(),
+    // abpv:end file-management
     // abpv:begin chat
     provideChatConfig(),
     // abpv:end chat

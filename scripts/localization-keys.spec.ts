@@ -104,6 +104,7 @@ function isOssSource(file: string): boolean {
       'audit-logging',
       'chat',
       'gdpr',
+      'file-management',
       'saas',
       'language-management',
       'openiddict-pro',
@@ -122,6 +123,32 @@ const usages = packages.flatMap(dir => [...sources(dir)].flatMap(file => usagesI
  * form-property default values are separate from a package's own localization messages.
  */
 describe('the localization keys the packages ship', () => {
+  it('supplies module UI labels through complete backend application resource templates', () => {
+    for (const [module, prefix] of [
+      ['chat', 'ChatUi'],
+      ['file-management', 'FileManagementUi'],
+    ] as const) {
+      const template = join(repoRoot, 'templates/localization', module);
+      const english = JSON.parse(readFileSync(join(template, 'en.json'), 'utf8')).texts as Record<
+        string,
+        string
+      >;
+      for (const culture of ['en', 'zh-Hans', 'zh-Hant', 'ar']) {
+        const resource = JSON.parse(readFileSync(join(template, `${culture}.json`), 'utf8'));
+        expect(resource.culture).toBe(culture);
+        expect(Object.keys(resource.texts).sort()).toEqual(Object.keys(english).sort());
+        expect(
+          Object.values(resource.texts).every(value => typeof value === 'string' && value.trim()),
+        ).toBe(true);
+      }
+      for (const source of sources(join(repoRoot, 'packages', module, 'src'))) {
+        const matches = readFileSync(source, 'utf8').matchAll(/['"]::([A-Za-z]+:[^'"$]+)['"]/g);
+        for (const match of matches)
+          if (match[1]?.startsWith(`${prefix}:`)) expect(english).toHaveProperty(match[1]);
+      }
+    }
+  });
+
   it('checks escaped keys inside generated source strings', () => {
     const source = String.raw`const cancel = 't(\'AbpUi::Cancel\')';
 const custom = 't({ key: \'AbpUi::CustomLabel\', defaultValue: \'Custom\' })';`;

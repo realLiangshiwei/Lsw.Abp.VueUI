@@ -1,6 +1,6 @@
 # Module UIs
 
-Six open-source ABP module UIs are available. Install the matching backend module before exposing its frontend routes or dialogs. Your application also needs core, authentication and a registered theme.
+ABP module UIs are available for open-source modules and selected commercial backend modules. Install the matching backend module before exposing its frontend routes or dialogs. Your application also needs core, authentication and a registered theme.
 
 | UI | Package | Integration |
 | --- | --- | --- |
@@ -9,6 +9,7 @@ Six open-source ABP module UIs are available. Install the matching backend modul
 | [Permission management](./permission-management) | `@lsw-abpvue/permission-management` | Provider dialog |
 | [Tenant management](./tenant-management) | `@lsw-abpvue/tenant-management` | Tenant routes |
 | [Feature management](./feature-management) | `@lsw-abpvue/feature-management` | Provider dialog and settings contribution |
+| [File management](./file-management) | `@lsw-abpvue/file-management` | File workspace for the commercial backend module |
 | [Setting management](./setting-management) | `@lsw-abpvue/setting-management` | Settings routes and tabs |
 
 `account-core` contains shared tenant and profile services used by account and themes. Built-in services and DTOs live in public `/proxy` entry points; lightweight startup registrations live in `/config` where provided.

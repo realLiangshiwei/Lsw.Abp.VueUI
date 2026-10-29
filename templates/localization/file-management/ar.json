@@ -1,0 +1,17 @@
+{
+  "culture": "ar",
+  "texts": {
+    "FileManagementUi:GridView": "عرض الشبكة",
+    "FileManagementUi:ListView": "عرض القائمة",
+    "FileManagementUi:Folders": "المجلدات",
+    "FileManagementUi:Files": "الملفات",
+    "FileManagementUi:SearchFiles": "البحث في هذا المجلد",
+    "FileManagementUi:SortBy": "ترتيب حسب",
+    "FileManagementUi:Ascending": "ترتيب تصاعدي",
+    "FileManagementUi:Descending": "ترتيب تنازلي",
+    "FileManagementUi:EmptyTitle": "مساحة لملفاتك",
+    "FileManagementUi:EmptyHint": "حمّل ملفات أو أنشئ مجلدًا للبدء. يمكنك أيضًا إفلات الملفات هنا.",
+    "FileManagementUi:NoResults": "لم يتم العثور على ملفات",
+    "FileManagementUi:NoResultsHint": "جرّب اسمًا آخر أو امسح البحث."
+  }
+}

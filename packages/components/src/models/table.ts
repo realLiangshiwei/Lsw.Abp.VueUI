@@ -1,4 +1,16 @@
 import type { SortOrder } from '@lsw-abpvue/core';
+import type { EntityProp, PropValue } from './entity-props.js';
+
+/** A resolved row for an extensible table's custom content layout. */
+export interface AbpExtensibleRow<R = unknown> {
+  record: R;
+  index: number;
+  cells: {
+    prop: EntityProp<R>;
+    value: PropValue;
+    activate: () => void;
+  }[];
+}
 
 /** One column of {@link AbpDataTable}. */
 export interface AbpTableColumn<R = unknown> {

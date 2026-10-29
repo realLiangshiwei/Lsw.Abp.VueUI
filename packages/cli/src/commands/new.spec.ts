@@ -142,8 +142,8 @@ describe('abpv new with a backend', () => {
     );
   });
 
-  it('installs the selected Chat UI texts into the generated backend', async () => {
-    const result = await create('--modules', 'setting-management,chat');
+  it('installs selected module UI texts into the generated backend', async () => {
+    const result = await create('--modules', 'setting-management,chat,file-management');
     const resource = JSON.parse(
       await readFile(
         join(
@@ -154,6 +154,7 @@ describe('abpv new with a backend', () => {
       ),
     );
     expect(resource.texts['ChatUi:NewChat']).toBe('New chat');
+    expect(resource.texts['FileManagementUi:GridView']).toBe('Grid view');
     expect(result.edits).toContainEqual(expect.objectContaining({ key: 'texts:ChatUi:NewChat' }));
   });
 

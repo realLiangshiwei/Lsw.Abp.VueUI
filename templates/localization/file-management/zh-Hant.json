@@ -1,0 +1,17 @@
+{
+  "culture": "zh-Hant",
+  "texts": {
+    "FileManagementUi:GridView": "網格檢視",
+    "FileManagementUi:ListView": "清單檢視",
+    "FileManagementUi:Folders": "資料夾",
+    "FileManagementUi:Files": "檔案",
+    "FileManagementUi:SearchFiles": "搜尋目前資料夾",
+    "FileManagementUi:SortBy": "排序",
+    "FileManagementUi:Ascending": "遞增排序",
+    "FileManagementUi:Descending": "遞減排序",
+    "FileManagementUi:EmptyTitle": "為你的檔案留個位置",
+    "FileManagementUi:EmptyHint": "上傳檔案或新增資料夾，從這裡開始。也可以將檔案拖曳到此處。",
+    "FileManagementUi:NoResults": "找不到檔案",
+    "FileManagementUi:NoResultsHint": "試試其他名稱，或清除搜尋。"
+  }
+}

@@ -98,7 +98,15 @@
       "requires": ["setting-management"],
       "backendPackages": ["Volo.Chat.Application", "Volo.Chat.HttpApi"]
     },
-    "sample-crud": { "kind": "feature", "files": ["src/pages/BooksPage.vue"] }
+    "sample-crud": {
+      "kind": "feature",
+      "files": ["src/pages/BooksPage.vue"]
+    },
+    "file-management": {
+      "kind": "module",
+      "default": false,
+      "backendPackages": ["Volo.FileManagement.Application", "Volo.FileManagement.HttpApi"]
+    }
   },
   "conditionalDependencies": {
     "@lsw-abpvue/account-pro": ["account-pro", "account-pro-admin", "identity-pro"],
@@ -110,6 +118,7 @@
     "@lsw-abpvue/openiddict-pro": ["openiddict-pro"],
     "@lsw-abpvue/gdpr": ["gdpr"],
     "@lsw-abpvue/chat": ["chat"],
-    "qrcode": ["account-pro", "account-pro-admin", "identity-pro"]
+    "qrcode": ["account-pro", "account-pro-admin", "identity-pro"],
+    "@lsw-abpvue/file-management": ["file-management"]
   }
 }

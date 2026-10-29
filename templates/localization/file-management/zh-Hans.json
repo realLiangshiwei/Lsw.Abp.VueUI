@@ -1,0 +1,17 @@
+{
+  "culture": "zh-Hans",
+  "texts": {
+    "FileManagementUi:GridView": "网格视图",
+    "FileManagementUi:ListView": "列表视图",
+    "FileManagementUi:Folders": "文件夹",
+    "FileManagementUi:Files": "文件",
+    "FileManagementUi:SearchFiles": "搜索当前文件夹",
+    "FileManagementUi:SortBy": "排序",
+    "FileManagementUi:Ascending": "升序排列",
+    "FileManagementUi:Descending": "降序排列",
+    "FileManagementUi:EmptyTitle": "为你的文件留个位置",
+    "FileManagementUi:EmptyHint": "上传文件或新建文件夹，从这里开始。也可以将文件拖到此处。",
+    "FileManagementUi:NoResults": "没有找到文件",
+    "FileManagementUi:NoResultsHint": "试试其他名称，或清空搜索。"
+  }
+}

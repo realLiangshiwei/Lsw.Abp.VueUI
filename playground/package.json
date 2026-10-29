@@ -38,7 +38,8 @@
     "@lsw-abpvue/account-pro": "workspace:*",
     "@lsw-abpvue/audit-logging": "workspace:*",
     "@lsw-abpvue/saas": "workspace:*",
-    "@lsw-abpvue/gdpr": "workspace:*"
+    "@lsw-abpvue/gdpr": "workspace:*",
+    "@lsw-abpvue/file-management": "workspace:*"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.8",

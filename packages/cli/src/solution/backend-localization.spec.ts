@@ -53,10 +53,48 @@ describe('backend UI localizations', () => {
     ).rejects.toThrow();
   });
 
-  it('leaves resources alone when Chat was not selected', async () => {
+  it('leaves resources alone when no module with application texts was selected', async () => {
     expect(
       await configureBackendLocalizations({ solution, appUrl: 'http://localhost:4200' }),
     ).toEqual([]);
+  });
+
+  it('installs selected modules together and preserves application overrides on repeated runs', async () => {
+    const file = join(root, 'src/Acme.BookStore.Domain.Shared/Localization/BookStore/en.json');
+    await writeFile(
+      file,
+      JSON.stringify({ culture: 'en', texts: { 'FileManagementUi:GridView': 'Tiles' } }),
+    );
+    const options = {
+      solution,
+      appUrl: 'http://localhost:4200',
+      modules: ['chat', 'file-management'],
+    };
+    const edits = await configureBackendLocalizations(options);
+    const resource = JSON.parse(await readFile(file, 'utf8'));
+    expect(resource.texts).toMatchObject({
+      'ChatUi:NewChat': 'New chat',
+      'FileManagementUi:GridView': 'Tiles',
+      'FileManagementUi:ListView': 'List view',
+    });
+    expect(
+      edits.some(
+        edit => edit.file.endsWith('/en.json') && edit.key === 'texts:FileManagementUi:GridView',
+      ),
+    ).toBe(false);
+    expect(await configureBackendLocalizations(options)).toEqual([]);
+  });
+
+  it('does not install Chat texts when only File Management is selected', async () => {
+    const file = join(root, 'src/Acme.BookStore.Domain.Shared/Localization/BookStore/zh-Hans.json');
+    await configureBackendLocalizations({
+      solution,
+      appUrl: 'http://localhost:4200',
+      modules: ['file-management'],
+    });
+    const resource = JSON.parse(await readFile(file, 'utf8'));
+    expect(resource.texts['FileManagementUi:GridView']).toBeTruthy();
+    expect(resource.texts['ChatUi:NewChat']).toBeUndefined();
   });
 
   it('preserves the PascalCase shape of official backend localization files', async () => {
