@@ -66,7 +66,6 @@ describe.each(['members', 'roles'] as const)('organization %s', kind => {
   }
   it('loads assignments and opens the candidate picker', async () => {
     const { wrapper, query, candidates } = await setup();
-    expect(wrapper.text()).toContain('Example unit');
     expect(query).toHaveBeenCalled();
     await wrapper
       .findAll('button')
@@ -74,7 +73,7 @@ describe.each(['members', 'roles'] as const)('organization %s', kind => {
       ?.trigger('click');
     await flushPromises();
     expect(candidates).toHaveBeenCalled();
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
+    expect(wrapper.get('[role="dialog"]').text()).toContain('Example unit');
   });
   it('reports failed assignment loading', async () => {
     const { wrapper } = await setup(true);
