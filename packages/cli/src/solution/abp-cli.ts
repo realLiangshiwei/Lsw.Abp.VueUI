@@ -58,9 +58,9 @@ export function splitArgs(
 
   for (let index = 0; index < rest.length; index += 1) {
     const token = rest[index] as string;
-    const [flag = '', inlineValue] = token.startsWith('--')
-      ? (token.slice(2).split('=', 2) as [string, string?])
-      : ['', undefined];
+    const equals = token.indexOf('=');
+    const flag = token.startsWith('--') ? token.slice(2, equals < 0 ? undefined : equals) : '';
+    const inlineValue = equals < 0 ? undefined : token.slice(equals + 1);
 
     if (!(flag in flags)) {
       passthrough.push(token);
@@ -72,8 +72,11 @@ export function splitArgs(
       continue;
     }
 
-    // A value written apart from its flag is a second token, and it is not the CLI's.
-    own[flag] = inlineValue ?? rest[index + 1] ?? '';
+    const value = inlineValue ?? rest[index + 1];
+    if (!value || (inlineValue === undefined && value.startsWith('-'))) {
+      throw new CliError(`--${flag} needs a value.`);
+    }
+    own[flag] = value;
     if (inlineValue === undefined) index += 1;
   }
 

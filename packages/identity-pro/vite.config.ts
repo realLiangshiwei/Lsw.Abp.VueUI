@@ -2,6 +2,7 @@ import { defineAbpLibConfig } from '../../scripts/vite-lib-preset.ts';
 
 export default defineAbpLibConfig({
   packageUrl: import.meta.url,
+  cssFileName: 'style',
   entries: {
     index: 'src/index.ts',
     'config/index': 'config/src/index.ts',

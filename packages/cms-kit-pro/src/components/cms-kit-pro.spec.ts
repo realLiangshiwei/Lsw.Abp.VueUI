@@ -801,12 +801,16 @@ describe('CMS Pro FAQ and feedback workflows', () => {
     const { field, click } = await render(AbpCmsFeedbackMailDialog, {}, [
       { provide: PageFeedbackAdminService, useValue: service },
     ]);
+    await field('CmsKit::EmailAddresses', 'fallback@example.test');
     await field('Current', 'new@example.test');
     await click('AbpUi::Save');
     expect(service.updateSettings).toHaveBeenCalledWith(
       {
         settings: expect.arrayContaining([
-          expect.objectContaining({ entityType: undefined, emailAddresses: '' }),
+          expect.objectContaining({
+            entityType: undefined,
+            emailAddresses: 'fallback@example.test',
+          }),
           expect.objectContaining({
             id: 'legacy',
             entityType: 'Legacy',

@@ -1,6 +1,10 @@
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import '@lsw-abpvue/theme-basic/style.css';
+import '@lsw-abpvue/identity-pro/style.css';
+import '@lsw-abpvue/saas/style.css';
+import '@lsw-abpvue/audit-logging/style.css';
+import '@lsw-abpvue/openiddict-pro/style.css';
 import '@lsw-abpvue/chat/style.css';
 import '@lsw-abpvue/file-management/style.css';
 import '@lsw-abpvue/cms-kit-pro/style.css';

@@ -1,20 +1,21 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import configuration from '../../../../e2e/fixtures/application-configuration.json';
 import definition from '../../../../e2e/fixtures/api-definition.json';
 import { readProxyConfig } from '../config/proxy-config.js';
 import { reachBackend } from '../diagnostics/backend.js';
-import { generateProxy } from './frontend.js';
+import { generateProxy, installDependencies } from './frontend.js';
 
 const roots: string[] = [];
 const servers: Server[] = [];
 const strictTls = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   if (strictTls === undefined) delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;
   else process.env.NODE_TLS_REJECT_UNAUTHORIZED = strictTls;
   await Promise.all(
@@ -22,6 +23,44 @@ afterEach(async () => {
   );
   await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true })));
 });
+
+it('updates the generated lockfile when source release adds dependencies in CI', async () => {
+  vi.stubEnv('CI', '1');
+  const options = await frontend('https://localhost:44384');
+  const dependency = join(options.frontend, 'local-dependency');
+  const initial = join(options.frontend, 'local-initial');
+  await mkdir(dependency);
+  await mkdir(initial);
+  await writeFile(
+    join(dependency, 'package.json'),
+    JSON.stringify({ name: '@acme/source-dependency', version: '1.0.0' }),
+  );
+  await writeFile(
+    join(initial, 'package.json'),
+    JSON.stringify({ name: '@acme/source-initial', version: '1.0.0' }),
+  );
+  const manifest = join(options.frontend, 'package.json');
+  const dependencies = { '@acme/source-initial': 'file:./local-initial' };
+  await writeFile(manifest, JSON.stringify({ private: true, dependencies }));
+  await installDependencies(options);
+  await writeFile(
+    manifest,
+    JSON.stringify({
+      private: true,
+      dependencies: { ...dependencies, '@acme/source-dependency': 'file:./local-dependency' },
+    }),
+  );
+
+  await installDependencies(options);
+
+  await expect(
+    stat(join(options.frontend, 'node_modules/@acme/source-dependency/package.json')),
+  ).resolves.toBeDefined();
+  expect(await readFile(join(options.frontend, 'pnpm-lock.yaml'), 'utf8')).toContain(
+    '@acme/source-dependency',
+  );
+  expect(options.notes.join('\n')).not.toContain('exited with');
+}, 30_000);
 
 async function capturedBackend(body: unknown = definition): Promise<string> {
   const server = createServer((request, response) => {

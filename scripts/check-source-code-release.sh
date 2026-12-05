@@ -26,11 +26,47 @@ mkdir -p "$work/project"
 
 app="$work/project/Acme.BookStore"
 
+verify_styles() {
+python3 - "$app/dist/assets" <<'PY'
+from pathlib import Path
+import sys
+css = '\n'.join(path.read_text() for path in Path(sys.argv[1]).glob('*.css'))
+for selector in ['.abp-organization-layout', '.abp-tenant-filters__panel', '.abp-audit-details__grid', '.abp-token-result']:
+    if selector not in css:
+        raise SystemExit('Missing application style: ' + selector)
+PY
+}
+
 echo "Checking the default OSS application with installed packages"
 (cd "$work/project" && node "$root/packages/cli/dist/bin.js" new Acme.Oss \
   --no-backend --skip-install --skip-proxy >/dev/null)
 (cd "$work/project/Acme.Oss" && python3 "$root/scripts/local-tarball-deps.py" "$work/tarballs" && \
   pnpm install && pnpm typecheck && pnpm build >/dev/null)
+(cd "$work/project/Acme.Oss" && node "$root/packages/cli/dist/bin.js" add-package \
+  @lsw-abpvue/tenant-management --with-source-code >/dev/null && pnpm typecheck && pnpm build >/dev/null)
+[ -f "$work/project/Acme.Oss/packages/tenant-management/proxy/src/index.ts" ] || {
+  echo "Missing released OSS tenant management proxy" >&2; exit 1;
+}
+
+echo "Checking a trimmed application with backend text delivery"
+(cd "$work/project" && node "$root/packages/cli/dist/bin.js" new Acme.Trimmed \
+  --no-backend --skip-install --skip-proxy \
+  --modules setting-management,chat,file-management,cms-kit-pro >/dev/null)
+(cd "$work/project/Acme.Trimmed" && python3 "$root/scripts/local-tarball-deps.py" "$work/tarballs" && \
+  pnpm install && pnpm typecheck && pnpm build >/dev/null)
+node --input-type=module - "$work/project/Acme.Trimmed" <<'JS'
+import { existsSync, readFileSync } from 'node:fs';
+const root = process.argv[2];
+const manifest = JSON.parse(readFileSync(`${root}/package.json`, 'utf8'));
+for (const name of ['account', 'identity', 'tenant-management', 'feature-management']) {
+  if (manifest.dependencies[`@lsw-abpvue/${name}`]) throw new TypeError(`Unselected dependency: ${name}.`);
+}
+const texts = JSON.parse(readFileSync(`${root}/.abpvue/backend-localization/en.json`, 'utf8')).texts;
+for (const key of ['ChatUi:NewChat', 'FileManagementUi:GridView', 'CmsKitProUi:Code']) {
+  if (!texts[key]) throw new TypeError(`Missing backend text ${key}.`);
+}
+if (existsSync(`${root}/public/localization`)) throw new TypeError('Backend texts must stay out of public/.');
+JS
 
 cat > "$app/src/openiddict-consumer.ts" <<'TS'
 import { createOpenIddictProRoutes, OpenIddictProComponents } from '@lsw-abpvue/openiddict-pro';
@@ -88,6 +124,7 @@ echo "Installing"
 
 echo "Checking the generated PRO application before releasing source"
 (cd "$app" && pnpm typecheck && pnpm build >/dev/null)
+verify_styles
 
 before="$(cd "$app/src" && find . -type f | sort | xargs shasum | shasum)"
 
@@ -113,26 +150,25 @@ for entry in packages/cms-kit-pro/src/index.ts packages/cms-kit-pro/config/src/i
              packages/identity/src/index.ts packages/identity/config/src/index.ts \
              packages/identity/proxy/src/index.ts packages/account/config/src/index.ts \
              packages/identity-pro/src/index.ts packages/identity-pro/config/src/index.ts \
-             packages/identity-pro/proxy/src/index.ts \
+             packages/identity-pro/proxy/src/index.ts packages/identity-pro/src/styles/style.css \
              packages/account-pro/src/index.ts packages/account-pro/config/src/index.ts \
              packages/account-pro/proxy/src/index.ts \
              packages/account-pro/admin/src/index.ts \
              packages/account-pro/admin/config/src/index.ts \
              packages/audit-logging/src/index.ts packages/audit-logging/config/src/index.ts \
-             packages/audit-logging/proxy/src/index.ts \
+             packages/audit-logging/proxy/src/index.ts packages/audit-logging/src/styles/style.css \
              packages/saas/src/index.ts packages/saas/config/src/index.ts \
-             packages/saas/proxy/src/index.ts \
+             packages/saas/proxy/src/index.ts packages/saas/src/styles/style.css \
              packages/language-management/src/index.ts packages/language-management/config/src/index.ts \
              packages/language-management/proxy/src/index.ts \
              packages/text-template-management/src/index.ts packages/text-template-management/common/src/index.ts \
              packages/text-template-management/config/src/index.ts packages/text-template-management/proxy/src/index.ts \
              packages/openiddict-pro/src/index.ts packages/openiddict-pro/config/src/index.ts \
-             packages/openiddict-pro/proxy/src/index.ts \
+             packages/openiddict-pro/proxy/src/index.ts packages/openiddict-pro/src/styles/style.css \
              packages/gdpr/src/index.ts packages/gdpr/config/src/index.ts \
              packages/gdpr/proxy/src/index.ts packages/gdpr/src/styles/style.css \
              packages/chat/src/index.ts packages/chat/config/src/index.ts \
              packages/chat/proxy/src/index.ts packages/chat/src/styles/style.css \
-             packages/tenant-management/proxy/src/index.ts \
              packages/theme-basic/src/styles/style.css .abpvue/source-code.json; do
   [ -f "$app/$entry" ] || { echo "Missing $entry" >&2; exit 1; }
 done
@@ -144,6 +180,7 @@ import { createRequire } from 'node:module';
 const root = process.argv[2];
 const { readConfigFile, sys } = createRequire(`${process.argv[3]}/package.json`)('typescript');
 const record = JSON.parse(readFileSync(`${root}/.abpvue/source-code.json`, 'utf8'));
+if (record.packages['@lsw-abpvue/tenant-management']) throw new TypeError('The SaaS application must not install the OSS tenant UI.');
 const result = readConfigFile(`${root}/tsconfig.json`, sys.readFile);
 if (result.error) throw new TypeError('The released TypeScript configuration cannot be read.');
 const config = result.config;
@@ -176,6 +213,7 @@ echo "Type-checking the project"
 
 echo "Building it"
 (cd "$app" && ./node_modules/.bin/vite build --logLevel error >/dev/null)
+verify_styles
 
 if [ -n "${ABPVUE_CONSUMER_FIXTURES:-}" ]; then
 echo "Running commercial contributors against the released source"

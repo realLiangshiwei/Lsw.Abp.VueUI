@@ -68,12 +68,16 @@ export async function installDependencies(options: FrontendOptions): Promise<voi
   }
 
   prompts.log.step(`${packageManager} install`);
-  const { code } = await run(packageManager, ['install'], {
-    cwd: options.frontend,
-    stream: true,
-    // Every Node package manager is a `.cmd` shim on Windows, which needs the shell.
-    shell: process.platform === 'win32',
-  });
+  const { code } = await run(
+    packageManager,
+    ['install', ...(packageManager === 'pnpm' ? ['--no-frozen-lockfile'] : [])],
+    {
+      cwd: options.frontend,
+      stream: true,
+      // Every Node package manager is a `.cmd` shim on Windows, which needs the shell.
+      shell: process.platform === 'win32',
+    },
+  );
 
   if (code !== 0) {
     options.notes.push(`${packageManager} install exited with ${code}; run it again.`);

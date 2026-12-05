@@ -11,6 +11,7 @@ import { configureBackend, type BackendEdit } from '../solution/backend-config.j
 import { findSolutionUpwards, readSolution, type Solution } from '../solution/locate.js';
 import { frontendDirectoryOf, projectRootOf } from '../solution/layout.js';
 import { readTemplateManifest } from '../template/manifest.js';
+import { BACKEND_LOCALIZATION_DIRECTORY } from '../template/localization.js';
 import { selectModules } from '../template/modules.js';
 import { readModulePackages } from '../solution/modules.js';
 import { templateRoot } from '../template/paths.js';
@@ -18,6 +19,7 @@ import { renderTemplate } from '../template/render.js';
 import { Rollback } from '../system/rollback.js';
 import { run } from '../system/run.js';
 import { cliVersion } from '../system/version.js';
+import { developmentPort } from '../system/port.js';
 import { diffPath, unifiedDiff } from '../system/diff.js';
 
 /** The options of `abpv switch-ui`. */
@@ -124,7 +126,7 @@ export async function runSwitchUi(args: SwitchUiArgs): Promise<SwitchUiResult> {
   const cwd = args.cwd ?? process.cwd();
   const dryRun = args['dry-run'] === true;
   const mode = args.mode ?? 'replace';
-  const port = Number(args.port ?? DEFAULT_PORT);
+  const port = developmentPort(args.port ?? DEFAULT_PORT);
   const appUrl = `http://localhost:${port}`;
   const notes: string[] = [];
 
@@ -198,6 +200,7 @@ export async function runSwitchUi(args: SwitchUiArgs): Promise<SwitchUiResult> {
       blocks,
       version: cliVersion(),
       dryRun,
+      exportLocalizations: args['skip-backend-config'],
       values: {
         projectName: solution.name,
         appName: solution.appName,
@@ -208,6 +211,13 @@ export async function runSwitchUi(args: SwitchUiArgs): Promise<SwitchUiResult> {
         accountAppName: solution.accountAppName ?? 'MVC',
       },
     });
+
+    if (written.some(file => file.startsWith(`${BACKEND_LOCALIZATION_DIRECTORY}/`))) {
+      notes.push(
+        `Merge the texts in ${BACKEND_LOCALIZATION_DIRECTORY}/ into the backend's default ` +
+          'application resource before using these module UIs. See its README.md.',
+      );
+    }
 
     const diff = dryRun
       ? [
@@ -237,6 +247,7 @@ export async function runSwitchUi(args: SwitchUiArgs): Promise<SwitchUiResult> {
             solution,
             appUrl,
             modules: blocks,
+            template: source,
             dryRun,
             backup: true,
             rollback,

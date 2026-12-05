@@ -1,6 +1,7 @@
 import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, resolve, sep } from 'node:path';
 import { CliError } from '../errors.js';
+import { backendLocalizationFiles, readTemplateLocalizations } from './localization.js';
 import { readTemplateManifest, TEMPLATE_MANIFEST_FILE, type TemplateManifest } from './manifest.js';
 import { selectModules } from './modules.js';
 
@@ -47,6 +48,8 @@ export interface RenderOptions {
   version: string;
   /** Says what would be written and writes nothing. */
   dryRun?: boolean | undefined;
+  /** Deliver backend text files for a host that the command will not edit. */
+  exportLocalizations?: boolean | undefined;
 }
 
 export interface RenderResult {
@@ -124,9 +127,12 @@ function fill(text: string, values: Map<string, string>, file: string): string {
 function renamed(text: string, renames: Record<string, string> | undefined): string {
   if (!renames) return text;
 
-  return Object.entries(renames)
-    .sort(([left], [right]) => right.length - left.length)
-    .reduce((current, [from, to]) => current.split(from).join(to), text);
+  const names = Object.keys(renames)
+    .filter(Boolean)
+    .sort((left, right) => right.length - left.length);
+  if (!names.length) return text;
+  const pattern = names.map(name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  return text.replace(new RegExp(pattern, 'g'), match => renames[match] ?? match);
 }
 
 /** `Acme.BookStore` is `acme-bookstore` to npm, which has no room for capitals or dots. */
@@ -262,9 +268,22 @@ export async function renderTemplate(options: RenderOptions): Promise<RenderResu
   const written: string[] = [];
   const contents: Record<string, string> = {};
   const binary: string[] = [];
+  const localizationDirectories = Object.values(manifest.blocks).flatMap(block =>
+    block.localization ? [`${resolve(options.source, block.localization)}${sep}`] : [],
+  );
+  const extra = options.exportLocalizations
+    ? backendLocalizationFiles(
+        await readTemplateLocalizations(options.source, manifest, options.blocks),
+        options.values.appName ?? '{ApplicationName}',
+      )
+    : {};
 
   for (const path of await walk(options.source)) {
     if (path === TEMPLATE_MANIFEST_FILE || path === 'CHANGELOG.md' || dropped.has(path)) continue;
+    if (
+      localizationDirectories.some(directory => resolve(options.source, path).startsWith(directory))
+    )
+      continue;
 
     const output = renamed(outputPath(path), options.renames);
     written.push(output);
@@ -282,11 +301,20 @@ export async function renderTemplate(options: RenderOptions): Promise<RenderResu
     const source = await readFile(from, 'utf8');
     const body =
       path === 'package.json'
-        ? renderManifest(source, options, manifest)
-        : fill(filterBlocks(source, keep, path), values, path);
+        ? renderManifest(renamed(source, options.renames), options, manifest)
+        : renamed(fill(filterBlocks(source, keep, path), values, path), options.renames);
 
-    contents[output] = renamed(body, options.renames);
+    contents[output] = body;
     if (!options.dryRun) await writeFile(to, contents[output], 'utf8');
+  }
+
+  for (const [path, body] of Object.entries(extra)) {
+    written.push(path);
+    contents[path] = body;
+    if (options.dryRun) continue;
+    const to = join(options.target, path);
+    await mkdir(dirname(to), { recursive: true });
+    await writeFile(to, body, 'utf8');
   }
 
   return { written: written.sort(), contents, binary };

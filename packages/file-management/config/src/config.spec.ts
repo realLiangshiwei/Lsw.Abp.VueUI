@@ -58,4 +58,7 @@ describe('file management configuration', () => {
       requiredPolicy: 'FileManagement.DirectoryDescriptor',
     });
   });
+  it('keeps the page breadcrumb visible alongside folder navigation', () => {
+    expect(createFileManagementRoutes()[0]?.meta?.hideBreadcrumb).not.toBe(true);
+  });
 });

@@ -137,6 +137,66 @@ describe('releaseSourceCode', () => {
     ).toContain('@lsw-abpvue/identity');
   });
 
+  it.each([false, true])(
+    'refuses to overwrite edited source, including in a preview (dryRun=%s)',
+    async dryRun => {
+      await releaseSourceCode({ project, packages: ['@lsw-abpvue/identity'] });
+      const path = join(project, 'packages/identity/src/index.ts');
+      const edited = 'export const consumerOwned = true;\n';
+      await writeFile(path, edited);
+      const beforeConfig = await readFile(join(project, 'tsconfig.json'), 'utf8');
+      const beforeRecord = await readSourceCodeRecord(project);
+
+      await expect(
+        releaseSourceCode({ project, packages: ['@lsw-abpvue/identity'], dryRun }),
+      ).rejects.toThrow('already exists');
+      expect(await readFile(path, 'utf8')).toBe(edited);
+      expect(await readFile(join(project, 'tsconfig.json'), 'utf8')).toBe(beforeConfig);
+      expect(await readSourceCodeRecord(project)).toEqual(beforeRecord);
+    },
+  );
+
+  it('checks all destinations before copying any package', async () => {
+    await mkdir(join(project, 'packages/identity'), { recursive: true });
+    await writeFile(join(project, 'packages/identity/notes.md'), 'Keep this work.');
+    await expect(
+      releaseSourceCode({ project, packages: ['@lsw-abpvue/core', '@lsw-abpvue/identity'] }),
+    ).rejects.toThrow('already exists');
+    await expect(readFile(join(project, 'packages/core/src/index.ts'), 'utf8')).rejects.toThrow();
+    expect(await readFile(join(project, 'packages/identity/notes.md'), 'utf8')).toBe(
+      'Keep this work.',
+    );
+    expect(await readFile(join(project, 'tsconfig.json'), 'utf8')).toBe(TSCONFIG);
+  });
+
+  it.each([false, true])(
+    'rejects packages with colliding source directories before changing the project (dryRun=%s)',
+    async dryRun => {
+      await installPackage(project, '@acme/identity', {
+        exports: { '.': { import: './dist/index.js' } },
+        directories: ['src'],
+      });
+      const beforeManifest = await readFile(join(project, 'package.json'), 'utf8');
+      const beforeRecord = await readSourceCodeRecord(project);
+
+      await expect(
+        releaseSourceCode({
+          project,
+          packages: ['@lsw-abpvue/core', '@lsw-abpvue/identity', '@acme/identity'],
+          dryRun,
+        }),
+      ).rejects.toThrow('same source directory');
+
+      await expect(readFile(join(project, 'packages/core/src/index.ts'), 'utf8')).rejects.toThrow();
+      await expect(
+        readFile(join(project, 'packages/identity/src/index.ts'), 'utf8'),
+      ).rejects.toThrow();
+      expect(await readFile(join(project, 'tsconfig.json'), 'utf8')).toBe(TSCONFIG);
+      expect(await readFile(join(project, 'package.json'), 'utf8')).toBe(beforeManifest);
+      expect(await readSourceCodeRecord(project)).toEqual(beforeRecord);
+    },
+  );
+
   it('shadows the npm package with a path, so not one import has to change', async () => {
     await releaseSourceCode({ project, packages: ['@lsw-abpvue/identity'] });
 

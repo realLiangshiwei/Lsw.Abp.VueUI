@@ -19,6 +19,8 @@ export interface TemplateBlock {
   /** The alternative registration this module replaces. */
   replaces?: string | undefined;
   requires?: string[] | undefined;
+  /** Backend application texts, relative to the application template directory. */
+  localization?: string | undefined;
 }
 
 export interface TemplateManifest {

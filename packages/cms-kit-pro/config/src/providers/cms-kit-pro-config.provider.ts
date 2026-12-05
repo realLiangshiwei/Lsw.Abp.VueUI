@@ -67,10 +67,17 @@ export function provideCmsKitProAdminConfig() {
           enabled => {
             for (const [name, , , feature] of entries)
               routes.patch(name, { invisible: !enabled[feature] });
-            routes.patch(Names.Cms, {
-              invisible: !entries.some(([, , , feature]) => enabled[feature]),
-            });
           },
+          { immediate: true, flush: 'sync' },
+        ),
+      );
+      onServiceDestroy(
+        watch(
+          () =>
+            entries.some(
+              ([, , policy, feature]) => features.value[feature] && permission.isGranted(policy),
+            ),
+          available => routes.patch(Names.Cms, { invisible: !available }),
           { immediate: true, flush: 'sync' },
         ),
       );

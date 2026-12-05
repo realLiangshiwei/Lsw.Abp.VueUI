@@ -16,6 +16,41 @@ import {
 } from './index.js';
 
 describe('CMS Pro configuration', () => {
+  it('shows CMS navigation only when an enabled list is authorized', () => {
+    const injector = createInjector([provideCmsKitProAdminConfig()]);
+    try {
+      const config = injector.get(ConfigStateService);
+      config.setState({
+        ...config.snapshot(),
+        globalFeatures: { enabledFeatures: ['CmsKitPro.Polls', 'CmsKitPro.Faq'] },
+      });
+      for (const init of injector.get(APP_INITIALIZERS, [], { optional: true }))
+        injector.runInContext(init);
+      const routes = injector.get(RoutesService);
+      const hidden = () => routes.flat.value.find(route => route.name === Names.Cms)?.invisible;
+      expect(hidden()).toBe(true);
+      config.setState({
+        ...config.snapshot(),
+        auth: { grantedPolicies: { [Policy.Polls]: true } },
+      });
+      expect(hidden()).toBe(false);
+      config.setState({
+        ...config.snapshot(),
+        features: { values: { 'CmsKitPro.PollEnable': 'false' } },
+      });
+      expect(hidden()).toBe(true);
+      config.setState({
+        ...config.snapshot(),
+        auth: { grantedPolicies: { [Policy.Faqs]: true } },
+      });
+      expect(hidden()).toBe(false);
+      config.setState({ ...config.snapshot(), auth: { grantedPolicies: {} } });
+      expect(hidden()).toBe(true);
+    } finally {
+      injector.destroy();
+    }
+  });
+
   it('registers only Pro navigation and keeps each feature independent', () => {
     const injector = createInjector([provideCmsKitProAdminConfig()]);
     try {

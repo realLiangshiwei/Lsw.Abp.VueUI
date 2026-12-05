@@ -44,6 +44,21 @@ describe('splitArgs', () => {
     });
   });
 
+  it('preserves equals signs inside an option value', () => {
+    expect(splitArgs(['X', '--template=templates/build=candidate/app']).flags.template).toBe(
+      'templates/build=candidate/app',
+    );
+  });
+
+  it.each(['--modules', '--template', '--port'])(
+    'rejects a missing value before consuming the next flag: %s',
+    flag => {
+      expect(() => splitArgs(['X', flag, '--dry-run'])).toThrow('needs a value');
+      expect(() => splitArgs(['X', flag, '-o', 'output'])).toThrow('needs a value');
+      expect(() => splitArgs(['X', `${flag}=`])).toThrow('needs a value');
+    },
+  );
+
   it('keeps its own flags, whichever way their value was written', () => {
     const { passthrough } = splitArgs([
       'Acme.BookStore',

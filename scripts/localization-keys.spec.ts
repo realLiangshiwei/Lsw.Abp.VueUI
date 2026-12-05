@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import type { TemplateManifest } from '../packages/cli/src/template/manifest.js';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const fixture = join(repoRoot, 'e2e/fixtures/application-localization.en.json');
@@ -125,12 +126,21 @@ const usages = packages.flatMap(dir => [...sources(dir)].flatMap(file => usagesI
  */
 describe('the localization keys the packages ship', () => {
   it('supplies module UI labels through complete backend application resource templates', () => {
-    for (const [module, prefix] of [
-      ['chat', 'ChatUi'],
-      ['file-management', 'FileManagementUi'],
-      ['cms-kit-pro', 'CmsKitProUi'],
-    ] as const) {
-      const template = join(repoRoot, 'templates/localization', module);
+    const application = join(repoRoot, 'templates/app');
+    const manifest = JSON.parse(
+      readFileSync(join(application, 'template.json'), 'utf8'),
+    ) as TemplateManifest;
+    const localized = Object.entries(manifest.blocks).filter(([, block]) => block.localization);
+    expect(
+      localized.map(([, block]) => resolve(application, block.localization ?? '')).sort(),
+    ).toEqual(
+      readdirSync(join(repoRoot, 'templates/localization'), { withFileTypes: true })
+        .filter(entry => entry.isDirectory())
+        .map(entry => join(repoRoot, 'templates/localization', entry.name))
+        .sort(),
+    );
+    for (const [module, block] of localized) {
+      const template = resolve(application, block.localization ?? '');
       const english = JSON.parse(readFileSync(join(template, 'en.json'), 'utf8')).texts as Record<
         string,
         string
@@ -142,11 +152,20 @@ describe('the localization keys the packages ship', () => {
         expect(
           Object.values(resource.texts).every(value => typeof value === 'string' && value.trim()),
         ).toBe(true);
+        for (const [key, value] of Object.entries(english)) {
+          expect((resource.texts[key].match(/\{\d+\}/g) ?? []).sort()).toEqual(
+            (value.match(/\{\d+\}/g) ?? []).sort(),
+          );
+        }
       }
-      for (const source of sources(join(repoRoot, 'packages', module, 'src'))) {
-        const matches = readFileSync(source, 'utf8').matchAll(/['"]::([A-Za-z]+:[^'"$]+)['"]/g);
-        for (const match of matches)
-          if (match[1]?.startsWith(`${prefix}:`)) expect(english).toHaveProperty(match[1]);
+      const roots = packages.filter(root =>
+        root.startsWith(`${join(repoRoot, 'packages', module)}${sep}`),
+      );
+      for (const source of roots.flatMap(root => [...sources(root)])) {
+        const matches = readFileSync(source, 'utf8').matchAll(
+          /['"`]::([A-Za-z]+Ui:[^'"`\\\s$]+)['"`]/g,
+        );
+        for (const match of matches) expect(Object.hasOwn(english, match[1] ?? '')).toBe(true);
       }
     }
   });

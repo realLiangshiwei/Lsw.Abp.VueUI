@@ -12,7 +12,7 @@
     <AbpFormField
       v-for="(setting, index) in settings"
       :key="setting.entityType || index"
-      :label="setting.entityType || $t('CmsKit::Default')"
+      :label="setting.entityType || $t('CmsKit::EmailAddresses')"
       ><template #default="field"
         ><AbpInput
           :id="field.id"

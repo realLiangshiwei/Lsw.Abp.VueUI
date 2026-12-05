@@ -12,6 +12,7 @@ import { configureBackend, type BackendEdit } from '../solution/backend-config.j
 import { readSolution, type Solution } from '../solution/locate.js';
 import { BACKEND_DIRECTORY, frontendDirectoryOf } from '../solution/layout.js';
 import { readTemplateManifest } from '../template/manifest.js';
+import { BACKEND_LOCALIZATION_DIRECTORY } from '../template/localization.js';
 import { selectModules } from '../template/modules.js';
 import { readModulePackages } from '../solution/modules.js';
 import { templateRoot } from '../template/paths.js';
@@ -19,6 +20,7 @@ import { renderTemplate } from '../template/render.js';
 import { run } from '../system/run.js';
 import { Rollback } from '../system/rollback.js';
 import { cliVersion } from '../system/version.js';
+import { developmentPort } from '../system/port.js';
 
 /** What the command needs beyond its command line. */
 export interface NewOptions {
@@ -133,7 +135,7 @@ export async function runNew(
 
   const dryRun = flags.on('dry-run');
   const packageManager = flags.value('package-manager') ?? 'pnpm';
-  const port = Number(flags.value('port') ?? DEFAULT_PORT);
+  const port = developmentPort(flags.value('port') ?? DEFAULT_PORT);
   const appUrl = `http://localhost:${port}`;
   const notes: string[] = [];
 
@@ -213,6 +215,7 @@ export async function runNew(
       blocks,
       version: cliVersion(),
       dryRun,
+      exportLocalizations: flags.on('no-backend'),
       values: {
         projectName: name,
         appName,
@@ -224,8 +227,17 @@ export async function runNew(
       },
     });
 
+    if (written.some(file => file.startsWith(`${BACKEND_LOCALIZATION_DIRECTORY}/`))) {
+      notes.push(
+        `Merge the texts in ${BACKEND_LOCALIZATION_DIRECTORY}/ into the backend's default ` +
+          'application resource before using these module UIs. See its README.md.',
+      );
+    }
+
     const edits = solution
-      ? (await configureBackend({ solution, appUrl, modules, dryRun, rollback })).map(edit => ({
+      ? (
+          await configureBackend({ solution, appUrl, modules, template: source, dryRun, rollback })
+        ).map(edit => ({
           ...edit,
           file: relative(root, join(solution.root, edit.file)),
         }))

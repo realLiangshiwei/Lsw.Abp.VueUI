@@ -4,7 +4,7 @@ import process from 'node:process';
 import * as prompts from '@clack/prompts';
 import { defineCommand } from 'citty';
 import { CliError, isUserFacingError } from '../errors.js';
-import { kebabCase, pascalCase } from '../generator/names.js';
+import { camelCase, isIdentifier, kebabCase, pascalCase } from '../generator/names.js';
 import { templateRoot } from '../template/paths.js';
 import { renderTemplate } from '../template/render.js';
 import { cliVersion } from '../system/version.js';
@@ -59,6 +59,9 @@ export async function runCreateLib(args: CreateLibArgs): Promise<CreateLibResult
   }
 
   const name = pascalCase(given);
+  if (!isIdentifier(name)) {
+    throw new CliError('Pass a valid module name, e.g. Blogging or ContentDelivery.');
+  }
   const kebab = kebabCase(name);
   const packageName = args.package ?? `abp-vue-${kebab}`;
   const cwd = args.cwd ?? process.cwd();
@@ -86,6 +89,7 @@ export async function runCreateLib(args: CreateLibArgs): Promise<CreateLibResult
       // its localization keys; a name that has to keep compiling cannot be a placeholder.
       renames: {
         [SAMPLE_PACKAGE]: packageName,
+        sampleExtensionsResolver: `${camelCase(name)}ExtensionsResolver`,
         [SAMPLE]: name,
         [SAMPLE.toLowerCase()]: kebab,
         [SAMPLE.toUpperCase()]: kebab.replace(/-/g, '_').toUpperCase(),

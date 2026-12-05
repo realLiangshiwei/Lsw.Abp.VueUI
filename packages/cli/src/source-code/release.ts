@@ -201,13 +201,15 @@ export async function releaseSourceCode(options: ReleaseOptions): Promise<Releas
           ...options.packages.filter(name => name !== 'all'),
         ]),
       ]
-    : options.packages;
+    : [...new Set(options.packages)];
 
   const record = await readSourceCodeRecord(project);
   const released: ReleasedPackage[] = [];
   const manifests: PackageManifest[] = [];
   const paths: Record<string, string[]> = {};
   const missing: string[] = [];
+  const pending: { installed: string; target: string; entries: SourceEntry[] }[] = [];
+  const destinations = new Map<string, string>();
 
   for (const name of asked) {
     const installed = await locate(project, name);
@@ -221,6 +223,21 @@ export async function releaseSourceCode(options: ReleaseOptions): Promise<Releas
     const short = name.slice(name.indexOf('/') + 1);
     const target = join(project, PACKAGES_DIR, short);
     const entries: SourceEntry[] = entriesOf(manifest);
+    const previous = destinations.get(target);
+    if (previous) {
+      throw new CliError(
+        `${previous} and ${name} have the same source directory: ${target}. ` +
+          'Release only one of them.',
+      );
+    }
+    destinations.set(target, name);
+
+    if (await stat(target).catch(() => undefined)) {
+      throw new CliError(
+        `${target} already exists. Move it elsewhere before releasing again; ` +
+          'existing source is never overwritten.',
+      );
+    }
 
     for (const entry of entries) {
       // Forward slashes whatever the platform writes, and relative: without `baseUrl` --
@@ -228,24 +245,16 @@ export async function releaseSourceCode(options: ReleaseOptions): Promise<Releas
       paths[entry.specifier] = [`./${posix.join(PACKAGES_DIR, short, entry.file)}`];
     }
 
-    if (!options.dryRun) {
-      for (const directory of new Set(entries.map(entry => entry.directory))) {
-        const from = join(installed, directory);
-        if (!(await stat(from).catch(() => undefined))) {
-          throw new CliError(
-            `${name} does not ship ${directory}, so its source cannot be released. ` +
-              'It was published without it.',
-          );
-        }
-
-        await copyDirectory(from, join(target, directory));
+    for (const directory of new Set(entries.map(entry => entry.directory))) {
+      if (!(await stat(join(installed, directory)).catch(() => undefined))) {
+        throw new CliError(
+          `${name} does not ship ${directory}, so its source cannot be released. ` +
+            'It was published without it.',
+        );
       }
-
-      options.rollback?.add(`removed ${relative(project, target)}`, () =>
-        rm(target, { recursive: true, force: true }),
-      );
     }
 
+    pending.push({ installed, target, entries });
     manifests.push(manifest);
     released.push({
       name,
@@ -256,6 +265,15 @@ export async function releaseSourceCode(options: ReleaseOptions): Promise<Releas
   }
 
   if (options.dryRun || released.length === 0) return { released, paths, added: {}, missing };
+
+  for (const { installed, target, entries } of pending) {
+    options.rollback?.add(`removed ${relative(project, target)}`, () =>
+      rm(target, { recursive: true, force: true }),
+    );
+    for (const directory of new Set(entries.map(entry => entry.directory))) {
+      await copyDirectory(join(installed, directory), join(target, directory));
+    }
+  }
 
   await shadowInTsconfig(project, paths, options.rollback);
   const added = await addDependencies(project, manifests, options.rollback);

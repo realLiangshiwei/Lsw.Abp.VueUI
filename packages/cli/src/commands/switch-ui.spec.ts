@@ -95,6 +95,18 @@ describe('abpv switch-ui', () => {
     await expect(switchUi({ mode: 'delete' })).rejects.toThrow(CliError);
   });
 
+  it.each(['abc', '', '0', '-1', '65536', '4200.5', '0x1068', '4.2e3'])(
+    'rejects an invalid development port before changing the solution: %s',
+    async port => {
+      const settings = join(root, 'src/Acme.BookStore.DbMigrator/appsettings.json');
+      const before = await readFile(settings, 'utf8');
+      await expect(switchUi({ port })).rejects.toThrow('between 1 and 65535');
+      expect(await readFile(settings, 'utf8')).toBe(before);
+      await expect(stat(join(root, 'angular/angular.json'))).resolves.toBeDefined();
+      await expect(stat(join(root, 'vue'))).rejects.toThrow();
+    },
+  );
+
   it('moves an application it wrote before aside as well, so a rerun loses nothing', async () => {
     await switchUi();
     await writeFile(join(root, 'vue/notes.md'), 'mine\n', 'utf8');
@@ -126,6 +138,26 @@ describe('abpv switch-ui', () => {
 
   it('leaves the appsettings alone when asked to', async () => {
     expect((await switchUi({ 'skip-backend-config': true })).edits).toEqual([]);
+  });
+
+  it('delivers backend texts in preview and output when backend changes are skipped', async () => {
+    const file = join(root, 'src/Acme.BookStore.Domain.Shared/Localization/BookStore/en.json');
+    const before = await readFile(file, 'utf8');
+    const options = { modules: 'setting-management,chat', 'skip-backend-config': true };
+    const preview = await switchUi({ ...options, 'dry-run': true });
+    expect(preview.diff.join('\n')).toContain('vue/.abpvue/backend-localization/en.json');
+    expect(preview.diff.join('\n')).not.toContain('+++ b/src/');
+    await expect(stat(join(root, 'vue'))).rejects.toThrow();
+    const result = await switchUi(options);
+    expect(result.files).toEqual(preview.files);
+    expect(result.edits).toEqual([]);
+    expect(await readFile(file, 'utf8')).toBe(before);
+    const texts = JSON.parse(
+      await readFile(join(result.frontend, '.abpvue/backend-localization/en.json'), 'utf8'),
+    ).texts;
+    expect(texts['ChatUi:NewChat']).toBe('New chat');
+    expect(texts['FileManagementUi:GridView']).toBeUndefined();
+    expect(result.notes.join('\n')).toContain('.abpvue/backend-localization');
   });
 
   it('says what it would change without changing any of it', async () => {

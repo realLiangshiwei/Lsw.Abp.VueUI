@@ -22,7 +22,6 @@ export function createFileManagementRoutes(
         requiresAuthentication: true,
         requiredPolicy: Policy.DirectoryDescriptor,
         title: Names.FileManagement,
-        hideBreadcrumb: true,
       },
       children: [{ path: '', component: AbpFileManagementPage }],
     },

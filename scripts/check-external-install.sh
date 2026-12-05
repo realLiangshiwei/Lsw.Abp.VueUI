@@ -430,8 +430,14 @@ assert.equal(cmsCommonFeatures, cmsConfigFeatures);
 assert.ok(import.meta.resolve('@lsw-abpvue/cms-kit-pro/style.css').endsWith('/dist/style.css'));
 assert.equal(FileManagementComponents.FolderContent, 'FileManagement.FolderContentComponent');
 assert.ok(import.meta.resolve('@lsw-abpvue/file-management/style.css').endsWith('/dist/style.css'));
+const fileStyles = await readFile(new URL(import.meta.resolve('@lsw-abpvue/file-management/style.css')), 'utf8');
+assert.match(fileStyles, /\.abp-file-workspace\s+\.abp-grid-actions-toggle\s*\{/);
 assert.ok(import.meta.resolve('@lsw-abpvue/permission-management/style.css').endsWith('/dist/style.css'));
 assert.ok(import.meta.resolve('@lsw-abpvue/chat/style.css').endsWith('/dist/style.css'));
+for (const name of ['identity-pro', 'saas', 'audit-logging', 'openiddict-pro']) {
+  const css = await readFile(new URL(import.meta.resolve(`@lsw-abpvue/${name}/style.css`)), 'utf8');
+  assert.ok(css.includes('[data-v-'), `Missing published component styles for ${name}.`);
+}
 for (const culture of ['en', 'zh-Hans', 'zh-Hant', 'ar']) {
   const resource = JSON.parse(await readFile(join(templateRoot('localization'), 'chat', `${culture}.json`), 'utf8'));
   assert.equal(resource.culture, culture);

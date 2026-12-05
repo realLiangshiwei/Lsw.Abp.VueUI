@@ -61,6 +61,14 @@ describe('abpv new --no-backend', () => {
     );
   });
 
+  it.each(['abc', '', '0', '-1', '65536', '4200.5', '0x1068', '4.2e3'])(
+    'rejects an invalid development port without writing a project: %s',
+    async port => {
+      await expect(create(`--port=${port}`)).rejects.toThrow(/port.*(value|1.*65535)/);
+      await expect(stat(join(cwd, 'Acme.BookStore'))).rejects.toThrow();
+    },
+  );
+
   it('wires up only the modules that were asked for', async () => {
     const result = await create('--modules', 'account,identity');
     const main = await readFile(join(result.frontend, 'src/main.ts'), 'utf8');
@@ -75,6 +83,28 @@ describe('abpv new --no-backend', () => {
 
   it('has nothing to configure on a backend it did not create', async () => {
     expect((await create()).edits).toEqual([]);
+  });
+
+  it('delivers only selected backend texts when generating a frontend without a backend', async () => {
+    const preview = await create('--modules', 'file-management', '--dry-run');
+    await expect(stat(preview.frontend)).rejects.toThrow();
+    const result = await create('--modules', 'file-management');
+    expect(result.files).toEqual(preview.files);
+    expect(result.files).toContain('.abpvue/backend-localization/README.md');
+    const resource = JSON.parse(
+      await readFile(join(result.frontend, '.abpvue/backend-localization/en.json'), 'utf8'),
+    );
+    expect(resource.texts['FileManagementUi:GridView']).toBe('Grid view');
+    expect(Object.keys(resource.texts).every(key => key.startsWith('FileManagementUi:'))).toBe(
+      true,
+    );
+    expect(result.notes.join('\n')).toContain('.abpvue/backend-localization');
+    expect(result.edits).toEqual([]);
+  });
+
+  it('delivers no extra backend texts for the default OSS modules', async () => {
+    const result = await create();
+    expect(result.files.some(file => file.startsWith('.abpvue/backend-localization/'))).toBe(false);
   });
 
   it('leaves nothing behind when it fails', async () => {

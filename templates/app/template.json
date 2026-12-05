@@ -95,6 +95,7 @@
     "chat": {
       "kind": "module",
       "default": false,
+      "localization": "../localization/chat",
       "requires": ["setting-management"],
       "backendPackages": ["Volo.Chat.Application", "Volo.Chat.HttpApi"]
     },
@@ -105,11 +106,13 @@
     "file-management": {
       "kind": "module",
       "default": false,
+      "localization": "../localization/file-management",
       "backendPackages": ["Volo.FileManagement.Application", "Volo.FileManagement.HttpApi"]
     },
     "cms-kit-pro": {
       "kind": "module",
       "default": false,
+      "localization": "../localization/cms-kit-pro",
       "requires": ["setting-management"],
       "backendPackages": [
         "Volo.CmsKit.Pro.Application",
@@ -120,6 +123,29 @@
     }
   },
   "conditionalDependencies": {
+    "@lsw-abpvue/account": ["account", "account-pro", "account-pro-admin", "identity-pro"],
+    "@lsw-abpvue/identity": ["identity", "identity-pro"],
+    "@lsw-abpvue/tenant-management": ["tenant-management"],
+    "@lsw-abpvue/feature-management": ["feature-management", "tenant-management", "saas"],
+    "@lsw-abpvue/permission-management": [
+      "identity",
+      "identity-pro",
+      "openiddict-pro",
+      "file-management"
+    ],
+    "@lsw-abpvue/setting-management": [
+      "setting-management",
+      "feature-management",
+      "tenant-management",
+      "account-pro",
+      "account-pro-admin",
+      "identity-pro",
+      "saas",
+      "audit-logging",
+      "openiddict-pro",
+      "chat",
+      "cms-kit-pro"
+    ],
     "@lsw-abpvue/account-pro": ["account-pro", "account-pro-admin", "identity-pro"],
     "@lsw-abpvue/identity-pro": ["identity-pro"],
     "@lsw-abpvue/saas": ["saas"],

@@ -51,4 +51,14 @@ if grep -rn "\.vue'" dist --include='*.d.ts'; then
   exit 1
 fi
 
+for module in ContentDelivery MySample; do
+  cd "$work"
+  node "$root/packages/cli/dist/bin.js" create-lib "$module" --target "$module"
+  cd "$module"
+  python3 "$root/scripts/local-tarball-deps.py" "$work"
+  pnpm install --ignore-workspace
+  pnpm exec vue-tsc -p tsconfig.json
+  pnpm build
+done
+
 echo "OK: what create-lib writes installs, type checks and builds outside the workspace."

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -151,6 +151,58 @@ describe('renderTemplate', () => {
     expect(manifest.dependencies['@lsw-abpvue/saas']).toBeUndefined();
     expect(manifest.abpVue.modules).toEqual(['identity-pro']);
     expect(await read('src/App.vue')).not.toContain('EntityHistoryHost');
+  });
+
+  it.each(['identity-pro', 'saas', 'audit-logging', 'openiddict-pro'])(
+    'loads the stylesheet of the selected %s UI',
+    async name => {
+      await render({ blocks: [name] });
+      expect(await read('src/main.ts')).toContain(`import '@lsw-abpvue/${name}/style.css'`);
+      await render({ blocks: [] });
+      expect(await read('src/main.ts')).not.toContain(`@lsw-abpvue/${name}/style.css`);
+    },
+  );
+
+  it('keeps only the selected OSS module and the packages it needs', async () => {
+    await render({ blocks: ['setting-management'] });
+    const manifest = JSON.parse(await read('package.json'));
+    expect(manifest.dependencies['@lsw-abpvue/setting-management']).toBe('1.2.3');
+    for (const name of [
+      'account',
+      'identity',
+      'tenant-management',
+      'feature-management',
+      'permission-management',
+    ]) {
+      expect(manifest.dependencies[`@lsw-abpvue/${name}`]).toBeUndefined();
+    }
+  });
+
+  it('delivers custom backend resource inputs outside the application source', async () => {
+    const custom = join(target, 'template');
+    await mkdir(join(custom, 'resources'), { recursive: true });
+    await writeFile(
+      join(custom, 'template.json'),
+      JSON.stringify({ blocks: { crm: { kind: 'module', localization: 'resources' } } }),
+    );
+    await writeFile(
+      join(custom, 'resources/en.json'),
+      JSON.stringify({ culture: 'en', texts: { 'CrmUi:Inbox': 'Inbox' } }),
+    );
+    const result = await render({
+      source: custom,
+      blocks: ['crm'],
+      exportLocalizations: true,
+    });
+    expect(result.written).toEqual([
+      '.abpvue/backend-localization/README.md',
+      '.abpvue/backend-localization/en.json',
+    ]);
+    expect(
+      JSON.parse(result.contents['.abpvue/backend-localization/en.json'] ?? '{}').texts,
+    ).toEqual({
+      'CrmUi:Inbox': 'Inbox',
+    });
   });
 
   it('wires Chat only when selected with its settings page', async () => {

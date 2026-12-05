@@ -1,7 +1,8 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { CliError } from '../errors.js';
 import { Rollback } from '../system/rollback.js';
 import { configureBackendLocalizations } from './backend-localization.js';
 import { readSolution, type Solution } from './locate.js';
@@ -95,6 +96,107 @@ describe('backend UI localizations', () => {
     const resource = JSON.parse(await readFile(file, 'utf8'));
     expect(resource.texts['FileManagementUi:GridView']).toBeTruthy();
     expect(resource.texts['ChatUi:NewChat']).toBeUndefined();
+  });
+
+  it('follows localization declarations in a custom application template', async () => {
+    const template = join(root, 'frontend-template');
+    await mkdir(join(template, 'resources'), { recursive: true });
+    await writeFile(
+      join(template, 'template.json'),
+      JSON.stringify({ blocks: { crm: { kind: 'module', localization: 'resources' } } }),
+    );
+    await writeFile(
+      join(template, 'resources/en.json'),
+      JSON.stringify({ culture: 'en', texts: { 'CrmUi:Inbox': 'Inbox' } }),
+    );
+    await configureBackendLocalizations({
+      solution,
+      appUrl: 'http://localhost:4200',
+      modules: ['crm'],
+      template,
+    });
+    const file = join(root, 'src/Acme.BookStore.Domain.Shared/Localization/BookStore/en.json');
+    expect(JSON.parse(await readFile(file, 'utf8')).texts).toEqual({
+      Welcome: 'Welcome',
+      'CrmUi:Inbox': 'Inbox',
+    });
+  });
+
+  it.each([
+    { culture: '../../outside', texts: { Label: 'Label' } },
+    { culture: 'en', texts: { Label: 42 } },
+  ])('rejects invalid template resources before editing backend texts: %j', async resource => {
+    const template = join(root, 'frontend-template');
+    await mkdir(join(template, 'resources'), { recursive: true });
+    await writeFile(
+      join(template, 'template.json'),
+      JSON.stringify({ blocks: { crm: { kind: 'module', localization: 'resources' } } }),
+    );
+    await writeFile(join(template, 'resources/en.json'), JSON.stringify(resource));
+    const file = join(root, 'src/Acme.BookStore.Domain.Shared/Localization/BookStore/en.json');
+    const before = await readFile(file, 'utf8');
+    await expect(
+      configureBackendLocalizations({
+        solution,
+        appUrl: 'http://localhost:4200',
+        modules: ['crm'],
+        template,
+      }),
+    ).rejects.toThrow(CliError);
+    expect(await readFile(file, 'utf8')).toBe(before);
+  });
+
+  it('preserves backend comments, custom translations and line endings', async () => {
+    const file = join(root, 'src/Acme.BookStore.Domain.Shared/Localization/BookStore/en.json');
+    await writeFile(
+      file,
+      '{\r\n\t// Application override\r\n\t"Culture": "en",\r\n\t"Texts": { "ChatUi:Draft": "Unsent" }\r\n}\r\n',
+    );
+    const options = { solution, appUrl: 'http://localhost:4200', modules: ['chat'] };
+    await configureBackendLocalizations(options);
+    const after = await readFile(file, 'utf8');
+    expect(after).toContain('// Application override');
+    expect(after).toContain('"ChatUi:Draft": "Unsent"');
+    expect(after).toContain('"ChatUi:NewChat": "New chat"');
+    expect(after.replaceAll('\r\n', '')).not.toContain('\n');
+    expect(await configureBackendLocalizations(options)).toEqual([]);
+  });
+
+  it('previews and backs up a culture once when several selected modules add texts', async () => {
+    const previews: string[] = [];
+    await configureBackendLocalizations({
+      solution,
+      appUrl: 'http://localhost:4200',
+      modules: ['chat', 'file-management', 'cms-kit-pro'],
+      backup: true,
+      preview: (file, _before, after) => {
+        previews.push(file);
+        const texts = JSON.parse(after).texts;
+        expect(texts['ChatUi:NewChat']).toBeTruthy();
+        expect(texts['FileManagementUi:GridView']).toBeTruthy();
+        expect(texts['CmsKitProUi:Code']).toBeTruthy();
+      },
+    });
+    expect(previews).toHaveLength(4);
+    expect(new Set(previews).size).toBe(4);
+    const directory = join(root, 'src/Acme.BookStore.Domain.Shared/Localization/BookStore');
+    expect((await readdir(directory)).filter(name => name.endsWith('.bak'))).toHaveLength(1);
+  });
+
+  it('adds no UI texts for an explicitly selected OSS module combination', async () => {
+    expect(
+      await configureBackendLocalizations({
+        solution,
+        appUrl: 'http://localhost:4200',
+        modules: [
+          'account',
+          'identity',
+          'tenant-management',
+          'setting-management',
+          'feature-management',
+        ],
+      }),
+    ).toEqual([]);
   });
 
   it('preserves the PascalCase shape of official backend localization files', async () => {

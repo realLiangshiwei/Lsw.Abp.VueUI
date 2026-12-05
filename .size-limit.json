@@ -393,7 +393,7 @@
       "@lsw-abpvue/file-management/config",
       "@lsw-abpvue/file-management/proxy"
     ],
-    "limit": "12.25 kB"
+    "limit": "12.5 kB"
   },
   {
     "name": "@lsw-abpvue/file-management/config",
@@ -420,7 +420,7 @@
   {
     "name": "@lsw-abpvue/file-management/style.css",
     "path": "packages/file-management/dist/style.css",
-    "limit": "3 kB"
+    "limit": "3.5 kB"
   },
   {
     "name": "@lsw-abpvue/cms-kit-pro",

@@ -287,8 +287,15 @@ function drop(event: DragEvent): void {
 }
 </script>
 
+<style src="../styles/style.css"></style>
+
 <style scoped>
-@import '../styles/style.css';
+.abp-file-sidebar,
+.abp-file-main {
+  border: 1px solid var(--bs-border-color, #e6eaf1);
+  border-radius: 0.85rem;
+  background: var(--abp-file-surface);
+}
 .abp-file-sidebar {
   position: sticky;
   top: 1rem;
@@ -297,9 +304,9 @@ function drop(event: DragEvent): void {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  height: calc(100dvh - 8.5rem);
+  height: calc(100dvh - 11rem);
   min-height: 12rem;
-  padding: 1.25rem 0.75rem 1rem 0;
+  padding: 1.2rem 0.75rem 1rem;
 }
 .abp-file-sidebar-heading {
   display: flex;
@@ -358,9 +365,6 @@ function drop(event: DragEvent): void {
   position: relative;
   min-width: 0;
   padding: 1.2rem;
-  border: 1px solid var(--bs-border-color, #e6eaf1);
-  border-radius: 0.85rem;
-  background: var(--abp-file-surface);
 }
 .abp-file-header {
   display: flex;
@@ -474,6 +478,10 @@ function drop(event: DragEvent): void {
     flex-direction: column;
     gap: 0.75rem;
   }
+  .abp-file-sidebar,
+  .abp-file-main {
+    border-radius: 0.75rem;
+  }
   .abp-file-sidebar {
     position: static;
     display: none;
@@ -482,8 +490,6 @@ function drop(event: DragEvent): void {
     height: auto;
     min-height: 0;
     padding: 0.5rem;
-    background: var(--abp-file-surface);
-    border-radius: 0.85rem;
   }
   .abp-file-sidebar-open {
     display: flex;
@@ -491,7 +497,6 @@ function drop(event: DragEvent): void {
   .abp-file-main {
     order: 2;
     padding: 0.75rem;
-    border-radius: 0.75rem;
   }
   .abp-file-header {
     margin-bottom: 0.75rem;

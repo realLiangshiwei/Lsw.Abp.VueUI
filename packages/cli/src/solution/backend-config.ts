@@ -19,6 +19,7 @@ export interface ConfigureOptions {
   preview?: ((file: string, before: string, after: string) => void) | undefined;
   solution: Solution;
   modules?: readonly string[] | undefined;
+  template?: string | undefined;
   /** Where the frontend is served from; the only value any of these edits carries. */
   appUrl: string;
   dryRun?: boolean | undefined;

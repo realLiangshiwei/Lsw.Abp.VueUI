@@ -9,6 +9,18 @@ import '@lsw-abpvue/permission-management/style.css';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import '@lsw-abpvue/theme-basic/style.css';
+// abpv:begin identity-pro
+import '@lsw-abpvue/identity-pro/style.css';
+// abpv:end identity-pro
+// abpv:begin saas
+import '@lsw-abpvue/saas/style.css';
+// abpv:end saas
+// abpv:begin audit-logging
+import '@lsw-abpvue/audit-logging/style.css';
+// abpv:end audit-logging
+// abpv:begin openiddict-pro
+import '@lsw-abpvue/openiddict-pro/style.css';
+// abpv:end openiddict-pro
 // abpv:begin gdpr
 import '@lsw-abpvue/gdpr/style.css';
 // abpv:end gdpr

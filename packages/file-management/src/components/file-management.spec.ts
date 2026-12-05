@@ -525,6 +525,14 @@ describe('native file upload', () => {
     expect(form?.get('OverrideExisting')).toBe('false');
     expect(view.get('[role=dialog] progress').attributes('value')).toBe('2');
   });
+  it('shows file size without presenting the filename label as a pending status', async () => {
+    const { select, view } = await upload();
+    await select(['first.txt']);
+    const entry = view.get('.abp-file-upload-list li');
+    expect(entry.text()).toContain('8 B');
+    expect(entry.text()).not.toContain('FileManagement::FileName');
+    expect(entry.get('input[type=text]').attributes('aria-label')).toBe('FileManagement::FileName');
+  });
   it('requires confirmation before replacing existing files', async () => {
     const getPreInfo = vi.fn(async () => [
       { fileName: 'first.txt', hasValidName: true, doesExist: true },
@@ -612,6 +620,12 @@ describe('native file upload', () => {
     const { select, run, click, view, injector } = await upload();
     await select(['first.txt']);
     await run();
+    expect(
+      view
+        .get('[role=dialog]')
+        .findAll('button')
+        .some(button => button.text() === 'FileManagement::UploadFiles'),
+    ).toBe(false);
     await click('FileManagement::Done', view.get('[role=dialog]'));
     expect(view.find('[role=dialog]').exists()).toBe(false);
     expect(injector.get(ConfirmationService).warn).not.toHaveBeenCalled();

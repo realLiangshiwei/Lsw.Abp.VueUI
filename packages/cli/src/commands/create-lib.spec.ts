@@ -100,6 +100,45 @@ describe('create-lib', () => {
     expect(result.files).toContain('src/components/MyBlogPage.vue');
   });
 
+  it('keeps compound module names valid in identifiers, routes and file names', async () => {
+    const cwd = await workspace();
+    const result = await runCreateLib({
+      cwd,
+      name: 'ContentDelivery',
+      package: '@acme/content-delivery-vue',
+    });
+
+    expect(result.files).toContain('src/providers/content-delivery.provider.ts');
+    expect(await read(cwd, 'content-delivery/src/index.ts')).toContain(
+      'export { contentDeliveryExtensionsResolver }',
+    );
+    expect(await read(cwd, 'content-delivery/src/resolvers/extensions.resolver.ts')).toContain(
+      'export function contentDeliveryExtensionsResolver()',
+    );
+    expect(await read(cwd, 'content-delivery/src/routes.ts')).toContain(
+      'withResolvers([contentDeliveryExtensionsResolver])',
+    );
+  });
+
+  it('preserves a requested package and module name that contain the example name', async () => {
+    const cwd = await workspace();
+    await runCreateLib({ cwd, name: 'MySample', package: '@acme/my-sample-vue' });
+
+    expect(JSON.parse(await read(cwd, 'my-sample/package.json')).name).toBe('@acme/my-sample-vue');
+    expect(await read(cwd, 'my-sample/src/index.ts')).toContain(
+      'export { mySampleExtensionsResolver }',
+    );
+    expect(await read(cwd, 'my-sample/src/routes.ts')).toContain("path: '/my-sample'");
+  });
+
+  it.each(['123', '---', '1-example'])(
+    'rejects names that cannot produce a module identifier: %s',
+    async name => {
+      const cwd = await workspace();
+      await expect(runCreateLib({ cwd, name })).rejects.toThrow('valid module name');
+    },
+  );
+
   it('refuses to write over a directory that is already there', async () => {
     const cwd = await workspace();
     await mkdir(join(cwd, 'blogging'), { recursive: true });
