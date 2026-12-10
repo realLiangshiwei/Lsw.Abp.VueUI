@@ -4,40 +4,30 @@ import Example from "../examples/ModalExample.vue";
 
 # AbpModal
 
-`AbpModal` presents an editing task while protecting unsaved changes. Basic Theme provides a dialog, focus management and a confirmation step for guarded cancellation.
+Present a focused editing task with controlled visibility and guarded cancellation.
 
-## Edit, save and cancel
+## Try it
 
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
 
 <<< ../examples/ModalExample.vue
 
-Change the title and press Cancel, Esc or the close button to exercise the discard confirmation. Save waits 800 ms and commits local state. The demonstration includes its own confirmation host; the application layout already supplies one.
+Edit a value, then try Cancel, Escape and Save. This isolated example provides its own confirmation host.
 
-For a real request with validation, copy the [modal form example](/utilities/modals). It keeps the dialog and entered values when saving fails.
+## Close and complete the task
 
-## Close paths
+| Path                                       | Behavior                      |
+| ------------------------------------------ | ----------------------------- |
+| Header, Escape, backdrop or footer close() | Requests guarded cancellation |
+| Busy user close                            | Blocked                       |
+| Dirty user close                           | Asks to discard               |
+| Assign visible false                       | Application-controlled close  |
 
-| Action                      | Behavior                                                         |
-| --------------------------- | ---------------------------------------------------------------- |
-| Footer `close()`            | Requests guarded cancellation                                    |
-| Close button, Esc, backdrop | Requests guarded cancellation                                    |
-| Set `visible = false`       | Application-controlled close, bypasses cancellation confirmation |
-| Any user close while `busy` | Blocked                                                          |
+Use the footer close function for Cancel and direct visibility after a successful save. Bind dirty for custom/outside state and busy while saving. Native input/change is tracked too.
 
-Use `close()` for a cancel button. Set visibility false directly after successful persistence. Using `visible = false` on Cancel would discard changes without the intended guard.
+## Layout and events
 
-## Dirty and busy
-
-Native input changes are tracked inside the dialog. Also bind `dirty` for custom controls or state changed outside native inputs. Reset/load the form before reopening. Dirty means the edit must be considered for cancellation; it does not guarantee a field is valid.
-
-`busy` protects user close paths. Bind loading/disabled on controls in custom slots as well. `suppress-unsaved-changes-warning` skips the discard question for a task where that behavior is intentional; it does not skip a busy guard.
-
-## Layout and accessibility
-
-Use `size="lg"` or `xl` for a wide form and `centered` for vertical centering. Put a meaningful heading in `header`, or supply `aria-label` when there is no header. The dialog keeps focus inside and restores it on close. Avoid independent nested edit dialogs; a confirmation host can handle the discard question.
-
-`init`, `appear` and `disappear` describe the visibility lifecycle. They are not notifications that a CSS animation has finished. Load initial records in your own page workflow before showing the editable form.
+Size defaults md; sm/lg/xl and centered adjust layout. Header names the dialog, or supply ariaLabel. Init fires before insertion each opening; appear/disappear report visibility. The theme manages focus. [Modal forms](/utilities/modals) shows a complete request.
 
 <!-- component-contract:start -->
 

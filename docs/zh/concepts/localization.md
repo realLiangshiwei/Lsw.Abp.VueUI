@@ -1,51 +1,65 @@
 # 本地化
 
-后端通过应用配置和本地化端点提供资源、可用文化和当前文化，前端也可携带应用文字。逻辑使用资源 key，在显示时翻译。
+本地化把稳定资源 key 与特定文化的文字相连。Core 读取后端资源定义和生效文化，Vue 组件响应式渲染翻译。文字翻译、选择已启用语言、日期/数字格式和文字方向相关，但各有职责。
 
-## 翻译完整页面
+## 资源、Key 与继承
 
-创建 src/pages/Catalogue.vue：
+资源把 key 分组，例如 BookStore，文化则选择该资源的文案集合。Resource::Key 明确指定资源，::Key 使用应用配置的 localization.defaultResourceName。没有 :: 的字符串按文本透传，_::Text 明确将后缀当作普通文本。
+
+后端可以返回旧 values 表，也可以返回带 texts、baseResources 的资源对象。Core 展开继承，资源自身文案覆盖基础资源，新资源定义覆盖同名旧 values；随后应用提供的文案逐 key 覆盖远程文案。资源名必须匹配运行时契约，不等于 npm 包名。
+
+## 翻译响应式界面
+
+```ts
+import { computed } from 'vue';
+import { useLocalization } from '@lsw-abpvue/core';
+
+const localization = useLocalization();
+const title = localization.tr('BookStore::Catalogue');
+const options = computed(() => [
+  { value: 0, label: localization.t('BookStore::Enum:BookType.0') },
+]);
+const changeLanguage = () => localization.setLanguage('zh-Hans');
+```
+
+Core 设置完成后，模板可使用 $t(key, ...params)。t 返回调用时字符串，tr 返回 ComputedRef；computed 选项数组会在文化或文案变化时重新生成标签。翻译一次后存到模块级常量会冻结该值。
+
+使用 {0}、{1} 等位置参数，不拼接翻译句子的碎片。输出作为普通 Vue 文本转义，富展示放在组件中，不把后端 HTML 插入标签。有些契约接受带 defaultValue 的 LocalizationParam，有些只接受字符串 key 或已翻译文字，应按组件/操作契约传值。
+
+## 运行完整本地化页面
 
 <<< ../../examples/LocalizationExample.vue
 
-示例需要后端启用 en 与 zh-Hans。应使用 localization.languages 中实际名称，zh、zh-CN、zh-Hans 不是可随意替换的配置项。切换会请求本地化端点，因此这个示例在业务应用中运行，不在离线控件预览中运行。
+这个应用示例需要运行中的后端，并启用 en、zh-Hans。使用 localization.languages 中的准确文化名，zh、zh-CN、zh-Hans 不是可以随意替换的配置别名。按后端要求在已认证应用中运行，不是离线控件预览。
 
-## 增加前端文字
+选择语言会保存会话选择，通过后端端点加载本地化，加载可选应用文化文件，等待注册的文化集成，再通知监听者。更新文字无需销毁和重建应用布局。
 
-创建 src/localization.ts：
+## 添加应用文案
 
 <<< ../../examples/localization-texts.ts
 
-启动时导入 catalogueTexts，并传给 `provideAbpCore(withOptions({ environment }), catalogueTexts)`。后端使用对应文化后，标题和数量文字随语言更新，不需要重新挂载页面。同资源同 key 的前端文字覆盖后端文字。
+将导出的 catalogueTexts 特性传给 provideAbpCore(withOptions({ environment }), catalogueTexts)。多个客户端共享的业务术语通常放在后端资源，应用专属标签可随前端发布。LocalizationService.addLocalization(entries) 用相同资源/文化结构增加运行时文案，同资源同 key 后加入的应用项覆盖先加入的项。
 
-后端和多个客户端共用的业务术语宜放在后端资源，仅前端使用的页面标签可随应用发布。按需要覆盖，不要复制全部后端资源。
+只修改一个标签时不要复制整个后端字典，应对目标文化明确覆盖。增加前端翻译不会创建后端资源，也不会把语言加入后端的语言管理列表。
 
-## 查找与后备文字
+## 模块文案与可选后端资源
 
-BookStore::Catalogue 指定资源，::Catalogue 使用配置的默认资源，由 localization.defaultResourceName 决定。缺失翻译时返回 key，开发环境输出警告，方便看到缺口。
+内置模块主要使用对应官方后端资源，一些 Vue 专属界面文案使用应用默认资源中的额外命名空间 key。CLI 模板声明所选模块需要的补充，只合并对应模块文案，并保留后端已有翻译。
 
-可选包标签可以在接受 LocalizationParam 的契约中使用 `{ key: 'BookStore::Reprint', defaultValue: 'Reprint' }`。不是所有属性都接受它：操作标签和 AbpPage.title 是字符串 key，输入标签和选项标签是已翻译文字。
+明确跳过后端配置或只生成前端时，CLI 把所选后端输入 JSON 写入 .abpvue/backend-localization，并附合并说明，它们不是公开前端词典。应合入后端生效的默认资源，构建、重启后检查本地化响应。OSS 应用不应安装全部 PRO 补充文案，缺资源也不代表应增加前端英文后备词典。
 
-{0}、{1} 使用位置参数。不要拼接翻译后的句子碎片，也不要把资源文字当原始 HTML 注入。
+## 可选文化文件与第三方集成
 
-## 响应式文字与当前文字
+withOptions({ environment, uiLocalization: { enabled: true, basePath: '/assets/localization' } }) 加载 {basePath}/{culture}.json，默认根路径为 /assets/localization。文件按资源名映射文案对象，缺失或不可读文件会被忽略，后端与已提供资源仍然可用。部署时应返回 JSON，而不是 SPA 回退 HTML。
 
-| 调用 | 返回和用途 |
-| --- | --- |
-| $t(key, ...params) | 模板中的响应式文字 |
-| localization.t(key, ...params) | 调用时的字符串 |
-| localization.tr(key, ...params) | 模板外的 computed 文字 |
-| currentLang / languages | 当前文化与可选文化的 computed |
-| setLanguage(culture) | 保存选择并加载对应文字 |
+withRegisterLocale 为第三方库提供异步文化注册，原生 Intl 格式化不需要注册。onLanguageChange 返回取消函数，应随组件/服务清理。findKey(resourceNames, keys, fallback?) 为元数据标签选择存在的 key 供稍后翻译，不会生成缺失文案。
 
-表格标题、选项数组应在 computed 中调用 t。模块导入时只翻译一次不会跟随语言变化。setup 中先获取服务，不能在 await 后再 inject。
+后端配置已经报告目标文化时，语言切换流程会跳过。因此，重新选择当前语言不会强制重新加载可选文化文件或执行第三方注册。启动时必需的前端文本使用 `withLocalizations`；宿主需要初始库设置时，可在配置就绪后显式等待 `LocalizationService.registerLocale(culture)`。该方法只执行注册的集成，不请求文本，也不改变选中语言。
 
-## 运行时 JSON 与文化钩子
+`currentLang` 优先使用会话选择，然后使用后端当前文化，最后为空字符串。`languages` 反映后端公布的语言列表，提供额外文化字典不会扩充它。`setLanguage` 改变选择并等待当前加载工作。语言选择器应保留等待与错误状态，让文化请求失败可见，并避免连续选择造成难以理解的重叠切换。
 
-`withOptions({ environment, uiLocalization: { enabled: true, basePath: '/assets/localization' } })` 启用文件，例如 /assets/localization/en.json。格式为 `{ "BookStore": { "Catalogue": "Catalogue" } }`，顶层是资源名，下面是文字。缺失文化文件会被忽略，仍使用后端资源。部署时应返回 JSON，不能被 SPA 回退成 HTML。
+## 后备、方向与诊断
 
-其他库需要异步注册文化时使用 withRegisterLocale。原生 Intl 只需要文化名称，不需要导入注册模块。日期、数字格式与周围文字翻译应分别处理。
+找不到文案时，在契约支持的地方使用显式 defaultValue，否则返回 key 后缀。默认资源无法解析或资源未知会产生开发警告，但不是每个缺失 key 都会警告。界面显示 key 是诊断信号，不是最终可接受文案。
 
-## 方向与排查
-
-Basic Theme 根据文化配置设置文字方向，右到左文化需要检查标签、下拉定位与键盘移动。显示 key 时检查资源名、文化名、后端资源、前端覆盖和请求响应。停留旧语言时，把翻译移入响应式 computed。参见[日期](/zh/utilities/dates)和[配置](/zh/guide/configuration)。
+Basic Theme 跟随文化方向，自定义布局应保留方向和语言更新。切换后检查选项、浏览器标题、对话框和 RTL 导航。修改标签之前先查准确文化/资源/key、继承、覆盖及实际 JSON。日期语义见[日期与时区](/zh/utilities/dates)，语言编辑界面属于 Language Management 模块。

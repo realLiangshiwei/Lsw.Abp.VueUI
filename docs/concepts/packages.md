@@ -1,47 +1,33 @@
 # Package layout
 
-Every package depends on its siblings through `peerDependencies`, and there is a reason
-beyond tidiness: the DI tokens are symbols, and two physical copies of
-`@lsw-abpvue/core` in a tree mean two different symbols for the same service. Injection
-then fails in a way that is very hard to see.
+Import the entry for the code you need: startup configuration, lazy pages or typed HTTP clients. Framework packages share their dependencies through peers.
 
-## The layers
+## Public entries
 
-| Package | May depend on |
+| Entry | Contains |
 | --- | --- |
-| `utils` | nothing |
-| `core` | `vue`, `vue-router` (peer), `utils` |
-| `oauth` | `core`, `oidc-client-ts` |
-| `theme-shared` | **`core` only.** No UI library, not even reka-ui |
-| `components` | `core`, `theme-shared` (peer), `@tanstack/vue-table` |
-| `theme-basic` | `theme-shared`, `account-core`, `reka-ui`, its `@internationalized/date` companion, Bootstrap's CSS |
-| Module UIs | the layers above, and each other; **never a theme implementation** |
+| @lsw-abpvue/identity/config | Startup/menu configuration |
+| @lsw-abpvue/identity | Routes, pages and extension contracts |
+| @lsw-abpvue/identity/proxy | Services and DTOs |
+| /common, where exported | Lightweight shared tokens/models |
 
-## Secondary entry points
+Config can register lazy settings components while pages load on navigation. Create-lib uses the same entry structure for a new module.
 
-```
-@lsw-abpvue/identity          the pages, lazily
-@lsw-abpvue/identity/config   the menu entries, at startup
-@lsw-abpvue/identity/proxy    the generated services
-```
+## Dependency layers
 
-Three entry points because the three are needed at different times. Identity config registers navigation without loading its pages. Other config entries can include lazy tab components, so inspect the package entry when deciding what to load.
+| Layer | Role |
+| --- | --- |
+| utils / core | Utilities, DI and framework state |
+| oauth | Authentication integration |
+| theme-shared | UI/service contracts, dependent on Core |
+| components | Tables, forms and extension composition |
+| theme-basic | Concrete controls, layouts and visual dependencies |
+| Business modules | Module routes, pages, config and proxies |
 
-`abpv create-lib` writes a package with the same three, for a module of your own.
+Modules import shared UI contracts; a theme owns its UI library. The pure core/object-extensions mapping entry is shared by runtime controls and CLI diagnostics.
 
-`@lsw-abpvue/core/object-extensions` is a pure mapping entry point with no Vue or DI
-imports. Runtime components and the Node CLI share it, so diagnostics use the same
-property mapping as the controls.
+## Build a reusable package
 
-## What a consumer needs
+Keep sibling framework packages as peer dependencies so the host resolves one instance of each Symbol-based token. Packages publish ESM, declarations and exported styles. Test the packed artifact when changing public entries.
 
-ESM only, `"type": "module"`, declarations built by `vue-tsc`. `moduleResolution` of
-`bundler`, `node16` or `nodenext` all resolve — which is checked in CI by installing the
-packed tarballs into a project outside the workspace and compiling against them.
-
-## SSR discipline
-
-`core` never touches `window`, `document` or `localStorage` directly: everything goes
-through `WindowService`, `DocumentService`, `StorageService` and `CookieService`, and
-singleton state lives on a service instance rather than in a module-level variable. There
-is no server-side renderer yet; this is what keeps one possible.
+[Module development](/development/module-development) covers creation and host installation; [DI](./dependency-injection) explains instance ownership and [testing](/development/testing) covers consumer checks.

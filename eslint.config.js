@@ -183,6 +183,7 @@ export default tseslint.config(
       'playground/src/proxy/**',
       'e2e/proxy/**',
       'docs/examples/generated/**',
+      'docs/examples/book-store/proxy/**',
     ],
   },
 

@@ -21,12 +21,14 @@
         :aria-describedby="describedBy"
       />
     </AbpFormField>
-    <AbpButton type="submit" :loading="saving" :disabled="loading || failed">Save</AbpButton>
+    <AbpButton type="submit" :loading="saving" :disabled="!allowed || loading || failed"
+      >Save</AbpButton
+    >
   </form>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { ConfigStateService, inject } from '@lsw-abpvue/core';
 import { ManageProfileStateService } from '@lsw-abpvue/account-core';
 import { ProfileService, type ProfileDto } from '@lsw-abpvue/account-core/proxy';
@@ -43,6 +45,14 @@ import {
 const service = inject(ProfileService);
 const state = inject(ManageProfileStateService);
 const config = inject(ConfigStateService);
+const allowed = computed(() => config.snapshot().currentUser.isAuthenticated);
+const context = computed(() =>
+  JSON.stringify([
+    config.snapshot().currentUser.id,
+    config.snapshot().currentTenant.id,
+    allowed.value,
+  ]),
+);
 const toaster = useToaster();
 const original = shallowRef<ProfileDto>();
 const form = useAbpForm({ phoneNumber: { value: '', validators: [Validators.maxLength(32)] } });
@@ -55,23 +65,45 @@ const loading = ref(true);
 const failed = ref(false);
 const saving = ref(false);
 const refreshFailed = ref(false);
-const controller = new AbortController();
+let controller = new AbortController();
 onBeforeUnmount(() => controller.abort());
+watch(
+  context,
+  () => {
+    controller.abort();
+    controller = new AbortController();
+    original.value = undefined;
+    form.reset({ phoneNumber: '' });
+    saving.value = false;
+    refreshFailed.value = false;
+    void load();
+  },
+  { flush: 'sync' },
+);
 onMounted(load);
 async function load(): Promise<void> {
+  if (!allowed.value) {
+    loading.value = false;
+    return;
+  }
+  const own = controller;
   loading.value = true;
   failed.value = false;
   try {
-    original.value = await service.get({ signal: controller.signal });
-    form.reset({ phoneNumber: original.value.phoneNumber ?? '' });
+    const profile = await service.get({ signal: own.signal });
+    if (own.signal.aborted) return;
+    original.value = profile;
+    form.reset({ phoneNumber: profile.phoneNumber ?? '' });
   } catch {
-    if (!controller.signal.aborted) failed.value = true;
+    if (!own.signal.aborted) failed.value = true;
   } finally {
-    loading.value = false;
+    if (own === controller) loading.value = false;
   }
 }
 async function save(): Promise<void> {
-  if (!original.value || saving.value || !form.validate()) return;
+  if (!allowed.value || !original.value || loading.value || saving.value || !form.validate())
+    return;
+  const own = controller;
   saving.value = true;
   try {
     const result = await service.update(
@@ -84,25 +116,27 @@ async function save(): Promise<void> {
         extraProperties: original.value.extraProperties,
         phoneNumber: form.value.phoneNumber,
       },
-      { signal: controller.signal },
+      { signal: own.signal },
     );
+    if (own.signal.aborted) return;
     original.value = result;
     state.set(result);
     form.reset({ phoneNumber: result.phoneNumber ?? '' });
     await refreshConfiguration();
-    toaster.success('AbpUi::SavedSuccessfully');
+    if (!own.signal.aborted) toaster.success('AbpUi::SavedSuccessfully');
   } catch {
     /* Request handlers report errors; keep the entered phone number. */
   } finally {
-    saving.value = false;
+    if (own === controller) saving.value = false;
   }
 }
 async function refreshConfiguration(): Promise<void> {
+  const own = controller;
   refreshFailed.value = false;
   try {
     await config.refreshAppState();
   } catch {
-    refreshFailed.value = true;
+    if (!own.signal.aborted) refreshFailed.value = true;
   }
 }
 </script>

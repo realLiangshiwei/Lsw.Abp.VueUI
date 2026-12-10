@@ -1,31 +1,58 @@
 # 应用启动
 
-`createAbpApp` 创建注入器、安装 Vue 集成，并等待应用初始化器执行完毕。完成后再挂载页面；路由、权限和本地化都依赖首次应用配置。
+应用启动会建立服务容器、恢复浏览器会话，并在普通业务页面渲染前取得后端应用描述。执行顺序属于应用契约：权限、租户、文化和用户身份必须描述同一个会话。
 
-## 最小应用
+## 宿主与提供者
 
-下面几个文件组成应用外壳。示例使用[表单与校验](../utilities/forms)中的表单页面，以及[扩展用户页](../tutorials/extend-users)中的 Identity 配置。
+生成的应用已经包含完整宿主。下面使用显式导入展示边界，复用配套 App 和路由示例，不要求整体覆盖生成的宿主。
 
 <<< ../../examples/startup.ts
 
-`App.vue` 将当前路由页面放入选定的布局：
-
 <<< ../../examples/App.vue
-
-`routes.ts` 添加业务页面和延迟加载的模块路由：
 
 <<< ../../examples/routes.ts
 
-`provideAbpCore(withOptions({ environment }))` 提供配置与框架服务，`provideAbpRouter` 安装路由和守卫，`provideAbpOAuth` 实现认证契约，`provideAbpThemeBasic` 提供 Bootstrap 主题、布局、通知与错误处理。
+Core 提供框架服务，路由提供导航集成，OAuth 实现认证，主题提供控件与布局，模块配置提供者注册导航与设置。在渲染主题契约控件前安装主题。配置入口保持轻量，延迟路由在访问时加载页面实现。
 
-## 模块配置
+## 启动顺序
 
-启动时注册来自 `@lsw-abpvue/identity/config` 的 `provideIdentityConfig()`，路由中通过 `lazyRoutes('/identity', ...)` 延迟加载页面。生成的模板会为选定模块完成这两步。
+1. 解析部署环境，创建 Vue 应用和根注入器。
+2. 把注入器交给 Vue，执行可选的 createAbpApp setup 回调。
+3. 串行执行初始化器。Core 恢复会话语言/租户、解析 URL 租户、初始化认证，再读取应用配置和文化文案。
+4. 检查恢复的认证状态，协调后端生效的租户与文化。
+5. 执行应用设置钩子，安装路由、主题和全局属性。
+6. 返回宿主，由调用方执行 mount。
 
-设置模块应先注册 `provideSettingManagementConfig()`，再注册 `provideFeatureManagementConfig()`，让功能模块的贡献者可以使用设置页签树。
+这个顺序避免受保护页面或菜单读取匿名或其他租户的权限。自定义初始化器需要参与启动等待时，应返回对应 Promise；未返回的后台工作不能延迟挂载。
 
-## 初始化与失败处理
+## 注册应用级工作
 
-异步启动工作使用 `provideAppInitializer`。注入服务应在 `await` 之前同步完成，服务工厂自身不发请求、不操作 DOM。
+有顺序的服务工作使用 `provideAppInitializer`，需要 Vue 应用对象的集成使用 `provideAppSetup`。两者都可以返回 Promise，但要在 await 前同步取得依赖。`setup(app, injector)` 选项在初始化器之前执行，只用于该阶段已经必须存在的前置集成；`provideAppSetup` 则在初始化之后执行。
 
-首次后端请求失败时，启动会拒绝，除非应用初始化错误处理器已经处理。生成的模板包含可重试的错误页面，修改启动代码时应保留这一体验。
+提供者顺序有两种含义：普通 Token 后项覆盖前项，多值 Token（例如初始化器）按顺序追加。导航或服务覆盖项放在默认项之后。Setting Management 必须先于依赖其页签注册表的贡献者，包括 Feature Management 与所选 PRO 设置。
+
+## 跳过内置初始化
+
+```ts
+import { provideAbpCore, withOptions } from '@lsw-abpvue/core';
+
+const core = provideAbpCore(withOptions({
+  environment,
+  skipGetAppConfiguration: false,
+  skipInitAuthService: false,
+}));
+```
+
+两个选项默认均为 false。`skipGetAppConfiguration` 表示宿主自行提供当前应用配置，不会自动生成已认证权限。`skipInitAuthService` 表示认证初始化由宿主负责，注册 OAuth 不代表需要再初始化一次。这些选项面向集成和测试，不用于绕过后端不可达。即使页面可以挂载，缺失配置仍可能使菜单为空、权限检查为 false。
+
+## 失败处理与重试
+
+初始化器被拒绝时，createAbpApp 随之拒绝；注册 provideAppInitErrorHandler 后，后续初始化器仍运行，宿主可以展示启动失败界面。
+
+模板保留错误并提供重试。定制宿主时保留这条路径，重试已有初始化流程。[故障排查](/zh/guide/troubleshooting)说明环境、租户、认证和配置阶段失败。
+
+## 卸载与扩展
+
+Vue 应用卸载时，createAbpApp 销毁根注入器。服务通过 onServiceDestroy 清理，组件工作通过 Vue 作用域清理。
+
+宿主插件、模块配置提供者和页面状态分别由对应层持有，参阅 [DI](/zh/concepts/dependency-injection)和[项目结构](/zh/development/structure)。

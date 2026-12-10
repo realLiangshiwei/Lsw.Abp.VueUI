@@ -4,27 +4,21 @@ import Example from "../../examples/ToggleExample.vue";
 
 # AbpToggle
 
-`AbpToggle` 用于布尔选项或单选组。
+复选框用于包含或接受，开关用于设置，单选用于少量互斥选择。
 
-## 复选框、开关与单选
+## 体验组件
 
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
 
 <<< ../../examples/ToggleExample.vue
 
-复选框和开关绑定布尔值，单选组绑定某个选项值。标签和选项标签是已本地化文字；需要随语言变化时，由本地化服务配合 computed 生成。
+复选框和开关更新布尔值，单选更新所选项值。
 
-## 选择控件
+## 值与标签
 
-接受条款、选择记录适合复选框，启用设置适合开关，少量互斥选项适合保持可见的单选组。较长列表可使用[选择器](/zh/components/select)。
+默认 variant 为 checkbox。提供 label 或 aria-label，单选组需要有意义的组名称；标签是已本地化文本。indeterminate 表达部分选中外观，实际 id 集合由页面持有。
 
-indeterminate 表示复选框的混合显示状态，例如部分行被选中，不是第三种可保存的布尔值。实际选择由页面保存，根据选择结果计算混合状态。
-
-## 表单与可访问性
-
-提供 label 或 aria-label，尤其是表格里的控件。保存时绑定 disabled，有验证消息时绑定 invalid。控件发出 update:modelValue，不会自动保存设置。
-
-必须勾选同意时，仅使用 Validators.required() 不够，因为 false 也是已定义的值。增加要求 true 的自定义验证器，并在后端执行同一规则。参见[验证](/zh/utilities/forms)。
+用 disabled、readonly 表达编辑状态，invalid 表达字段错误。必须接受的复选框使用要求 true 的校验器，Validators.required 接受已定义的 false，见[校验](/zh/utilities/forms)。
 
 <!-- component-contract:start -->
 

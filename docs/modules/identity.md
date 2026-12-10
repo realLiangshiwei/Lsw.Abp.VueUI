@@ -1,38 +1,71 @@
-# Identity
+# Identity Management
 
-Users and roles with CRUD, search, role assignment and permission dialogs.
+## Purpose and screens {#screens}
 
-## Install and register
+Identity manages OSS users and roles. The user editor loads role choices and user details, then saves profile fields and role membership. User and role rows open their own permission dialogs.
+
+<DocsImage src="/images/modules/identity-users.png" alt="The Identity Users page" :width="1440" :height="1000" />
+
+| Screen | Common operations |
+| --- | --- |
+| Users | Search, create, edit, delete, assign roles, permissions |
+| Roles | Create/edit roles, default/public flags, permissions |
+
+<DocsImage src="/images/modules/identity-roles.png" alt="The Identity Roles page" :width="1440" :height="1000" />
+
+## Integration {#integration}
+
+The CLI registers this module when it is selected during project creation. To add it manually, start with the [shared host](./manual-integration), install the following packages, and merge the registration below into that host.
 
 ```bash
-pnpm add @lsw-abpvue/identity
+pnpm add @lsw-abpvue/identity \
+  @lsw-abpvue/permission-management
 ```
 
 ```ts
-import { provideIdentityConfig } from '@lsw-abpvue/identity/config';
 import { lazyRoutes } from '@lsw-abpvue/core/router';
+import { provideIdentityConfig } from '@lsw-abpvue/identity/config';
 
-const moduleConfig = provideIdentityConfig();
-const moduleRoute = lazyRoutes('/identity', () =>
-  import('@lsw-abpvue/identity').then(module => module.createIdentityRoutes()),
-);
+const providers = [provideIdentityConfig()];
+const routes = [
+  lazyRoutes('/identity', () =>
+    import('@lsw-abpvue/identity').then(module => module.createIdentityRoutes()),
+  ),
+];
 ```
 
-Add `moduleConfig` to startup providers and `moduleRoute` to your routes. Keep the matching ABP backend module installed.
+## Routes and keys {#routes-keys}
 
-## Routes and keys
-
-| Page | Route | Key |
+| Route / surface | Component key | Use |
 | --- | --- | --- |
-| Users | `/identity/users` | `Identity.UsersComponent` |
-| Roles | `/identity/roles` | `Identity.RolesComponent` |
+| `/identity/users` | `Identity.UsersComponent` | User directory |
+| `/identity/roles` | `Identity.RolesComponent` | Role directory |
 
-## Permissions and configuration
+## Permissions and configuration {#permissions-configuration}
 
-Page policies are `AbpIdentity.Users` and `AbpIdentity.Roles`. Create, Update, Delete and ManagePermissions use the corresponding suffix. Import `IdentityPolicyNames` from `/config` to avoid spelling errors.
+### Permissions
 
-## Behavior and customization
+| Policy | UI operation |
+| --- | --- |
+| `AbpIdentity.Users` | Open Users |
+| `AbpIdentity.Users.Create` / `AbpIdentity.Users.Update` / `AbpIdentity.Users.Delete` | Corresponding user command |
+| `AbpIdentity.Users.ManagePermissions` | User permission dialog |
+| `AbpIdentity.Roles` | Open Roles |
+| `AbpIdentity.Roles.Create` / `AbpIdentity.Roles.Update` / `AbpIdentity.Roles.Delete` | Corresponding role command |
+| `AbpIdentity.Roles.ManagePermissions` | Role permission dialog |
 
-The five contributor maps customize columns, create/edit fields, row actions and toolbar actions. Object extensions for `Identity.User` and `Identity.Role` map supported metadata automatically. See the [users extension tutorial](/tutorials/extend-users). Lockout administration, password setting for another user and per-user two-factor administration need backend APIs absent from the open-source module.
+### Settings, features and UI options
 
-Services and DTOs are in `@lsw-abpvue/identity/proxy`. Startup configuration is imported from the package's `/config` entry; pass page contributors to its route factory.
+| Kind | Name / option | Effect / default |
+| --- | --- | --- |
+| API address | `apis.AbpIdentity.url` | Identity API host |
+
+Permission dialogs use provider `U` with the user ID or provider `R` with the role name. [Identity Pro](./identity-pro) adds commercial operations and replaces this page registration.
+
+## Common customizations {#customizations}
+
+`IdentityConfigOptions` supports columns, row actions, toolbar actions and create/edit fields for Users and Roles. The complete example adds a derived user column and a row command. Pass `identityOptions` to `createIdentityRoutes(identityOptions)`.
+
+<<< ../examples/users-extension.ts
+
+Pass options to the module route factory. [Columns](/customization/table-columns), [row actions](/customization/entity-actions), [toolbars](/customization/toolbar-actions) and [form fields](/customization/form-fields) explain contributor syntax. Whole-page changes use [component replacement](/customization/replacement).

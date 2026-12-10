@@ -1,48 +1,53 @@
 # 多租户
 
-`MultiTenancyService` 解析租户，`useMultiTenancy()` 提供读取入口。框架请求默认通过 `__tenant` 头发送租户 ID。
+多租户协调所选租户、环境地址与认证身份。MultiTenancyService 解析租户选择，会话状态记住选择，OAuth 防止复用其他租户签发的令牌。选择租户与管理租户是两项不同能力。
 
-## 解析优先级
-
-1. `application.baseUrl` 中的 `{0}` 占位符，从浏览器地址解析。
-2. 未识别域名租户时，使用 `__tenant` 查询参数。
-3. URL 未指定租户时，保留会话中保存的租户。
-
-域名租户会在请求前替换 API 和认证地址中的对应占位符。域名固定了当前会话的租户，因此隐藏租户选择器。域名租户无法解析时抛出 `TenantNotFoundError`，不会继续按宿主模式运行。
-
-## 读取与选择租户
+## 读取租户上下文
 
 ```ts
 import { useMultiTenancy } from '@lsw-abpvue/core';
 
 const tenancy = useMultiTenancy();
-const currentTenant = tenancy.currentTenant;
-const domainTenant = tenancy.domainTenant;
-const tenant = await tenancy.setTenantByName('acme');
+const enabled = tenancy.isEnabled;
+const selected = tenancy.currentTenant;
+const pinnedByDomain = tenancy.domainTenant;
+const findByName = (name: string) => tenancy.setTenantByName(name);
 ```
 
-查找返回解析出的租户或 `null`，按 ID 查找使用 `setTenantById`。这两个方法修改租户选择，不会自动登录该租户。认证包会使其他租户签发的令牌失效；随后按需刷新配置、重新认证，也可使用已经协调这些步骤的账户租户选择器。
+isEnabled 来自生效配置，currentTenant 是会话选择，宿主模式可为 null。domainTenant 表示成功解析并固定会话的域名租户。这些属性均为 computed，后端配置中的 currentTenant 则确认该次响应使用的上下文，排查切换时应同时检查两层。
 
-## 后端配置
+## 启动解析顺序
 
-后端需要启用 ABP 多租户并提供租户解析端点。租户切换与租户管理是两个功能：选择器设置会话租户，管理模块负责创建租户及编辑配置。
+1. 恢复会话选择。
+2. 从 application.baseUrl 的 {0} 模板及浏览器 URL 解析租户名。
+3. 没有域名租户时，读取配置的查询键（默认 __tenant），把值作为租户 id。
+4. URL 两种来源都未选择租户时，保留已有会话选择。
+5. 在解析后的上下文初始化认证并读取配置。
 
-## 登录前选择宿主或租户
+域名按名称查找，查询参数按 id 查找。域名解析失败抛出 TenantNotFoundError 并停止该启动阶段，不会静默回退宿主。查询/手工查找不可用时可能返回 null，应作为查找结果处理，而不是已获授权的身份。
 
-交互登录流程优先使用 account 租户框，它协调查找、Token 失效、配置刷新和认证导航。自定义选择器也需要协调这些步骤，setTenantByName 只更新选择，不更新当前用户权限。
+## 地址模板与域名固定
 
-选择宿主应清除会话租户，刷新匿名配置，再按需要在宿主上下文认证。查询参数租户使用 id 查找，不是名称查找。domainTenant 已确定时隐藏选择器，不提供冲突的切换。
+baseUrl 为 https://{0}.example.com，浏览器地址为 https://acme.example.com 时解析出 acme。查找前替换 API 字段、application.baseUrl、issuer、redirectUri，保证查找本身就能访问正确宿主；没有名称时从这些字段移除 {0}. 占位部分。
 
-## 域名配置
+这不会创建 DNS、证书、租户记录或客户端回调，也不会改写所有退出/自定义地址，应显式配置。域名已固定会话时，不应提供与 URL 矛盾、声称能切走的选择器。
 
-前端 baseUrl 为 https://{0}.example.com 时，可从 https://acme.example.com 解析 acme。URL 租户解析会替换对应 API、issuer、redirect 占位符。DNS、HTTPS 证书必须实际覆盖主机，字符串替换不会创建它们。回调注册与后端租户解析也应一致。
+## 手工选择与宿主模式
 
-当前实现替换特定环境字段，不能假定任意自定义地址或退出地址全部重写。检查有效环境，并明确配置其他租户相关地址。
+setTenantByName、setTenantById 负责查找、更新会话选择并返回租户或 null，它们本身不登录该租户，也不保证所有生效配置已经加载。交互登录优先使用账户租户框，由它协调查找、令牌失效、刷新和导航。
 
-## 选择与管理不同
+选择宿主需要清除租户选择并使用宿主身份/配置，自定义选择器应明确协调这些步骤，不能直接改配置快照中的任意租户 id 作为捷径。
 
-租户管理页创建租户记录，选择框决定当前会话使用哪个租户。创建不会自动初始化全部业务模块数据。租户设置、功能、权限可能与宿主不同，切换后通过新配置确认 currentTenant、grantedPolicies 和有效设置。
+## 请求头、令牌与身份变化
 
-## 租户请求排查
+框架请求在适用时增加租户键（通常 __tenant），除非该请求跳过框架头添加。请求头提供租户上下文，不负责授权；给租户 A 的令牌附加租户 B 请求头不会改变令牌身份。
 
-检查失败请求 __tenant、会话 id、Token 租户声明和后端解析顺序。不能给租户 A 的 Token 加上租户 B 的请求头就复用。未知域名租户会停止启动，不能静默进入宿主上下文。参见[认证](/zh/guide/authentication)和[应用状态](/zh/concepts/state)。
+认证集成使其他租户令牌失效并协调跨标签会话变化。页面还应清理与用户/租户相关的草稿并取消旧查询，自定义流程仍需生命周期检查，选择租户不会自动重新授权所有长任务。
+
+## 管理与生效值
+
+Tenant Management、SaaS 在宿主上下文管理租户记录。切换当前租户后刷新用户、租户、权限和有效设置、功能，再打开租户流程。Account Pro 提供成员与模拟登录流程。
+
+## 相关配置
+
+切换时对照 URL 租户、会话选择与刷新后的应用配置。[配置](/zh/guide/configuration)说明地址模板，[认证](/zh/guide/authentication)说明令牌切换，[故障排查](/zh/guide/troubleshooting)说明查询失败。

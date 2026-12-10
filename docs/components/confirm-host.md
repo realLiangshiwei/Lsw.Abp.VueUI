@@ -4,25 +4,21 @@ import Example from "../examples/NotificationHostsExample.vue";
 
 # AbpConfirmHost
 
-`AbpConfirmHost` renders the current question from `ConfirmationService`. It is also used for modal discard confirmation.
+Display a ConfirmationService question and return the user’s decision.
 
-## Wait for an answer
+## Try it
 
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
 
 <<< ../examples/NotificationHostsExample.vue
 
-Only `ConfirmationStatus.confirm` permits the intended mutation. Cancel returns reject; closing with Esc or backdrop returns dismiss when allowed. Treat both as “do not proceed”, rather than using a truthiness check on the returned string.
+Compare Confirm, Cancel and dismissal. The example reports the resulting status.
 
-## Host placement
+## Await the decision
 
-The application layout supplies a confirmation host. Add one when using a custom shell or isolated view that has none, not once per nested component. The host and service must use the same injector so the question and answer belong to the same state.
+Continue the command for ConfirmationStatus.confirm. Cancel returns reject and allowed Escape/backdrop closure returns dismiss. Severity methods accept localized title/message and options for labels, icons and dismissal.
 
-## Configure a question
-
-Use `warn`, `info`, `success`, `error` or `show` according to the meaning of the question. Options can set localized button texts, hide a button, specify an icon and disable backdrop/Esc dismissal. Give a meaningful message and title; interpolated record names belong in the localization parameters.
-
-The service handles one question at a time. A new question dismisses the previous one; destroying its injector dismisses any pending question. Await the result before calling a delete API. Do not open an unrelated second confirmation from the first one's handler. See [modal closing](/components/modal) and [notifications](/utilities/notifications).
+Basic Theme application layout provides a host. Custom shells or isolated views provide one in the caller’s service scope. The service holds one current question; a new question settles the previous one. See [confirmation usage](/utilities/notifications).
 
 <!-- component-contract:start -->
 

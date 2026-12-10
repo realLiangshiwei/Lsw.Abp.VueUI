@@ -73,6 +73,12 @@
       "contract": "packages/theme-shared/src/contracts/typeahead.ts"
     },
     {
+      "name": "AbpTree",
+      "slug": "tree",
+      "source": "packages/theme-basic/src/components/AbpTree.vue",
+      "contract": "packages/theme-shared/src/contracts/tree.ts"
+    },
+    {
       "name": "AbpModal",
       "slug": "modal",
       "source": "packages/theme-basic/src/components/AbpModal.vue",

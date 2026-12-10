@@ -1,66 +1,68 @@
 # 设置与功能
 
-设置描述应用、用户、租户的有效偏好；功能描述启用能力或配额。读取服务消费应用配置，不负责持久化修改。
+设置描述生效偏好与配置，功能描述能力和配额。读取服务消费当前应用配置并响应式更新，不负责定义后端值、选择管理作用域或持久化修改。
 
-## 读取响应式值
+## 选择正确机制
 
-~~~ts
+| 问题 | 机制 | 示例 |
+| --- | --- | --- |
+| 哪个偏好值生效？ | 设置 | 默认语言、时区 |
+| 租户能力是否开启？ | 布尔功能 | 启用打印 |
+| 配额是多少？ | 字符串/数字功能 | 打印配额 |
+| 整个方案是否包含能力？ | 全局功能 | 可选后端子系统 |
+| 用户是否可以执行操作？ | 策略 | 打印书籍 |
+
+这些条件可以组合，但不是同义词。后端设置提供者可解析默认、宿主、租户或用户值，前端读取最终结果，不根据角色或租户名自行猜测继承关系。
+
+## 响应式读取
+
+```ts
 import { computed } from 'vue';
 import { useFeature, useSetting } from '@lsw-abpvue/core';
 
 const settings = useSetting();
 const features = useFeature();
-const culture = settings.get('Abp.Localization.DefaultLanguage');
-const printingEnabled = features.isEnabled('BookStore.Printing');
-const quota = features.get('BookStore.PrintingQuota');
-const remainingQuota = computed(() => {
-  if (quota.value === undefined) return undefined;
-  const parsed = Number(quota.value);
-  return Number.isFinite(parsed) ? parsed : undefined;
-});
-~~~
-
-BookStore 功能名仅作示例，需要后端定义。返回值都是 ComputedRef，在脚本中使用 .value，模板可以直接绑定。
-
-## 方法与转换规则
-
-| API | 返回值 | 转换 |
-| --- | --- | --- |
-| `settings.get(name)` | `ComputedRef<string \| undefined>` | 有效原始字符串 |
-| `settings.getBoolean(name)` | `ComputedRef<boolean>` | 忽略大小写的字符串 true，否则 false |
-| `settings.getAll(keyword?)` | `ComputedRef<Record<string, string>>` | 按 key 子字符串筛选，区分大小写 |
-| `features.get(name)` | `ComputedRef<string \| undefined>` | 有效原始字符串 |
-| `features.isEnabled(name)` | `ComputedRef<boolean>` | 忽略大小写的字符串 true，否则 false |
-| `features.isGlobalEnabled(name)` | `ComputedRef<boolean>` | 是否位于全局启用集合 |
-
-不能用 `Boolean(quota.value)` 解析布尔字符串，JavaScript 的 `"false"` 仍是真值。配额 `"0"` 与缺失定义不同。“无限”等特殊值应按后端功能契约解释，不自行猜测数值转换。
-
-## 组合权限
-
-~~~ts
-import { computed } from 'vue';
-import { useFeature, usePermission } from '@lsw-abpvue/core';
-
-const features = useFeature();
-const permissions = usePermission();
+const language = settings.get('Abp.Localization.DefaultLanguage');
 const enabled = features.isEnabled('BookStore.Printing');
-const showPrint = computed(() =>
-  enabled.value && permissions.isGranted('BookStore.Books.Print'),
-);
-~~~
+const rawQuota = features.get('BookStore.PrintingQuota');
+const quota = computed(() => {
+  if (rawQuota.value === undefined) return undefined;
+  const value = Number(rawQuota.value);
+  return Number.isFinite(value) ? value : undefined;
+});
+```
 
-控件绑定 `v-if="showPrint"`。授予权限不会启用租户功能，启用功能也不会授予权限。需要解决方案层面的条件时，再加入[全局功能](/zh/core/global-features)。
+BookStore 示例名称要求后端存在相应定义。每次读取返回 ComputedRef，应保留引用或继续派生 computed。配置刷新后已有读取会更新，不需要创建另一服务实例。
 
-## 保存与刷新
+## 读取契约
 
-受支持的后端操作使用[设置管理](/zh/modules/setting-management)与[功能管理](/zh/modules/feature-management)。业务专用设置通过自己的生成服务保存。
+| API | 结果与含义 |
+| --- | --- |
+| SettingService.get(name) | 生效字符串或 undefined |
+| SettingService.getBoolean(name) | 忽略大小写的 true 字符串为 true，其余 false |
+| SettingService.getAll(keyword?) | 键值对象，可按区分大小写的键子串筛选 |
+| FeatureService.get(name) | 生效功能字符串或 undefined |
+| FeatureService.isEnabled(name) | 同样按布尔字符串转换 |
+| FeatureService.isGlobalEnabled(name) | 是否属于全局已启用功能集合 |
 
-自定义保存改变当前会话的有效值后，等待 `ConfigStateService.refreshAppState()`，已有 ComputedRef 会读到新值。读取服务没有 set 方法，也不会悄悄修改后端作用域。
+返回值都是 computed 引用。Key 区分大小写，与显示标签无关。缺失字符串保持 undefined，缺失布尔检查为 false。
 
-主机管理员修改另一个租户的功能，与修改当前用户的有效功能不同；应刷新实际发生变化的会话。
+## 布尔、配额与继承默认值
 
-## 排查
+不要用 JavaScript Boolean(raw) 判断后端布尔字符串，字符串 false 本身仍为真值。配额字符串 0 是真实值，与缺失不同。按后端定义验证数字转换、单位和无限制特殊值，通用服务无法替业务选择这些语义。
 
-检查同一会话的应用配置响应中的 `setting.values` 与 `features.values`，核对后端定义、提供者／作用域和拼写。缺失原始值为 undefined，缺失布尔条件为 false。
+宿主管理员编辑租户 A 时，应读取租户 A 的管理 API/定义值，不能使用 SettingService/FeatureService 返回的宿主生效值。生效值读取与管理 DTO 对应不同上下文。
 
-使用实际后端定义的设置名与功能名。名称区分大小写，与本地化后的显示文本相互独立。
+## 组合能力与授权
+
+使用 computed 组合所需功能与 PermissionService.isGranted(policy)。数值配额与操作要求比较，后端能力使用全局功能时再加入该条件。菜单、操作和路由可用性使用一致条件。
+
+## 通过正确 API 保存
+
+受支持的管理操作使用 Setting Management、Feature Management，自定义设置使用生成的业务服务。读取服务有意不提供通用 set，保存可能要求提供者/作用域、定义元数据、校验和后端持久化操作。
+
+改变当前会话的生效值后等待 ConfigStateService.refreshAppState()。编辑另一个作用域可能不会改变当前宿主配置，这是正常结果。重置通常移除覆盖，让继承重新生效，而不是把当前默认值永久复制成覆盖。
+
+## 定义作用域与刷新
+
+在页面相同用户、租户下读取有效值，保存该作用域后等待配置刷新。定义可见性与提供者继承决定哪些值到达客户端，另见[全局功能](/zh/core/global-features)和[状态](/zh/concepts/state)。

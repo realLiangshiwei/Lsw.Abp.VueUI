@@ -4,27 +4,21 @@ import Example from "../examples/ToggleExample.vue";
 
 # AbpToggle
 
-Use `AbpToggle` for a boolean choice or a radio group.
+Use a checkbox for inclusion, a switch for a setting and radios for a small set of exclusive choices.
 
-## Checkbox, switch and radio
+## Try it
 
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
 
 <<< ../examples/ToggleExample.vue
 
-The checkbox and switch bind booleans. A radio group binds one of its option values. Labels and option labels are already localized, so compute them from your localization service when language changes must update them.
+Checkbox and switch update booleans; radio updates the selected option value.
 
-## Choosing the control
+## Values and labels
 
-A checkbox suits acceptance or selection; a switch suits enabling a setting. Radio buttons suit a small set of mutually exclusive choices that should stay visible. Use [Select](/components/select) for a longer list.
+The default variant is checkbox. Supply label or aria-label, and give a radio group a meaningful name. Labels are already localized text. Indeterminate displays partial checkbox selection while the page holds the actual selected ids.
 
-`indeterminate` is a visual mixed state for a checkbox, such as some selected rows. It is not a third persisted boolean value. Keep the actual selection state in the page and calculate the mixed state from it.
-
-## Forms and accessibility
-
-Supply `label` or `aria-label`, particularly for a toggle in a table. Bind `disabled` while saving and `invalid` when the field has a validation message. The toggle emits `update:modelValue`; it does not save a setting automatically.
-
-If acceptance is mandatory, `Validators.required()` alone is insufficient: `false` is a defined value. Add a custom validator that requires true, and enforce the same rule on the backend. See [validation](/utilities/forms).
+Bind disabled/readonly for editing state and invalid for a field error. A mandatory acceptance checkbox uses a validator requiring true; Validators.required accepts a defined false value. See [validation](/utilities/forms).
 
 <!-- component-contract:start -->
 

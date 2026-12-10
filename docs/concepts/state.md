@@ -1,58 +1,67 @@
-# Application state
+# Application configuration and state
 
-Application configuration contains the current user, granted policies, settings, features, localization, object extensions and current tenant. The app reads it during startup and refreshes it when the session changes.
+Application configuration describes the active visitor’s identity, tenant, policies, texts, settings, features and object extensions. ConfigStateService exposes that backend description through reactive selectors.
 
-## Read reactive state
+## Three different state owners
 
-~~~ts
-import { useConfigState } from '@lsw-abpvue/core';
+| Owner | Examples | Source of truth |
+| --- | --- | --- |
+| `EnvironmentService` | API addresses, issuer, client id, application name | Host deployment configuration |
+| `SessionStateService` | Selected tenant, language, browser session id | Browser session choice, coordinated with backend responses |
+| `ConfigStateService` | Current user, granted policies, effective values and texts | ABP framework endpoints for that session |
 
-const config = useConfigState();
+A local tenant selection is not proof of authenticated tenant access. A stored access token is not a replacement for a configuration response. Business query results, editing drafts and selected rows belong to their page/domain state.
+
+## Read reactive values and snapshots
+
+```ts
+import { inject, ConfigStateService } from '@lsw-abpvue/core';
+
+const config = inject(ConfigStateService);
 const user = config.getOne('currentUser');
-const clock = config.getDeep<string | undefined>('timing.timeZone.iana');
-const snapshot = config.snapshot();
-~~~
+const policies = config.getDeep<Record<string, boolean>>('auth.grantedPolicies');
+const userAtThisMoment = config.snapshot().currentUser;
+const refresh = () => config.refreshAppState();
+```
 
-`getOne` returns a typed computed ref for a top-level field. `getDeep` reads a dotted path; its generic is a caller assertion, so include undefined for paths that may be absent. Templates unwrap refs; scripts read `.value`.
+`getAll`, `getOne`, `getDeep`, settings and feature selectors return ComputedRefs. Read `.value` in script, or bind them in templates. Keep the computed object rather than copying a property once. `snapshot()` returns the current value for imperative checks; a variable assigned from it does not automatically become reactive. `getDeep<T>` is a caller-supplied type assertion, not runtime validation of a backend path.
 
-`snapshot()` returns the object at that moment. Saving that object in a variable does not make it follow later configuration replacements. Use a selector for a value displayed on screen.
+## Session choices and persistence
 
-## Choose a focused service
+SessionStateService is the persisted browser choice, not the server's current-user record. Core calls its idempotent init during startup; ordinary pages consume it rather than running another bootstrap.
 
-| Need | Service / composable |
+| API | Meaning |
 | --- | --- |
-| Current user and authenticated state | `CurrentUserService` / `useCurrentUser` |
-| Granted policies | `PermissionService` / `usePermission` |
-| Setting values | `SettingService` / `useSetting` |
-| Tenant and global features | `FeatureService` / `useFeature` |
-| Translation texts and culture | `LocalizationService` / `useLocalization` |
-| Visitor's language and tenant selection | `SessionStateService` / `useSessionState` |
+| getLanguage / getLanguage$ | Current language choice as a snapshot/computed ref |
+| setLanguage | Store the choice; LocalizationService coordinates culture loading |
+| onLanguageChange | Observe the choice and receive an unsubscribe function |
+| getTenant / getTenant$ | Selected tenant or null, as snapshot/computed ref |
+| setTenant | Store a tenant selection; does not itself authenticate it |
+| onTenantChange | Observe tenant choices and receive an unsubscribe function |
+| getSessionId | Read or lazily create the persisted browser session identifier |
 
-Application configuration is the server's effective result. Session state holds visitor choices and synchronizes supported changes across browser tabs. Neither is a store for arbitrary business records; keep page drafts and query results in their own Vue scope.
+The default implementation persists under abpSession and follows same-origin storage changes from other tabs. A language choice also updates the browser culture cookie/document language. The browser session id is not an authorization-server session id or access token. Storage fallback can limit persistence; see [platform services](/utilities/platform).
 
-## Refresh after a change
+For UI language changes, use LocalizationService.setLanguage so the async loading contract is visible. For tenant selection, use the account integration or deliberately coordinate the [tenancy transition](/core/multi-tenancy). Writing a session choice alone does not guarantee that effective policies/configuration already belong to that choice.
 
-~~~ts
-const saveAndRefresh = async (): Promise<void> => {
-  await saveCurrentUser();
-  await config.refreshAppState();
-};
-~~~
+## What is loaded and normalized
 
-Here `saveCurrentUser` is the page's actual save operation. Refresh when it changes effective current-user, permission, setting or tenant values. Do not refresh the entire configuration after every business CRUD request.
+A refresh requests `/api/abp/application-configuration` without embedded localization resources, then requests `/api/abp/application-localization` for the selected/effective culture. Texts are merged before the complete state is published. Missing collections and common booleans receive safe empty defaults, such as `{}` policies, empty roles/languages and false authentication.
 
-Refresh loads configuration and the selected culture's texts. Overlapping refreshes keep the latest result and abort older work. A failed request rejects and preserves existing state; handle it with the normal request feedback. A successful mutation followed by a failed refresh does not undo the server change.
+These defaults make consumers stable during startup; they do not assert that a backend capability exists. A missing setting remains undefined and an unknown policy is denied. A backend response is still the transport contract: TypeScript describes it but cannot validate every arbitrary extra property.
 
-Use `refreshLocalization(cultureName)` for a culture's texts; the localization service coordinates language selection. [Localization](/concepts/localization) explains that flow.
+## Refresh and identity transitions
 
-## Initial state and updates
+Await `refreshAppState()` after a custom operation that changes the active session's effective configuration. Overlapping refreshes use latest-result semantics: older reads are aborted and cannot overwrite the newest result. Existing computed selectors observe the replacement.
 
-Initial structure is complete but values are empty. Before startup finishes, a current user can still be anonymous, policies can be denied and feature values can be absent. Show loading through application startup or the page, not by treating an empty user as authenticated.
+OAuth coordinates refresh after login/logout and reconciles sessions; language changes refresh localization without replacing business state. `readAppState(config?)` obtains a candidate description without publishing it, which supports verified session transitions. `clearIdentity()` immediately removes authenticated user/policy/settings data while preserving needed localization/tenancy context. These lower-level methods are for orchestration, not for manufacturing permission grants in application code.
 
-Configuration is held in a shallow store and replaced through service methods. Do not mutate `snapshot().auth.grantedPolicies` or other nested fields in place: readers depend on the published update. `setState` is useful for deliberately supplied configuration and isolated tests; normal applications load it from the backend.
+## Updates, tests and application stores
 
-For a callback outside a template, `config.onUpdate(callback)` returns an unsubscribe function. Tie cleanup to the component or service lifecycle so stale pages stop receiving changes.
+`onUpdate(callback)` observes configuration changes and returns an unsubscribe function. Components should collect it with `useSubscriptions`; services should register it with `onServiceDestroy`. Prefer existing selectors when a computed value is sufficient.
 
-## Page preferences
+`setState(dto)` replaces and normalizes state and cancels a pending refresh. It is useful for controlled tests or a host that deliberately owns bootstrap. It is not a persistence API: a server refresh replaces local edits, and the backend still enforces its actual authorization. Pinia or another application store can coexist with Core; keep only business data there and derive identity from framework services rather than duplicating it.
 
-`useListPreferences(key)` persists page size, sorting and hidden columns per user. It does not persist page number or filters. Invalid stored values fall back to defaults; logout and failed renewal clear the current user's preferences. See [lists and preferences](/utilities/lists) for the storage key and query lifecycle.
+## Use the state owner
+
+Read current user, tenancy, permissions and texts from their reactive services. Keep business rows, selections and drafts with their owning page or domain store. See [current user](/core/current-user), [multi-tenancy](/core/multi-tenancy) and [localization](/concepts/localization).

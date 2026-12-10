@@ -4,27 +4,21 @@ import Example from "../examples/ValidationExample.vue";
 
 # AbpFormField
 
-`AbpFormField` connects a label, hint and error list to one control. It does not own the value or run validators.
+Connect a control to its label, hint and validation messages.
 
-## Wire an accessible validated field
+## Try it
 
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
 
 <<< ../examples/ValidationExample.vue
 
-Submit an empty email, correct it, then Reset. The example's `useAbpForm` owns values and validation; the field only renders the resulting messages. An explicit blur handler marks the control touched.
+Submit an empty email, correct it and Reset. The form owns values/validation; the field displays its messages.
 
-## Slot wiring
+## Wire the default slot
 
-The default slot provides `id`, `describedBy` and `invalid`. Bind them to the control's id, aria-describedby and invalid props. Omitting that wiring leaves a visually correct label that is not programmatically connected to its control.
+Forward id, describedBy and invalid from the default slot to the input. Set for for a fixed id, or use the generated id. Required displays the marker and errors accepts localized strings. The caller chooses when to pass touched/submitted errors.
 
-`for` supplies a fixed id; otherwise the field creates one. Keep ids unique when repeating a field. `required` displays the required indication, but the actual validation rule belongs in the form. `disabled` describes field state; explicitly disable the child control too.
-
-## Error timing and customization
-
-Pass already localized strings to `errors`. A nonempty list marks the field invalid. A common policy is to show errors after touch or submission, as demonstrated. The `label`, `hint` and `errors` slots customize rendering; the errors slot receives the messages.
-
-For backend errors, use [server validation](/utilities/forms). Show unmatched errors at form level so a rejected request always has visible feedback.
+Label, hint and errors slots customize those regions. Explicitly bind disabled on the child control. Use [server validation](/utilities/forms) to map backend member errors and display unmatched errors at form level.
 
 <!-- component-contract:start -->
 

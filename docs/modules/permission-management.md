@@ -1,8 +1,14 @@
-# Permission management
+# Permission Management
 
-A dialog for permissions provided by the backend. Identity opens it for users and roles; another page can open it for a supported provider.
+## Purpose and screens {#screens}
 
-## Install and use
+Permission Management supplies grant dialogs used by user, role and client pages, plus a resource-permission editor used by files. The grant dialog groups permissions, supports search and shows inherited grants as read-only.
+
+<DocsImage src="/images/modules/permissions.png" alt="User permission management" :width="1440" :height="1000" />
+
+## Integration {#integration}
+
+Install the package in the [shared host](./manual-integration), import `AbpPermissionManagement`, and mount it in the calling page. Here `open` is a local ref and `role` is the selected row.
 
 ```bash
 pnpm add @lsw-abpvue/permission-management
@@ -17,14 +23,35 @@ pnpm add @lsw-abpvue/permission-management
 />
 ```
 
-Import `AbpPermissionManagement` from the package unless your resolver covers it. Supply the local boolean `open` and role record. There is no independent page route or startup menu provider for this dialog.
+## Routes and keys {#routes-keys}
 
-## Providers and authorization
+| Route / surface | Component key | Use |
+| --- | --- | --- |
+| Grant dialog; opened by its caller | `PermissionManagement.PermissionManagementComponent` | Application permissions |
+| Resource-permission dialog | `PermissionManagement.ResourcePermissionsComponent` | Access to one resource |
 
-ABP provider names include `R` for roles, `U` for users and `C` for clients. The provider key is the backend's identifier for that provider: role name for `R`, user id for `U`. Confirm that the corresponding backend grant provider is installed and the caller has the provider-specific management permission.
+## Permissions and configuration {#permissions-configuration}
 
-## Editing behavior
+### Permissions
 
-The dialog shows groups, hierarchical permissions and grants from other providers. A user grant inherited through a role is displayed as granted and disabled. Granting a child also grants its parent; revoking a parent revokes its descendants. Search narrows the display without discarding the current edit state.
+| Policy | UI operation |
+| --- | --- |
+| `AbpIdentity.Users.ManagePermissions` | Identity user caller |
+| `AbpIdentity.Roles.ManagePermissions` | Identity role caller |
+| `OpenIddictPro.Application.ManagePermissions` | OpenIddict client caller |
+| `FileManagement.DirectoryDescriptor.ManagePermissions` / `FileManagement.FileDescriptor.ManagePermissions` | Directory / file resource caller |
 
-Only changes from the initial state are sent. Saving failures keep edits, and Cancel uses the modal's unsaved-change confirmation. The replaceable key is `PermissionManagement.PermissionManagementComponent`.
+| Prop / provider | Value |
+| --- | --- |
+| `providerName="U"` | `providerKey` = user ID |
+| `providerName="R"` | `providerKey` = role name |
+| `providerName="C"` | Backend client provider key |
+| `entityDisplayName` | Dialog title |
+
+Granting a child selects its parent; clearing a parent clears descendants. Save submits changed grants.
+
+## Common customizations {#customizations}
+
+Replace either dialog by its component key. Resource permissions use `AbpResourcePermissionManagement` with resource name/key/display name and require `@lsw-abpvue/permission-management/style.css`. Subjects and available permissions are loaded for that resource.
+
+See [File Management](./file-management#permissions-configuration) for the file policy/capability combinations.

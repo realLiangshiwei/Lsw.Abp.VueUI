@@ -1,64 +1,33 @@
-# Document title strategy
+# Document titles
 
-The router updates the browser tab title after a successful navigation. This is separate from the page heading and menu label.
+The title strategy builds the browser-tab title from the route title and application name. Configure the route title separately from its page heading and menu label.
 
-## Declare a route title
+## Declare route titles
 
-~~~ts
+```ts
 const route = {
   path: '/books',
   component: () => import('../pages/BooksPage.vue'),
   meta: { title: 'BookStore::Menu:Books' },
 };
-~~~
+```
 
-With `environment.application.name = 'BookStore'` and an English translation of `Books`, the default result is `Books | BookStore`.
+With application name `BookStore` and a resolved title `Books`, the default result is `Books | BookStore`. The route title is localized; the application name is used as plain text. A missing title falls back to the application name. Vue Router's merged route meta supplies the active title, so declare a child title when it should differ from the parent.
 
-| Condition | Result |
-| --- | --- |
-| Route has `meta.title` | Localized route title followed by application name |
-| Route has no title | Application name |
-| Language changes | Active title recalculates |
-| Navigation fails | Existing title remains |
+## Navigation and language updates
 
-Vue Router merges matched route metadata; the active `to.meta.title` is used. Declare an explicit title on a child route when it should differ from its parent.
+The strategy updates after successful navigation and language changes. A refused navigation keeps the title of the displayed page. Keep the strategy as the document-title writer so redirects and language changes use the same formatting.
 
-The application name comes from `environment.application.name` and is used as plain text. Use a custom strategy when the application name also needs localization.
+## Remove the application suffix
 
-## Remove the suffix
+Set `disableProjectNameInTitle: true` in Core `withOptions`. Titled routes then show only their resolved title; untitled routes still show the application name. This is a root option, not route metadata. It does not alter visible branding or localize the application name.
 
-~~~ts
-provideAbpCore(withOptions({
-  environment,
-  disableProjectNameInTitle: true,
-}));
-~~~
-
-A titled route then displays `Books`. An untitled route still displays the application name. This option belongs to Core options; it is not a route property.
-
-## Replace the strategy
-
-Create `src/custom-title.ts`:
+## Provide a custom strategy
 
 <<< ../examples/custom-title.ts
 
-The example produces `BookStore — Books` and explicitly subscribes to language changes during initialization. Register it with the router and initializer:
+The example supplies `withTitleStrategy(CustomTitleStrategy)` to `provideAbpRouter` and registers `initializeCustomTitle` in the host providers. It produces application-first titles and explicitly listens for language changes. The replacement implements `setTitle(string | undefined)`; replacing the token means taking ownership of behavior the default previously provided.
 
-~~~ts
-import { customTitleFeature, initializeCustomTitle } from './custom-title';
+## Register and dispose the strategy
 
-const providers = [
-  provideAbpCore(withOptions({ environment })),
-  provideAbpRouter(routes, customTitleFeature),
-  initializeCustomTitle,
-  // OAuth, theme and module providers...
-];
-~~~
-
-The names `environment` and `routes` refer to your existing startup configuration. `withTitleStrategy` is imported from `@lsw-abpvue/core/router` and passed to `provideAbpRouter`. The replacement implements `setTitle(title: string | undefined): void`; its service can inject platform and localization services.
-
-Use `DocumentService` for document access and dispose subscriptions with the service. Keep route titles, `AbpPage.title` and navigation labels consistent, while remembering that they serve separate UI elements.
-
-## Verify
-
-Navigate to a titled route, switch language, visit an untitled route, then test a refused navigation. Check the browser tab in each case. See [routing](/concepts/routes-and-menu).
+Use DocumentService and dispose the localization subscription with the service. Register the strategy before the router first resolves it. See [routes](/concepts/routes-and-menu) and [localization](/concepts/localization).

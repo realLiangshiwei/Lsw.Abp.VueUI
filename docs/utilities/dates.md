@@ -1,34 +1,40 @@
-# Dates and timezone
+# Dates and time zones
 
-Decide whether a field represents a calendar date, a local wall time or an instant before choosing its model. A date picker display, a DTO value and the request's timezone header serve different purposes.
+A calendar date, a wall-clock time and an instant are different business values. Choose that meaning before selecting a picker, formatting a DTO or sending a timezone header. The framework preserves the transport value; it does not infer an appointment's intended timezone from its appearance.
 
-## Choose a representation
+## Choose the transport model
 
 | Business value | Representation | Example |
 | --- | --- | --- |
-| Publication date | Date-only string | `2026-10-04` |
+| Publication date or birthday | Date-only string | `2026-10-04` |
 | Daily opening time | Time-only string | `09:30` |
-| Local appointment to be resolved in a named zone | Local date-time plus explicit zone | `2026-10-04T09:30`, `Asia/Shanghai` |
+| Local appointment to resolve in a named zone | Local date-time plus explicit zone | `2026-10-04T09:30`, `Asia/Shanghai` |
 | A completed event's instant | Offset-bearing timestamp | `2026-10-04T01:30:00Z` |
 
-[AbpDatePicker](/components/date-picker) uses string/null models and does not convert a local appointment to UTC. The backend DTO and your business rules determine conversion. An ambiguous daylight-saving time requires a policy; the control does not choose one automatically.
+Use the backend DTO contract consistently. An optional value may be null or absent according to that contract; an empty UI control should not silently become the current date. Do not convert a date-only field to a Date just to satisfy a component model.
 
-## Format values for display
+For local appointments, the backend/business rule must resolve nonexistent or repeated daylight-saving times. A timezone offset describes one instant's offset; a named zone also carries rules needed for recurring/future wall-clock scheduling.
 
-Create `src/utils/date-display.ts`:
+## Picker models and conversion ownership
+
+[AbpDatePicker](/components/date-picker) uses string/null models. Date, time and local date-time controls express their corresponding input values; the component does not resolve a local appointment into UTC. Its visual locale does not change the transport semantics.
+
+Convert only where the application can identify the intended source zone and backend requirement. Calling `toISOString()` on a Date created from a local date-time can apply the browser's zone, which may differ from the appointment's zone. Preserve the explicit zone where the business model needs it.
+
+Validate requiredness, range and business relationships with the form/backend contract. A formatted label is not a value to send back to the API.
+
+## Format without changing the business value
 
 <<< ../examples/date-display.ts
 
-Call `formatInstant(record.createdAt, localization.currentLang.value, 'Asia/Shanghai')` inside a computed or template-facing function. It expects a valid offset-bearing ISO timestamp. Call `formatCalendarDate('2026-10-04', culture)` for a valid date-only DTO string. This deliberately uses UTC for formatting to preserve the calendar day; it does not convert a birthday into an instant.
+Put this helper in an application utility file. `formatInstant` expects a valid offset-bearing timestamp and an intentional display zone; invalid timestamps return a placeholder. Use a reactive culture from LocalizationService when the label must follow language changes.
 
-Never format a date-only field by parsing it as UTC and then rendering in an arbitrary local zone: that can show the previous day. Do not silently serialize a local date-time with `toISOString()` without establishing the user's intended timezone.
+`formatCalendarDate` expects a valid date-only DTO value. It uses UTC only as a stable formatting carrier, preserving the calendar day. It is not a strict calendar-input validator; validate dates before calling it. Parsing a date-only string as UTC and then formatting in an arbitrary local zone can otherwise display the previous day.
 
-## Framework request header
+Keep the original DTO for editing/saving. Caching a formatted string without culture and zone dependencies makes it stale after a display preference changes.
 
-When application configuration has `clock.kind === 'Utc'`, the timezone interceptor supplies `__timezone`. It uses `setting.values['Abp.Timing.TimeZone']`, falling back to the browser's Intl-resolved zone. An explicitly supplied header is preserved. `skipAddingHeader` skips framework header additions for that request.
+## Framework timezone header
 
-This header gives the backend request context; it does not rewrite dates in your JSON body or choose the date picker's model format. Inspect effective application configuration when a tenant or user setting changes, and refresh it after changing an effective timezone.
+With `clock.kind === 'Utc'`, the timezone interceptor adds __timezone using effective Abp.Timing.TimeZone or the browser’s Intl-resolved zone. It preserves an explicit header, and skipAddingHeader skips this addition.
 
-## Check date behavior
-
-Test date-only values near midnight, an offset-bearing instant displayed in two zones, an empty optional field and the backend's DST rule. Keep invalid data feedback visible rather than saving a guessed timezone. See [HTTP](/core/http), [settings](/core/settings-features) and [localization](/concepts/localization).
+The header supplies request context; DTO conversion remains application-owned. Refresh configuration after changing the effective timezone setting. See [settings](/core/settings-features).

@@ -1,37 +1,60 @@
-# Tenant management
+# Tenant Management
 
-Tenant CRUD, feature management and tenant connection strings.
+## Purpose and screens {#screens}
 
-## Install and register
+Tenant Management provides the OSS tenant list for host administrators. Operators can create a tenant, rename it, manage its feature values and open its connection-string dialog. The tenant picker used during login belongs to the application shell.
+
+## Integration {#integration}
+
+The CLI registers this module when it is selected during project creation. To add it manually, start with the [shared host](./manual-integration), install the following packages, and merge the registration below into that host.
 
 ```bash
-pnpm add @lsw-abpvue/tenant-management
+pnpm add @lsw-abpvue/tenant-management \
+  @lsw-abpvue/feature-management \
+  @lsw-abpvue/setting-management
 ```
 
 ```ts
-import { provideTenantManagementConfig } from '@lsw-abpvue/tenant-management/config';
 import { lazyRoutes } from '@lsw-abpvue/core/router';
+import { provideTenantManagementConfig } from '@lsw-abpvue/tenant-management/config';
 
-const moduleConfig = provideTenantManagementConfig();
-const moduleRoute = lazyRoutes('/tenant-management', () =>
-  import('@lsw-abpvue/tenant-management').then(module => module.createTenantManagementRoutes()),
-);
+const providers = [provideTenantManagementConfig()];
+const routes = [
+  lazyRoutes('/tenant-management', () =>
+    import('@lsw-abpvue/tenant-management').then(module => module.createTenantManagementRoutes()),
+  ),
+];
 ```
 
-Add `moduleConfig` to startup providers and `moduleRoute` to your routes. Keep the matching ABP backend module installed.
+## Routes and keys {#routes-keys}
 
-## Routes and keys
-
-| Page | Route | Key |
+| Route / surface | Component key | Use |
 | --- | --- | --- |
-| Tenants | `/tenant-management/tenants` | `TenantManagement.TenantsComponent` |
+| `/tenant-management/tenants` | `TenantManagement.TenantsComponent` | Tenant list and editor |
 
-## Permissions and configuration
+## Permissions and configuration {#permissions-configuration}
 
-Page access requires `AbpTenantManagement.Tenants`; actions use Create, Update, Delete, ManageFeatures and ManageConnectionStrings policies under that prefix. Management is a host capability; it is separate from selecting a tenant for login.
+### Permissions
 
-## Behavior and customization
+| Policy | UI operation |
+| --- | --- |
+| `AbpTenantManagement.Tenants` | Open the list |
+| `AbpTenantManagement.Tenants.Create` / `AbpTenantManagement.Tenants.Update` / `AbpTenantManagement.Tenants.Delete` | Tenant create/edit/delete |
+| `AbpTenantManagement.Tenants.ManageFeatures` | Features dialog |
+| `AbpTenantManagement.Tenants.ManageConnectionStrings` | Connection strings dialog |
 
-Feature management opens the shared dialog with provider `T` and the tenant id. Connection strings can use the shared database or a tenant-specific database. The tenant page supports the five contributor maps and `TenantManagement.Tenant` object extensions. [Page extensions](/concepts/extensions) describes the options; [feature management](./feature-management) describes the dialog.
+### Settings, features and UI options
 
-Services and DTOs are in `@lsw-abpvue/tenant-management/proxy`. Startup configuration is imported from the package's `/config` entry; pass page contributors to its route factory.
+| Kind | Name / option | Effect / default |
+| --- | --- | --- |
+| API address | `apis.AbpTenantManagement.url` | Tenant-management API host |
+
+The feature dialog receives `providerName="T"` and the selected tenant ID. For editions, activation dates and additional operations, use [SaaS](./saas).
+
+<DocsImage src="/images/modules/tenant-features.png" alt="The selected tenant’s feature dialog" :width="1440" :height="1000" />
+
+## Common customizations {#customizations}
+
+Pass `TenantManagementConfigOptions` to `createTenantManagementRoutes(options)`. The five contributor maps target `TenantManagement.TenantsComponent` with `TenantDto`. Backend object extensions use the `TenantManagement.Tenant` entity metadata.
+
+Pass options to the module route factory. [Columns](/customization/table-columns), [row actions](/customization/entity-actions), [toolbars](/customization/toolbar-actions) and [form fields](/customization/form-fields) explain contributor syntax. Whole-page changes use [component replacement](/customization/replacement).

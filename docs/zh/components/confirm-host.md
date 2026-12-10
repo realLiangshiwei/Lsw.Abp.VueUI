@@ -4,25 +4,21 @@ import Example from "../../examples/NotificationHostsExample.vue";
 
 # AbpConfirmHost
 
-`AbpConfirmHost` 渲染 ConfirmationService 的当前问题，也用于模态框丢弃更改确认。
+显示 ConfirmationService 问题并返回用户决策。
 
-## 等待结果
+## 体验组件
 
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
 
 <<< ../../examples/NotificationHostsExample.vue
 
-只有 ConfirmationStatus.confirm 才允许继续修改。取消返回 reject；允许关闭时，Esc 或背景关闭返回 dismiss。二者都应停止操作，不能按返回字符串的真假值判断。
+比较确认、取消与关闭，示例显示对应状态。
 
-## 宿主位置
+## 等待决策
 
-应用布局已经提供确认宿主。自定义布局或独立视图没有宿主时才增加，不要在每个嵌套组件都挂载。宿主与服务必须使用同一注入器，才能共享问题与结果状态。
+仅在 ConfirmationStatus.confirm 时继续命令。取消返回 reject，允许的 Escape、背景关闭返回 dismiss。各级别方法接受本地化标题、消息及按钮、图标、关闭选项。
 
-## 配置问题
-
-根据含义使用 warn、info、success、error 或 show。选项可设置本地化按钮文字、隐藏按钮、指定图标，或禁止背景和 Esc 关闭。提供清晰的问题与标题，记录名称通过本地化参数传入。
-
-服务一次只保留一个问题，新问题会 dismiss 前一个，注入器销毁也会结束未回答问题。等待确认后才调用删除 API，避免在处理中打开无关的第二个确认。参见[模态框关闭](/zh/components/modal)和[通知](/zh/utilities/notifications)。
+Basic Theme 应用布局已提供宿主，自定义外壳、隔离视图在调用者服务作用域提供一个。服务保存一个当前问题，新问题结束旧问题，见[确认用法](/zh/utilities/notifications)。
 
 <!-- component-contract:start -->
 

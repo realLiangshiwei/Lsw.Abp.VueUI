@@ -1,29 +1,27 @@
-# Write a theme
+# Implement a theme
 
-A theme implements the theme-shared contracts and registers application layouts. Its UI-library dependencies belong in the theme package; keep them out of theme-shared and business modules.
+Create a theme package that supplies the shared controls and three layouts while reusing the existing module pages.
 
-## 1. Implement controls
+## The theme surface
 
-Implement all twelve entries from `ABP_COMPONENT_KEYS`. Import their public props, emits and slots types from theme-shared. [Component references](/components/) define the contract and describe Basic Theme defaults.
+<DocsImage src="/images/customization/custom-theme.png" alt="Shared controls in the application theme" :width="1440" :height="1000" />
 
-Preserve controlled values and events, disabled/read-only state, label relationships and keyboard behavior. For modal closing, use `useModal` to share busy and unsaved-change handling, and expose its guarded close through the footer slot. Date controls must retain the DTO's string representation unless the user edits it.
+A theme provides thirteen controls listed by ABP_COMPONENT_KEYS and the application/account/empty layouts. The [component guides](/components/) show each control’s model, slots and interaction.
 
-## 2. Register the theme
+## 1. Implement the controls
 
-This provider accepts your twelve controls and three layout components. It uses only core and theme-shared contracts:
+Use the props/emits/slots types from theme-shared. Keep models controlled: emit documented values, forward field label/error attributes, and implement keyboard/focus behavior. Use useModal for shared dirty/busy closing and expose its guarded close in the footer.
+
+Keep the visual library, CSS and icons in the theme package. Module pages import shared controls from theme-shared.
+
+## 2. Register controls and layouts
 
 <<< ../examples/custom-theme.ts
 
-Pass its result to the application's provider array instead of `provideAbpThemeBasic()`. The standard dynamic-layout map uses those exact three keys; a different map can be supplied through `DYNAMIC_LAYOUTS` from core/router.
+Pass provideCustomTheme(controls, layouts) to the existing startup providers in place of provideAbpThemeBasic. The map uses application/account/empty roles; DYNAMIC_LAYOUTS from core/router supports an alternative mapping. Import the theme stylesheet in main.ts.
 
-## 3. Supply a shell
+## 3. Render navigation and feedback
 
-Layouts receive page content through their default slot. Application layout should render the navigation and current route content and include `AbpToastHost` and `AbpConfirmHost`. Account layout needs space for the authentication pages; empty layout can simply render its slot. Use `RoutesService`, `NavItemsService` and `UserMenuService` for shared navigation behavior.
+Layouts receive page content through their default slot. RoutesService supplies sidebar data, NavItemsService supplies navbar items and UserMenuService supplies account commands. The application layout also renders matching toast, confirmation and page-alert hosts.
 
-Handle RTL, small viewports, overlay focus, reduced motion and high contrast in your implementation. CSS and icons ship with your theme.
-
-## 4. Validate
-
-Use `runThemeContractTests` from `@lsw-abpvue/theme-shared/testing` with the test harness's `ThemeUnderTest` adapter. Review focus restoration, Escape, disabled actions, input validation and accessible names. Then open the built-in module pages with the theme and inspect both directions and small screens.
-
-For a small visual change, [CSS and shell customization](/customization/layout) or [one-control replacement](/customization/replacement) may cover the requirement.
+Use runThemeContractTests from theme-shared/testing with its ThemeUnderTest adapter, then view the module pages in your theme. For smaller changes, start with [Basic Theme](./basic-theme) or [one-control replacement](./replacement).

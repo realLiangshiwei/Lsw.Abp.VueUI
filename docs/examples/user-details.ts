@@ -1,11 +1,30 @@
-import { defineService, inject, onServiceDestroy } from '@lsw-abpvue/core';
+import {
+  ConfigStateService,
+  defineService,
+  inject,
+  onServiceDestroy,
+  PermissionService,
+} from '@lsw-abpvue/core';
 import { IdentityUserService, type IdentityUserDto } from '@lsw-abpvue/identity/proxy';
 import { EntityAction } from '@lsw-abpvue/components';
 import { IdentityComponents, type IdentityConfigOptions } from '@lsw-abpvue/identity';
-import { ref, shallowRef } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 
 export const UserDetailsService = defineService('UserDetailsService', () => {
   const users = inject(IdentityUserService);
+  const config = inject(ConfigStateService);
+  const permission = inject(PermissionService);
+  const allowed = computed(
+    () =>
+      config.snapshot().currentUser.isAuthenticated && permission.isGranted('AbpIdentity.Users'),
+  );
+  const context = computed(() =>
+    JSON.stringify([
+      config.snapshot().currentUser.id,
+      config.snapshot().currentTenant.id,
+      allowed.value,
+    ]),
+  );
   const visible = ref(false);
   const busy = ref(false);
   const record = shallowRef<IdentityUserDto>();
@@ -19,6 +38,7 @@ export const UserDetailsService = defineService('UserDetailsService', () => {
     record.value = undefined;
     busy.value = false;
   }
+  onServiceDestroy(watch(context, close, { flush: 'sync' }));
   onServiceDestroy(close);
   return {
     visible,
@@ -26,7 +46,7 @@ export const UserDetailsService = defineService('UserDetailsService', () => {
     record,
     close,
     async show(id: string): Promise<void> {
-      if (busy.value) return;
+      if (busy.value || !allowed.value) return;
       busy.value = true;
       const current = generation;
       request = new AbortController();

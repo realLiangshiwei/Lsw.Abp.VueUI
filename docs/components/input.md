@@ -4,31 +4,21 @@ import Example from "../examples/InputExample.vue";
 
 # AbpInput
 
-`AbpInput` edits a text or numeric value. Pair it with `AbpFormField` for a label, hint and validation messages.
+Bind AbpInput to a text, numeric, password or multiline value.
 
-## Bind different input types
+## Try it
 
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
 
 <<< ../examples/InputExample.vue
 
-The example includes a bounded text input, number, revealable password and textarea. Edit or clear Copies and inspect the displayed model.
+Edit and clear Copies to see its numeric model. The other fields demonstrate length limits, password reveal and a textarea.
 
-## Model values
+## Models and field binding
 
-Text inputs emit strings. A number input emits a number, or `null` when emptied. Declare a compatible model rather than assuming every input produces a string. `type="textarea"` uses `rows`; `type="password"` with `revealable` adds the visibility control.
+Text and textarea emit strings; number emits a number or null when cleared. Type defaults to text, and rows controls textarea height. Use revealable with password for a visibility command.
 
-`min`, `max`, `step` and `maxlength` configure the native input. They do not replace business validators or backend validation. For a submit workflow, use [forms and validation](/utilities/forms).
-
-## Labels, hints and errors
-
-Bind all three values supplied by the field slot: `id`, `describedBy` and `invalid`. The id connects the label; `aria-describedby` connects hints and errors. When the control stands alone, supply `aria-label` or an external label linked to its id. Set `autocomplete` and `name` when relevant to browser autofill.
-
-## Disabled or readonly
-
-Disable a field when users should not interact during a request. Use readonly when the value should remain selectable and visible without editing. Neither state authorizes a request. The application decides whether the field is included in its DTO.
-
-Listen to `blur` to mark a form control touched if errors should appear after leaving the field. `focus` and `blur` carry the native focus event. `invalid` changes accessibility and appearance; it does not calculate an error or render its text.
+With AbpFormField, forward id, describedBy and invalid from its slot. Bind control.value and mark the form control touched on blur when appropriate. Min/max/step/maxlength configure native editing; [form validators](/utilities/forms) express submission rules. Use readonly for an inspectable value and disabled during unavailable interaction.
 
 <!-- component-contract:start -->
 

@@ -1,58 +1,40 @@
 # 接入已有解决方案
 
-abpv switch-ui 为已有或尚无 UI 的 ABP 解决方案增加 Vue。
+`switch-ui` 为已有 ABP 后端添加 Vue，可以保留原 UI 逐步迁移，也可以把原 UI 改名备份。它不会迁移 Angular / React 业务组件，也不会安装缺少的后端模块。
+
+## 检查转换内容
+
+先提交或用其他方式保存已有工作。在解决方案根目录运行：
 
 ```bash
-npx @lsw-abpvue/cli switch-ui                  # renames angular/ to angular.bak/ and adds vue/
-npx @lsw-abpvue/cli switch-ui --mode keep      # leaves the old UI where it is
-npx @lsw-abpvue/cli switch-ui --port 5173
-npx @lsw-abpvue/cli switch-ui --dry-run        # says what it would do to your files
+abpv switch-ui --dry-run
+abpv switch-ui --mode keep --port 5173
 ```
 
-## 项目结构与修改保护
+第一个命令只显示拟执行文本变化与改名，第二个保留 `angular/`、`react/` 并在另一个端口创建 Vue。希望把这两个旧 UI 目录改名留存时，使用默认 `replace` 模式。目标 Vue 目录已存在时，两种模式都会先备份它，已有备份名称会保留。Git 脏工作区会被拒绝，除非传入 `--force`；只在已明确保存工作时使用它。
 
-标准结构分开前后端：
+## 理解目录发现
 
 ```text
 Acme.BookStore/
 ├── aspnet-core/
-├── angular/          # kept with --mode keep; otherwise renamed to angular.bak/
+├── angular/
 └── vue/
 ```
 
-从项目根、aspnet-core/、已有前端或子目录运行均可。--solution 接受项目根或后端目录。--dir 相对项目根，与后端分开。已有平铺方案不移动后端。doctor 从 vue/ 也能找到相邻后端。
+可以从此根目录、后端或前端目录及其子目录运行。`--solution` 接受根目录或后端路径，平铺后端也能识别并保持原位。`--dir` 相对项目根，不能逃出项目或与独立的 `aspnet-core/` 目录重叠；平铺布局中，Vue 位于根目录下自己的子目录。转换根据实际后端 Application / HTTP 引用选择 UI，包括 PRO 变体与被排除的可选模块。
 
-修改已有文件时：
+[CLI 手册](/zh/cli/#switch-ui)列出全部生成选项。只有远程后端、没有本地源码时，改用 `new --no-backend`，再手工配置服务端。
 
-| 行为 | 说明 |
-| --- | --- |
-| 未提交工作区停止 | --force 可继续，差异用于回退 |
-| 修改前复制文件 | 回退使用备份 |
-| 通过 AST 编辑 JSON | 保留注释、键顺序与格式 |
-| 不修改 .cs | 保留后端源码 |
-| 重命名旧目录 | angular/ 变为 angular.bak/ |
-| 无法完成时恢复 | 避免部分修改 |
-| dry-run 展示全部修改 | 包括后端配置 |
+## 同步后端与客户端数据库
 
-## 后端修改
+CLI 更新前端来源、客户端 RootUrl、CORS、重定向白名单及已有 AngularUrl 等相关配置。JSON 编辑保留注释，不改变 C# 实现代码；修改前备份，失败时回滚自己的文件修改。
 
-与 abpv new 同样需要三项登录配置：
+这些配置与**持久化的 OpenIddict 客户端**是两件事。转换后在 DbMigrator 项目目录重新运行初始化。保留两套 UI 时，分别允许来源与回调 URL，并使用不同端口。配置变化后重新启动 API 与认证宿主。
 
-| 配置 | 用途 |
-| --- | --- |
-| OpenIddict 客户端 RootUrl | 种子据此构造重定向 URI |
-| CorsOrigins | 响应前端的宿主允许源 |
-| RedirectAllowedUrls | 身份服务器允许返回的地址 |
+使用 `--skip-backend-config` 时自行同步这些值。选中 Chat / File / CMS 所需的补充文案会输出到前端 `.abpvue/backend-localization/`，供手工合并；仅 OSS 应用不需要这些词典。添加 UI 块不能创建后端尚未提供的权限或功能。
 
-正确值保持不变，包括官方模板末尾逗号留下的无语义空项，不为此产生差异。
-
-之后从 DbMigrator 项目运行 dotnet run 重新执行种子，新的客户端重定向 URI 据此进入数据库。
-
-## 保留两个 UI
-
---mode keep 保留 angular/，在旁边增加 vue/。两者端口不同且源均获准时可同时运行，方便逐页迁移。
-
-## 后续步骤
+## 启动并验证 Vue
 
 ```bash
 cd vue
@@ -61,6 +43,10 @@ pnpm abpv doctor
 pnpm dev
 ```
 
-登录失败时 doctor 指出十类常见不匹配及修复命令。打开 Vite 输出的前端 URL，点击右上角 Login；默认流程转到后端登录页面，认证后返回 Vue。
+打开输出地址，登录、刷新、访问有权限模块、检查 My account 并退出。登录失败时检查浏览器发往 API 与认证服务的请求。独立认证服务解决方案要保留 API 地址与 issuer 的区别。
 
-为已有实体添加页面见 [CRUD 页面](./crud-page)。在 vue/ 从 pnpm dev 前运行 pnpm abpv proxy add --module app 和 pnpm abpv generate Book；开发服务已运行则生成后重启。Node 不信任本地证书时，两条命令增加 --insecure。
+生成前端包含模块 UI，不包含原业务页面的翻译。逐步迁移业务页面：生成应用代理、编写 Vue 路由，保留后端 DTO、权限与本地化名称。[Angular 迁移](./angular-migration)解释差异。
+
+## 继续或撤销集成
+
+某个生成阶段失败后，先检查报告阶段与文件变化，再决定重试。备份帮助恢复文件，依赖安装和数据库初始化则是独立动作。恢复原 UI 时，还原已审核配置变化与前端目录，必要时重新初始化或配置客户端 URL。替换方案通过自己的应用验证前，保留原源码与数据。

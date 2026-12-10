@@ -1,51 +1,65 @@
 # Localization
 
-The backend supplies resources, available cultures and current culture through application configuration/localization. The UI can also ship application-specific text. Use resource keys in UI logic and translate at rendering time.
+Localization connects stable resource keys with culture-specific text. Core reads the backend's resource definitions and effective culture; Vue components render translated values reactively. Translation, choosing an enabled language, date/number formatting and text direction are related but separate responsibilities.
 
-## Translate a complete page
+## Resources, keys and inheritance
 
-Create `src/pages/Catalogue.vue`:
+A resource groups keys, such as `BookStore`; the culture selects that resource's text set. `Resource::Key` selects an explicit resource. `::Key` selects `localization.defaultResourceName` from application configuration. A string without `::` passes through as text. `_::Text` explicitly treats the suffix as literal text.
+
+The backend can provide older `values` tables and resource objects containing `texts` and `baseResources`. Core flattens inheritance, with resource-owned texts overriding base resources and newer resource definitions overriding corresponding legacy values. Application-provided texts are then merged key by key over remote texts. Resource naming must match the runtime contract, not the npm package name.
+
+## Translate reactive interface text
+
+```ts
+import { computed } from 'vue';
+import { useLocalization } from '@lsw-abpvue/core';
+
+const localization = useLocalization();
+const title = localization.tr('BookStore::Catalogue');
+const options = computed(() => [
+  { value: 0, label: localization.t('BookStore::Enum:BookType.0') },
+]);
+const changeLanguage = () => localization.setLanguage('zh-Hans');
+```
+
+`$t(key, ...params)` is available in templates after Core setup. `t` returns a string at the time of the call; `tr` returns a ComputedRef. A computed options array recreates translated labels when culture/texts change. Translating once into a module-level constant freezes that value.
+
+Use `{0}`, `{1}` placeholders with positional parameters rather than joining translated sentence fragments. Text output is escaped as ordinary Vue text. Rich display belongs in a component, not in backend HTML inserted into a label. Some contracts accept `LocalizationParam` with `defaultValue`; others accept a string key or already translated text, so check the component/action contract.
+
+## Run a complete localized page
 
 <<< ../examples/LocalizationExample.vue
 
-This example needs backend cultures `en` and `zh-Hans`. Choose the actual names in `localization.languages`; `zh`, `zh-CN` and `zh-Hans` are not interchangeable configuration entries. Switching culture makes a localization request, so this example runs in your application rather than the offline component preview.
+This application example requires a running backend with `en` and `zh-Hans` enabled. Use the exact culture names in `localization.languages`; `zh`, `zh-CN` and `zh-Hans` are not interchangeable configuration aliases. The example belongs in an authenticated application as needed, not an offline widget preview.
 
-## Add frontend texts
+Language selection persists the session choice, loads localization through the backend endpoint, loads optional application culture files, awaits registered locale integration and notifies listeners. The application layout need not be destroyed/recreated merely to update text.
 
-Create `src/localization.ts`:
+## Add application texts
 
 <<< ../examples/localization-texts.ts
 
-Import `catalogueTexts` and pass it to `provideAbpCore(withOptions({ environment }), catalogueTexts)` in startup. With the backend configured for the same cultures, the heading and parameterized count update without remounting the page. Frontend entries win over backend entries with the same resource/key.
+Pass the exported `catalogueTexts` feature to `provideAbpCore(withOptions({ environment }), catalogueTexts)`. Backend-shared business terminology normally belongs in backend resources; application-only labels can ship with the frontend. `LocalizationService.addLocalization(entries)` adds runtime entries using the same resource/culture shape. Later application entries override earlier ones for the same resource/key.
 
-Keep domain terminology shared by backend and clients in the backend resource. Frontend-only page labels can live in shipped text. Register overrides intentionally rather than duplicating every backend resource.
+Do not copy the entire backend dictionary just to change one label. Use an explicit override for the intended culture. Adding a frontend translation does not create a backend resource or enable a language in its language-management list.
 
-## Key lookup and fallback
+## Module texts and optional backend resources
 
-Use `BookStore::Catalogue` for an explicit resource and `::Catalogue` for the configured default resource. The configuration's `localization.defaultResourceName` controls that default. A missing translation returns its key and warns in development, making a missing resource visible.
+Built-in module labels primarily use their official backend resources. Some Vue-specific module text uses additional namespaced keys in the application's default resource. The CLI template declares which selected modules need these additions, merges only those modules' texts, and preserves existing backend translations.
 
-For an optional package label, use `{ key: 'BookStore::Reprint', defaultValue: 'Reprint' }` where the receiving contract accepts `LocalizationParam`. Not all label props do: action labels and `AbpPage.title` are string keys, while input/option labels are already translated text.
+When backend configuration is deliberately skipped or only a frontend is generated, the CLI delivers selected backend-input JSON under `.abpvue/backend-localization`, with merge instructions. They are not public frontend dictionaries. Merge them into the backend's effective default resource, build/restart and verify the localization response. Do not install all PRO texts for an OSS application or confuse a missing resource with a request to create a frontend English fallback.
 
-`{0}`, `{1}` placeholders accept positional parameters. Do not concatenate translated sentence fragments, and do not inject translations as raw HTML.
+## Optional culture files and library integration
 
-## Reactive versus current text
+`withOptions({ environment, uiLocalization: { enabled: true, basePath: '/assets/localization' } })` loads `{basePath}/{culture}.json`; the default base path is `/assets/localization`. A file maps resource names to text objects. Missing/unreadable files are ignored, leaving backend/provided resources available. Serve JSON rather than an SPA HTML fallback.
 
-| Call | Result and use |
-| --- | --- |
-| `$t(key, ...params)` | Reactive template text |
-| `localization.t(key, ...params)` | A string at the time of the call |
-| `localization.tr(key, ...params)` | Computed text outside a template |
-| `currentLang` / `languages` | Computed current culture / available cultures |
-| `setLanguage(culture)` | Persists selection and loads that culture's texts |
+`withRegisterLocale` supplies asynchronous culture registration for a third-party library. Native Intl formatting does not need such registration. `onLanguageChange` returns an unsubscribe function; use component/service cleanup. `findKey(resourceNames, keys, fallback?)` selects an existing key for later translation, which is useful for metadata-driven labels. It does not create missing text.
 
-For table headers and option arrays, use computed around t. A header computed once at module import will not follow a language change. Capture the service during setup; do not call inject after an await.
+The language-change workflow skips when the backend configuration already reports the requested culture. Selecting the current language is therefore not a force-reload operation for optional culture files or third-party registration. Use `withLocalizations` for frontend texts required at startup; a host that needs initial library setup can explicitly await `LocalizationService.registerLocale(culture)` after configuration is available. That method runs the registered integration; it does not fetch texts or change the selected language.
 
-## Runtime JSON and locale hooks
+`currentLang` prefers the session choice, then the backend's current culture, then an empty string. `languages` reflects the backend's advertised language list; adding a provided culture dictionary does not extend that list. `setLanguage` changes the choice and awaits its active loading work. Keep a language selector's pending/error state so a failed culture request is visible and repeated choices do not create confusing overlapping transitions.
 
-`withOptions({ environment, uiLocalization: { enabled: true, basePath: '/assets/localization' } })` enables files such as `/assets/localization/en.json`. Their shape is `{ "BookStore": { "Catalogue": "Catalogue" } }`: resources at the top level, texts beneath. A missing culture file is ignored and backend texts remain available. Serve these files as JSON, without an SPA HTML fallback.
+## Fallback, direction and diagnostics
 
-Use `withRegisterLocale` when another library needs an asynchronous locale-registration hook. Native Intl formatting needs a locale name, not an imported registration module. Format dates and numbers separately from translating their surrounding sentence.
+Without a matching text, the localizer uses an explicit defaultValue where supported or the text-key suffix. An unresolved default resource and unknown resource produce development warnings; not every missing individual key is a warning. Treat visible key text as a diagnostic, not as an acceptable final UI.
 
-## Direction and diagnosis
-
-Basic Theme derives direction from the current culture configuration. Check labels, dropdown alignment and keyboard movement in a right-to-left culture. If a key remains visible, check resource name, culture name, backend texts, shipped overrides and the request response. If a label stays in the previous language, move its translation into a reactive computed. See [dates](/utilities/dates) and [configuration](/guide/configuration).
+Basic Theme follows culture direction; custom layouts must preserve direction/language updates. Test translated options, document titles, dialogs and RTL navigation after switching. Check exact culture/resource/key, inheritance, active overrides and actual localization JSON before editing labels. Date semantics are covered in [dates and timezone](/utilities/dates); language editing UI is covered by the Language Management module.

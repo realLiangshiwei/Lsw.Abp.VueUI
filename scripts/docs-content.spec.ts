@@ -3,6 +3,9 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createFrameworkSidebar } from '../docs/.vitepress/sidebar';
+import reference from '../docs/.vitepress/reference.json';
+import { darkMediaSource } from '../docs/.vitepress/theme/docs-media';
+import { ABP_COMPONENT_KEYS } from '@lsw-abpvue/theme-shared';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const docs = join(root, 'docs');
@@ -114,7 +117,9 @@ describe('the documentation site', () => {
     const componentPages = markdown.filter(
       file => /\/components\/[^/]+\.md$/.test(file) && !file.endsWith('/index.md'),
     );
-    expect(componentPages).toHaveLength(40);
+    expect(componentPages).toHaveLength(reference.components.length * 2);
+    const documented = new Set(reference.components.map(component => component.name));
+    expect(ABP_COMPONENT_KEYS.filter(key => !documented.has(key))).toEqual([]);
     for (const file of componentPages) {
       const body = readFileSync(file, 'utf8');
       const authored = body.split('<!-- component-contract:start -->')[0] ?? '';
@@ -151,20 +156,123 @@ describe('the documentation site', () => {
     }
   });
 
-  it('groups related guides without nesting every topic', () => {
+  it('keeps every canonical guide in one translated sidebar', () => {
     const english = createFrameworkSidebar('en');
     const chinese = createFrameworkSidebar('zh');
     const links = (items: ReturnType<typeof createFrameworkSidebar>): string[] =>
-      items.flatMap(item => (item.link ? [item.link] : links(item.items ?? [])));
-    const nested = english.flatMap(item => item.items?.filter(child => child.items) ?? []);
-    expect(nested.map(item => item.text)).toEqual(['HTTP requests', 'Theming', 'Page extensions']);
-    expect(nested.every(item => item.items?.every(child => !child.items))).toBe(true);
+      items.flatMap(item => [...(item.link ? [item.link] : []), ...links(item.items ?? [])]);
+    expect(english.map(item => item.text)).toEqual([
+      'Get Started',
+      'Tutorials',
+      'Tools',
+      'Framework',
+      'Application Modules',
+      'Customization',
+      'Components',
+      'Testing and Deployment',
+      'Release Information',
+    ]);
     const paths = links(english);
     expect(new Set(paths).size).toBe(paths.length);
     expect(links(chinese).map(path => path.replace(/^\/zh\//, '/'))).toEqual(paths);
-    for (const path of paths) {
-      const file = path.endsWith('/') ? `${path}index` : path;
-      expect(existsSync(join(docs, `${file}.md`)), path).toBe(true);
+    const files = paths.map(path => (path.endsWith('/') ? `${path}index.md` : `${path}.md`));
+    for (const file of files) expect(existsSync(join(docs, file)), file).toBe(true);
+    const canonical = englishPages
+      .map(file => '/' + relative(docs, file))
+      .filter(file => file !== '/index.md');
+    expect(canonical.filter(file => !files.includes(file))).toEqual([]);
+    const config = readFileSync(join(docs, '.vitepress/config.ts'), 'utf8');
+    expect(config).toContain('sidebar: createFrameworkSidebar(locale)');
+    expect(config).not.toMatch(/\bnav\s*:/);
+    const tools = english.find(item => item.text === 'Tools');
+    expect(tools?.items).toEqual([{ text: 'CLI', link: '/cli/' }]);
+  });
+
+  it('publishes the current documentation without compatibility pages', () => {
+    for (const prefix of ['', 'zh/']) {
+      expect(readdirSync(join(docs, prefix, 'cli')).filter(file => file.endsWith('.md'))).toEqual([
+        'index.md',
+      ]);
+      for (const slug of ['crud', 'extend-users', 'module', 'backend-examples']) {
+        expect(existsSync(join(docs, prefix, 'tutorials', `${slug}.md`))).toBe(false);
+      }
+      for (const slug of [
+        'account-pro',
+        'identity-pro',
+        'saas',
+        'file-management',
+        'cms-kit-pro',
+      ]) {
+        expect(existsSync(join(docs, prefix, 'modules', slug))).toBe(false);
+      }
+    }
+    expect(existsSync(join(docs, '.vitepress/theme/CliRedirect.vue'))).toBe(false);
+  });
+
+  it('serves documentation screenshots and recordings in both themes', () => {
+    const theme = join(docs, '.vitepress/theme');
+    const components = readdirSync(theme)
+      .filter(file => file.endsWith('.vue'))
+      .map(file => readFileSync(join(theme, file), 'utf8'));
+    const sources = [...components, ...markdown.map(file => readFileSync(file, 'utf8'))].join('\n');
+    const assets = [...sources.matchAll(/\/(?:images|media)\/[\w./-]+\.(?:png|webm)/g)].map(
+      match => match[0],
+    );
+    expect(new Set(assets).size).toBeGreaterThanOrEqual(6);
+    for (const asset of new Set(assets)) {
+      expect(existsSync(join(docs, 'public', asset)), asset).toBe(true);
+      const dark = darkMediaSource(asset);
+      expect(existsSync(join(docs, 'public', dark)), dark).toBe(true);
+    }
+    expect(sources).not.toMatch(/!\[[^\]]*\]\(\/images\//);
+    expect(readFileSync(join(docs, '.vitepress/theme/DocsImage.vue'), 'utf8')).toContain(
+      "loading: 'lazy'",
+    );
+    expect(readFileSync(join(docs, '.vitepress/theme/DocsClip.vue'), 'utf8')).toContain(
+      "preload: 'none'",
+    );
+  });
+
+  it('keeps the homepage focused on project capabilities', () => {
+    const home = readFileSync(join(docs, '.vitepress/theme/DocsHome.vue'), 'utf8');
+    const config = readFileSync(join(docs, '.vitepress/config.ts'), 'utf8');
+    expect(home).toContain('Vue UI');
+    expect(home).toContain('ABP Framework');
+    expect(home).not.toContain('aria-roledescription');
+    expect(home).not.toContain('setTimeout');
+    expect(home.indexOf('<HomeAppPreview')).toBeLessThan(home.indexOf('scene="modules"'));
+    expect(home.indexOf('scene="modules"')).toBeLessThan(home.indexOf('<HomeCliDemo'));
+    expect(home.indexOf('<HomeCliDemo')).toBeLessThan(home.indexOf('<HomeThemeDemo'));
+    expect(config).toContain("icon: 'github'");
+    expect(home).not.toContain('docs-home__code');
+    expect(home).not.toContain('docs-home__reading');
+    for (const text of [
+      '非官方社区项目',
+      '与 Volosoft 无关',
+      '本站随 main 分支维护',
+      '从你正在解决的问题出发',
+      'VueDemo 真实应用截图',
+      'Unofficial community project',
+      'Not affiliated with Volosoft',
+    ]) {
+      expect(home).not.toContain(text);
+      expect(config).not.toContain(text);
+    }
+  });
+
+  it('provides CLI installation commands at each project creation entry', () => {
+    for (const locale of ['', 'zh/']) {
+      const homepage = readFileSync(join(docs, locale, 'index.md'), 'utf8');
+      expect(codeBlocks(homepage).join('\n')).toContain('npm install -g @lsw-abpvue/cli');
+      for (const entry of ['guide/new-solution.md', 'tutorials/book-store/setup.md']) {
+        const file = locale + entry;
+        const body = readFileSync(join(docs, file), 'utf8');
+        const blocks = codeBlocks(body).join('\n');
+        const installation = blocks.indexOf('npm install -g @lsw-abpvue/cli');
+        const creation = blocks.indexOf('abpv new Acme.');
+        expect(installation, file).toBeGreaterThanOrEqual(0);
+        expect(creation, file).toBeGreaterThan(installation);
+      }
     }
   });
 

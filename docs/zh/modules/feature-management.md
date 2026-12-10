@@ -1,25 +1,50 @@
 # 功能管理
 
-编辑后端提供者的功能，包括从租户管理打开的租户功能。
+## 用途与界面 {#screens}
 
-## 安装与使用
+功能管理提供租户、版本和宿主设置使用的功能值对话框。后端定义决定使用开关、选项或文本/数字输入。开启子开关会同时开启上级开关，关闭父开关会同时关闭下级开关。
+
+<DocsImage src="/images/modules/tenant-features.png" alt="选中租户的功能值" :width="1440" :height="1000" />
+
+## 接入 {#integration}
+
+在[共用宿主](./manual-integration)中安装包，导入 `AbpFeatureManagement` 并绑定可见状态。示例编辑选中租户。
 
 ```bash
-pnpm add @lsw-abpvue/feature-management
+pnpm add @lsw-abpvue/feature-management \
+  @lsw-abpvue/setting-management
 ```
 
 ```vue
 <AbpFeatureManagement v-model:visible="open" provider-name="T" :provider-key="tenant.id" />
 ```
 
-从包中导入组件，提供本地显隐值与提供者 key。租户使用 `T`，其他名称需要后端支持。没有独立功能路由。`/config` 的 `provideFeatureManagementConfig()` 将功能管理贡献到设置页，使用此接入时放在设置配置之后。
+宿主设置分类通过 `provideFeatureManagementConfig()` 注册，位于 `provideSettingManagementConfig()` 之后，并保留设置路由。
 
-## 值与权限
+## 路由与 key {#routes-keys}
 
-布尔功能使用开关，选择功能使用后端定义选项，自由文本使用带支持验证的输入，数值约束使用后端上下界。调用方应拥有选定提供者要求的管理策略，租户行操作使用 `AbpTenantManagement.Tenants.ManageFeatures`。
+| 路由 / 区域 | 组件 key | 用途 |
+| --- | --- | --- |
+| 租户 / 版本对话框 | `FeatureManagement.FeatureManagementComponent` | 由模块页面打开 |
+| `/setting-management` | — | 贡献的宿主功能分类 |
 
-## 级联与保存
+## 权限与配置 {#permissions-configuration}
 
-关闭父功能会禁用后代，再打开时恢复原来的子值，只发送发生变化的值。保存失败保留修改，未保存取消遵循模态框契约。
+### 权限
 
-core 的 `FeatureService` 读取当前有效功能，与这里编辑的提供者值不同。自定义保存改变当前有效值后需要刷新会话配置。组件 key 为 `FeatureManagement.FeatureManagementComponent`。
+| 策略 | 界面操作 |
+| --- | --- |
+| `AbpTenantManagement.Tenants.ManageFeatures` | OSS 租户功能 |
+| `Saas.Tenants.ManageFeatures` | SaaS 租户功能 |
+| `Saas.Editions.ManageFeatures` | 版本功能 |
+| `FeatureManagement.ManageHostFeatures` | 宿主设置分类 |
+
+| 作用域 | `providerName` | `providerKey` |
+| --- | --- | --- |
+| 租户 | `T` | 租户 ID |
+| 版本 | `E` | 版本 ID |
+| 宿主设置分类 | `T` | 省略，使用当前宿主上下文 |
+
+## 常见定制 {#customizations}
+
+通过调用页指定提供者与标题，完整替换对话框使用组件 key。编辑器提交变更值，验证错误后保留输入。读取当前会话功能值见[设置与功能](/zh/core/settings-features)。

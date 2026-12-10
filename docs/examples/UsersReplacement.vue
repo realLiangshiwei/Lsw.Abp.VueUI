@@ -37,8 +37,8 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref, shallowRef } from 'vue';
-import { inject, useListService } from '@lsw-abpvue/core';
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { ConfigStateService, inject, PermissionService, useListService } from '@lsw-abpvue/core';
 import {
   AbpExtensibleForm,
   AbpExtensibleTable,
@@ -59,23 +59,55 @@ import { AbpPermissionManagement } from '@lsw-abpvue/permission-management';
 import { AbpToggle } from '@lsw-abpvue/theme-shared';
 
 const users = inject(IdentityUserService);
+const config = inject(ConfigStateService);
+const permission = inject(PermissionService);
+const policyNames = [
+  'AbpIdentity.Users',
+  'AbpIdentity.Users.Create',
+  'AbpIdentity.Users.Update',
+  'AbpIdentity.Users.Delete',
+  'AbpIdentity.Users.ManagePermissions',
+] as const;
+const can = (policy: string): boolean =>
+  config.snapshot().currentUser.isAuthenticated &&
+  permission.isGranted('AbpIdentity.Users') &&
+  permission.isGranted(policy);
+const context = computed(() =>
+  JSON.stringify([
+    config.snapshot().currentUser.id,
+    config.snapshot().currentTenant.id,
+    policyNames.map(can),
+  ]),
+);
+let controller = new AbortController();
 const list = useListService({ persistKey: IdentityComponents.Users });
-const { items } = list.hookToQuery((query, signal) => users.getList(query, { signal }));
+const { items, totalCount, error } = list.hookToQuery(async (query, signal) => {
+  if (!can('AbpIdentity.Users')) return { items: [], totalCount: 0 };
+  const own = controller;
+  const result = await users.getList(query, { signal: AbortSignal.any([signal, own.signal]) });
+  return own.signal.aborted ? { items: [], totalCount: 0 } : result;
+});
 const preparing = ref(false);
 const roles = shallowRef<IdentityRoleDto[]>([]);
 const chosenRoles = ref<string[]>([]);
 const permissionUser = shallowRef<IdentityUserDto>();
 const permissionsVisible = ref(false);
-const controller = new AbortController();
-onBeforeUnmount(() => controller.abort());
+function writeSignal(policy: string): AbortSignal {
+  if (!can(policy)) throw new Error('This user operation is no longer available.');
+  return controller.signal;
+}
 const editor = useRecordEditor<IdentityUserDto>({
   identifier: IdentityComponents.Users,
   reload: () => list.get(),
   create: body =>
-    users.create(body as unknown as IdentityUserCreateDto, { signal: controller.signal }),
+    users.create(body as unknown as IdentityUserCreateDto, {
+      signal: writeSignal('AbpIdentity.Users.Create'),
+    }),
   update: (id, body) =>
-    users.update(id, body as unknown as IdentityUserUpdateDto, { signal: controller.signal }),
-  delete: id => users.delete(id, { signal: controller.signal }),
+    users.update(id, body as unknown as IdentityUserUpdateDto, {
+      signal: writeSignal('AbpIdentity.Users.Update'),
+    }),
+  delete: id => users.delete(id, { signal: writeSignal('AbpIdentity.Users.Delete') }),
   idOf: record => record.id,
   nameOf: record => record.userName ?? '',
   stampOf: record => record.concurrencyStamp,
@@ -92,20 +124,52 @@ const editor = useRecordEditor<IdentityUserDto>({
     },
   ],
 });
+function retire(): void {
+  controller.abort();
+  controller = new AbortController();
+  editor.invalidate?.();
+  editor.editing.value = undefined;
+  editor.form.value = undefined;
+  preparing.value = false;
+  roles.value = [];
+  chosenRoles.value = [];
+  permissionUser.value = undefined;
+  permissionsVisible.value = false;
+  items.value = [];
+  totalCount.value = 0;
+  error.value = null;
+}
+watch(
+  context,
+  () => {
+    retire();
+    list.get();
+  },
+  { flush: 'sync' },
+);
+onBeforeUnmount(() => {
+  retire();
+  controller.abort();
+});
 async function prepare(record?: IdentityUserDto): Promise<void> {
-  if (preparing.value || editor.busy.value) return;
+  const policy = record ? 'AbpIdentity.Users.Update' : 'AbpIdentity.Users.Create';
+  if (!can(policy) || preparing.value || editor.busy.value) return;
+  const own = controller;
   preparing.value = true;
   try {
-    const available = await users.getAssignableRoles({ signal: controller.signal });
-    roles.value = available.items;
+    const available = await users.getAssignableRoles({ signal: own.signal });
+    if (own.signal.aborted) return;
     if (record?.id) {
       const [detail, assigned] = await Promise.all([
-        users.get(record.id, { signal: controller.signal }),
-        users.getRoles(record.id, { signal: controller.signal }),
+        users.get(record.id, { signal: own.signal }),
+        users.getRoles(record.id, { signal: own.signal }),
       ]);
+      if (own.signal.aborted || !can(policy)) return;
+      roles.value = available.items;
       chosenRoles.value = assigned.items.map(role => role.name ?? '');
       editor.show(detail);
     } else {
+      roles.value = available.items;
       chosenRoles.value = available.items
         .filter(role => role.isDefault)
         .map(role => role.name ?? '');
@@ -114,19 +178,21 @@ async function prepare(record?: IdentityUserDto): Promise<void> {
   } catch {
     /* Keep the directory usable; framework handlers report the failure. */
   } finally {
-    preparing.value = false;
+    if (own === controller) preparing.value = false;
   }
 }
 async function remove(record: IdentityUserDto): Promise<void> {
-  if (preparing.value || editor.busy.value) return;
+  if (!can('AbpIdentity.Users.Delete') || preparing.value || editor.busy.value) return;
+  const own = controller;
   preparing.value = true;
   try {
     await editor.remove(record);
   } finally {
-    preparing.value = false;
+    if (own === controller) preparing.value = false;
   }
 }
 function managePermissions(record: IdentityUserDto): void {
+  if (!can('AbpIdentity.Users.ManagePermissions')) return;
   permissionUser.value = record;
   permissionsVisible.value = true;
 }
@@ -136,6 +202,7 @@ function toggleRole(name: string, checked: boolean): void {
     : chosenRoles.value.filter(value => value !== name);
 }
 function save(): void {
-  if (!editor.busy.value) void editor.save({ roleNames: [...chosenRoles.value] });
+  const policy = editor.editing.value ? 'AbpIdentity.Users.Update' : 'AbpIdentity.Users.Create';
+  if (can(policy) && !editor.busy.value) void editor.save({ roleNames: [...chosenRoles.value] });
 }
 </script>

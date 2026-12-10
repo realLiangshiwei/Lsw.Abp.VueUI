@@ -4,25 +4,21 @@ import Example from "../examples/PageExample.vue";
 
 # AbpPage
 
-`AbpPage` supplies a page heading, toolbar position and content region. Use it as the outer component of an application business page.
+Place a localized page heading, toolbar and content inside the application layout.
 
-## Heading and a page command
+## Try it
 
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
 
 <<< ../examples/PageExample.vue
 
-The title is a string localization key, such as `BookStore::Books`. A plain string can be used for a standalone example. Unlike a column's already localized header, the page resolves its title through localization. The example increments local state; replace the toolbar command with your create workflow.
+The toolbar command changes local state. Replace it with your page’s create command.
 
-## Customize the heading
+## Heading and slots
 
-The `title` slot replaces the heading rendering; retain a meaningful heading level. The `toolbar` slot accepts ordinary buttons or `AbpPageToolbar`. The default slot is the page content. A simple business page can place explicit buttons directly in toolbar without registering contributors.
+Title is a localization parameter. The title slot supplies a richer heading, toolbar accepts explicit buttons or AbpPageToolbar, and default contains page content.
 
-## Shell responsibilities
-
-The surrounding layout selects the navigation, breadcrumb and global hosts. `AbpPage` does not register a route, set backend permissions or fetch records. Set route metadata and permissions separately. See [routing](/concepts/routes-and-menu) and [layouts](/customization/layout).
-
-For a query and table in this wrapper, see [lists](/utilities/lists). For a reusable module's contributed toolbar, see [AbpPageToolbar](/components/page-toolbar).
+The surrounding layout renders navigation, breadcrumbs and global feedback. Use route metadata to select application/account/empty layout. [Lists](/utilities/lists) shows a complete business page.
 
 <!-- component-contract:start -->
 

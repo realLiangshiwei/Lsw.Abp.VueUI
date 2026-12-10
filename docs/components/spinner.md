@@ -4,21 +4,21 @@ import Example from "../examples/SpinnerExample.vue";
 
 # AbpSpinner
 
-`AbpSpinner` shows an ongoing operation with a screen-reader label. It does not block input or own a request.
+Show indeterminate progress beside the content being loaded.
 
-## Show only while working
+## Try it
 
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
 
 <<< ../examples/SpinnerExample.vue
 
-Put the spinner near the affected content, bind the content's `aria-busy` and give the spinner a specific label. Avoid an unlabeled icon that only communicates motion visually.
+The page controls spinner visibility and sets aria-busy on its content.
 
-## Buttons and page loading
+## Label and placement
 
-Use `AbpButton`'s `loading` prop for a save button; adding a separate spinner inside that button is usually unnecessary. For initial data loading, show a spinner and retain a distinct empty/error state. Hide it in `finally` or derive its visibility from the request status.
+Give the spinner a specific label. Size changes its appearance. Derive visibility from request state and show the resulting content, empty state or error when complete.
 
-`size` changes the visual size. It does not add a full-screen mask, focus trap or reduced-motion setting. Disable affected commands separately when an operation cannot be repeated. See [request lifecycle](/utilities/requests).
+For a button command, use AbpButton loading to combine progress and disabled state. [Request lifecycle](/utilities/requests) covers cancellation.
 
 <!-- component-contract:start -->
 

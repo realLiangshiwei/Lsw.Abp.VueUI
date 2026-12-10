@@ -4,25 +4,21 @@ import Example from "../../examples/PageExample.vue";
 
 # AbpPage
 
-`AbpPage` 提供页面标题、工具栏位置和内容区域，适合作为业务页面的外层组件。
+在应用布局中放置本地化标题、工具栏与内容。
 
-## 标题与页面操作
+## 体验组件
 
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
 
 <<< ../../examples/PageExample.vue
 
-title 接收字符串本地化 key，例如 BookStore::Books，独立示例也可使用普通字符串。它与表格已经本地化的 header 不同，页面会通过本地化服务解析标题。示例更新本地计数，实际页面应连接自己的创建流程。
+工具栏命令修改本地状态，可换成页面新建命令。
 
-## 定制标题
+## 标题与插槽
 
-title 插槽替换标题显示，应保留有意义的标题层级。toolbar 插槽接收普通按钮或 AbpPageToolbar，默认插槽是页面内容。简单业务页面可直接写按钮，不需要注册贡献器。
+title 是本地化参数，title 插槽提供复合标题，toolbar 接受显式按钮或 AbpPageToolbar，default 放页面内容。
 
-## 布局负责的部分
-
-导航、面包屑、全局宿主由外围布局提供。AbpPage 不注册路由、不设置后端权限，也不查询记录。路由元数据与权限应单独配置，参见[路由](/zh/concepts/routes-and-menu)和[布局](/zh/customization/layout)。
-
-标题包装与列表结合参见[列表](/zh/utilities/lists)，可复用模块的贡献工具栏参见[AbpPageToolbar](/zh/components/page-toolbar)。
+外层布局呈现导航、面包屑与全局反馈；通过路由元数据选择 application、account、empty。[列表](/zh/utilities/lists)展示完整业务页。
 
 <!-- component-contract:start -->
 

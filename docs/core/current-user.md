@@ -1,24 +1,43 @@
 # Current user
 
-`useCurrentUser()` reads the current user reported by application configuration. Its values update when configuration is reloaded.
+CurrentUserService and useCurrentUser expose the identity returned in application configuration. Use their computed values for user labels and identity-aware page state.
+
+## Read the service
 
 ```ts
+import { computed } from 'vue';
 import { useCurrentUser } from '@lsw-abpvue/core';
 
-const currentUser = useCurrentUser();
-const user = currentUser.user;
-const authenticated = currentUser.isAuthenticated;
-const roles = currentUser.roles;
+const current = useCurrentUser();
+const user = current.user;
+const authenticated = current.isAuthenticated;
+const roles = current.roles;
+const displayName = computed(() => user.value.userName ?? '');
+const impersonating = current.isImpersonating;
 ```
 
-These are computed refs. Use `.value` in script and Vue's automatic unwrapping in templates. Anonymous configuration is valid; do not assume `user.id` exists.
+Obtain the service synchronously in setup. All four public properties are computed references: `user`, `isAuthenticated`, `roles` and `isImpersonating`. Use `.value` in script; templates unwrap refs. Derived labels should remain computed so login/logout and configuration refresh update them.
 
-## Identity and authorization
+## Anonymous and authenticated descriptions
 
-Use current-user data to display a name or choose a signed-in view. Use `PermissionService` for permission checks. A role name is not a substitute for a granted policy, and the backend still enforces every protected operation.
+Anonymous configuration is valid. Common boolean fields and roles are normalized to false/empty values, but fields such as id and username may be absent. Do not construct a profile URL or make an id-scoped request until the id is present.
 
-For authentication navigation, inject `AuthService`. It chooses the local login page or the authorization server according to the configured flow. [Authentication](/guide/authentication) covers the corresponding profile and logout behavior.
+The user's fields describe framework identity, not a complete business profile. A business application may require additional domain data with its own loading/error state. Do not add those fields to the framework snapshot and assume a later refresh will preserve them.
 
-## Refreshing user data
+## Roles, policies and impersonation
 
-A successful authentication operation reloads application configuration. After a custom operation changes the current user's permissions or profile, refresh the affected state explicitly. `ConfigStateService.refreshAppState()` reloads framework configuration; profile tabs also have their own profile state in `account-core`.
+Role names are useful as identity metadata; they are not a permission algorithm. The backend can grant/deny policies through mechanisms beyond a role label. Use [PermissionService](/concepts/permissions) for actual UI policy conditions.
+
+`isImpersonating` indicates an impersonator user id in the current description. It does not grant impersonation rights or start/stop impersonation. Those operations belong to supported Account PRO/backend workflows, which validate the candidate session and refresh framework state. Never imitate them by changing the current-user object locally.
+
+## Refresh after user changes
+
+Authentication flows coordinate configuration refresh. After a custom operation changes the current user's effective claims, name or policies, await `ConfigStateService.refreshAppState()` when those values are returned by the backend. A profile editor can also own more detailed Account profile state; refreshing one does not automatically replace every independent profile DTO.
+
+Changing another user's record as an administrator is not a reason to replace the administrator's current-user snapshot. Select the state owner and identity whose information actually changed.
+
+## Identity changes
+
+When user or tenant changes, clear user-specific drafts and cancel pending reads. Check the owning identity/revision before publishing a result that can outlive the transition. [Request lifecycle](/utilities/requests) shows this pattern.
+
+Use Account profile services for profile editing and ConfigStateService.refreshAppState for effective user/claim changes. [Authentication](/guide/authentication) covers restoring the session.

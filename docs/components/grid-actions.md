@@ -4,31 +4,21 @@ import Example from "../examples/GridActionsExample.vue";
 
 # AbpGridActions
 
-`AbpGridActions` keeps row commands compact: multiple actions use a dropdown, one uses a button, and an empty list renders no control.
+Display one record’s commands as a button or compact menu.
 
-## Explicit application actions
+## Try it
 
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
 
 <<< ../examples/GridActionsExample.vue
 
-The example performs only local feedback. Its `RowAction<Book>.action` receives the record directly. Supply your generated service or page command in the callback when connecting a backend.
+The callbacks display local feedback; connect your page commands for business operations.
 
-## Permission and visibility
+## Explicit and contributed actions
 
-With explicit `actions`, the caller builds the allowed list. Filter by the current permission and record state before passing it. `disabled` blocks the entire control; an action's `disabled` blocks just that choice. Client visibility does not replace endpoint authorization.
+With actions supplied, RowAction receives the record directly; the caller supplies the available list. With actions omitted, the extension identifier resolves EntityAction contributions with PropData.record/getInjected. One visible action renders a button; several render a menu.
 
-When `actions` is omitted, the component reads entity-action contributors using the enclosing extension identifier. Those callbacks receive `PropData`, including `record` and `getInjected`, rather than the direct record used above. See [entity action extensions](/customization/entity-actions).
-
-## Confirmation and asynchronous work
-
-Delete is not automatically confirmed. Ask `ConfirmationService`, check for `ConfirmationStatus.confirm`, await the service call and reload the list only on success. A returned Promise does not automatically disable all actions: keep a busy state in your page command and bind it to `disabled` to prevent repeated mutations.
-
-## Menu behavior
-
-The menu is positioned against the viewport so the table's horizontal scroller does not clip it. It closes on scrolling or resizing. Esc closes it and returns focus to its trigger. A single icon-only action needs a meaningful `text` and `showOnlyIcon`; the localized text supplies its accessible name.
-
-Keep action labels as stable localization keys in production. See [notifications and confirmation](/utilities/notifications).
+Disabled applies to the whole control, while an explicit action can disable one item. The trigger slot customizes the menu button. Commands own confirmation, busy state and refresh. See [row action customization](/customization/entity-actions).
 
 <!-- component-contract:start -->
 

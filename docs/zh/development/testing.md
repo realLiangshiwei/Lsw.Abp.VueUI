@@ -1,18 +1,29 @@
-# 应用测试
+# 测试应用
 
-使用 Vitest 与 Vue Test Utils 检查组件、服务行为，再连接真实后端检查认证与 CRUD。当前生成应用提供类型检查和构建脚本，没有预置应用级 Vitest 配置。
+应用需要验证多个边界：类型组合、组件/服务行为、真实后端契约、浏览器认证流程。生成应用包含 typecheck/build 脚本，目前不会生成应用 Vitest 配置。
 
-## 安装与配置
+## 选择测试边界
 
-在 `vue/` 中执行：
+| 检查 | 覆盖内容 |
+| --- | --- |
+| 类型检查与构建 | 公开导入、DTO 使用及打包 |
+| 组件/服务测试 | 明确 provider 下的可见行为 |
+| 真实后端集成 | 已认证端点、验证及数据往返 |
+| 浏览器流程 | 回调、路由刷新、CORS、权限及键盘交互 |
 
-~~~bash
-pnpm add -D vitest @vue/test-utils happy-dom @vitejs/plugin-vue
-~~~
+从重要行为开始：被拒绝操作不可用、保存被拒绝时保留输入、迟请求不覆盖当前数据、已确认修改刷新正确上下文。测试应断言这些结果，而不是内部 ref 名称。
 
-添加 `vitest.config.ts`：
+## 配置应用单元测试
 
-~~~ts
+从生成的前端目录安装兼容测试工具：
+
+```bash
+pnpm add -D vitest@4.1.10 @vue/test-utils@2.4.11 happy-dom@20.11.6 @vitejs/plugin-vue@6.0.8
+```
+
+创建 vitest.config.ts：
+
+```ts
 import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'vitest/config';
 
@@ -24,58 +35,59 @@ export default defineConfig({
     clearMocks: true,
   },
 });
-~~~
+```
 
-这份独立配置没有使用 CLI 的应用自动导入插件。测试组件使用显式导入；测试依赖自动导入的生成页面时，应在测试配置中复用应用的自动导入设置。单元测试不要执行真实应用的 `main.ts`。
+增加 test/test:run 脚本：
 
-在 package.json scripts 添加 `"test": "vitest"` 和 `"test:run": "vitest run"`。
+```json
+{
+  "test": "vitest",
+  "test:run": "vitest run"
+}
+```
 
-## 测试响应式权限
+这些项应加入 package.json 的 scripts。最小配置使用显式导入，不复现应用自动导入插件；测试依赖自动导入的页面时，需刻意配置相同插件。单元组件测试不要执行生产 main.ts 完成初始化。
 
-创建 `src/components/PermissionButton.vue`：
+## 验证公开权限契约
+
+把组件复制到 src/components/PermissionButton.vue：
 
 <<< ../../examples/PermissionButton.vue
 
-在旁边创建 `src/components/PermissionButton.spec.ts`：
+在其旁边放置完整测试：
 
 <<< ../../examples/PermissionButton.spec.ts
 
-测试创建带 Core 配置的注入器，但不运行应用初始化器，因此不会请求后端。通过公开的 `ABP_INJECTOR_KEY` 挂载组件，从空策略集合开始，授予一个策略后等待 Vue 更新。
+注入器注册 Core 配置，但不运行应用初始化器，因此不发后端请求。ABP_INJECTOR_KEY 把注入器桥接到 Vue wrapper。测试先拒绝策略，再更新 ConfigStateService、等待渲染并断言用户可见按钮；先卸载组件，后销毁注入器。
 
-断言检查用户能看到的按钮，不检查组件私有属性。一个场景同时覆盖初始无权限和响应式获得权限。
+## 提供依赖与生命周期
 
-## 替换依赖
+测试应用服务的消费者时，可用符合类型的 useValue provider 替换服务，实现必须满足公开 token 契约。服务通过 injector.get 或 injector.runInContext 解析；生命周期组合函数应放在 setup 或正确销毁的 effect scope 中。
 
-测试注入器可以用 `useValue` 替换服务 token：
+使用本地化、路由或主题浮层的组件，需要对应全局属性、插件、provider 和宿主。createAbpApp 可用于集成设置，但正常 Core 初始化会加载后端配置；应明确这是实际集成测试，还是有意替换配置依赖。
 
-~~~ts
-const injector = createInjector([
-  { provide: MyReportService, useValue: { load: async () => ({ total: 3 }) } },
-]);
-~~~
+验证竞态时，用刻意忽略取消的延迟 Promise 替换公开服务或 RestService；结束前切换用户、租户或策略，断言旧详情不重开、旧行不替换新上下文、旧完成不报告成功。同时检查正常完成，避免保护逻辑吞掉有效结果。等待实际 Promise 和 Vue 更新，不以固定睡眠同步。卸载 wrapper，销毁自己创建的注入器，移除附加 DOM 容器，并清理定时器/监听器，否则 Teleport 对话框会进入下一场景。服务作用域泄漏的测试可能单独通过，却在套件中失败。
 
-`MyReportService` 是应用自己导出的 token，替换对象需要满足公共服务类型。通过 `injector.get(Token)` 或 `injector.runInContext(() => ...)` 获取服务。使用 Vue 生命周期的 composable 应在 setup 或 effect scope 中执行，不能作为没有作用域的普通函数调用。
+## 验证真实后端
 
-依赖 `$t`、路由或主题宿主的组件，需要使用专门配置提供者的 `createAbpApp`，或在 mount 中提供所需全局属性、插件。使用正常 Core 初始化器启动 createAbpApp 会加载后端配置，应把它作为集成测试，或明确替换后端配置服务。
+对方案实际版本使用隔离开发账户和易识别记录，按其支持流程认证，检查验证、租户上下文、并发戳及额外属性往返。写入成功后发起新的 GET，断言已保存的值。
 
-## 清理与异步处理
+元数据夹具应标明为离线输入；实时策略、数据库映射与客户端重定向注册使用真实后端检查。集成清理不能删除无关记录或重置共享开发数据。
 
-先卸载 wrapper，再销毁注入器。移除自行加入 `document.body` 的容器，Teleport 对话框可能遗留到下一条测试。等待 Vue 更新和真实请求 Promise，不用固定 sleep 同步。
+## 验证浏览器流程
 
-单元测试可以替换服务；后端集成测试使用真实端点和专用账户、数据，保留 ABP 验证、租户与并发行为。
+覆盖登录回调、直接路由刷新、会话/策略恢复、My account 和退出返回，再检查权限拒绝、待处理请求期间切换租户、保存失败、放弃确认及键盘焦点。排查 CORS/cookie 应检查实际请求，它们属于浏览器边界，而不是单元 DOM 行为。
 
-## 执行
+修改后运行应用检查：
 
-~~~bash
+```bash
 pnpm test:run
 pnpm typecheck
 pnpm build
-~~~
+```
 
-浏览器检查覆盖登录回调、刷新、My account、退出、无权限用户、租户切换和 CRUD。测试记录使用可识别前缀，并在结束后清理自己创建的数据。
+## 框架及主题作者检查
 
-## 框架相关边界
+仓库门禁检查公开声明、tarball 消费者、架构规则与包体积。完整文档示例检查类型，选定示例在仓库测试执行。应用按上面的配置添加自己的后端与浏览器测试。
 
-应用测试使用公共注入器与服务 token。主题作者可以使用 `@lsw-abpvue/theme-shared/testing` 的 `runThemeContractTests`，统一检查各控件的键盘操作、焦点与交互行为。
-
-仓库会检查完整文档示例的类型，并执行选定示例；应用仍需运行自己的真实后端和浏览器测试。
+主题作者可使用 @lsw-abpvue/theme-shared/testing 的 runThemeContractTests 检查键盘、焦点、禁用契约，并结合真实模块页面视觉检查。参见[主题编写](/zh/customization/create-theme)、[HTTP 失败](/zh/core/http-errors)、[部署验证](/zh/development/deployment)。

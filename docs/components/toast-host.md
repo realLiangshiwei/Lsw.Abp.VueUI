@@ -4,23 +4,21 @@ import Example from "../examples/NotificationHostsExample.vue";
 
 # AbpToastHost
 
-`AbpToastHost` renders notifications created through `ToasterService`. A service call alone cannot display a toast without a matching mounted host.
+Render ToasterService messages in the intended notification region.
 
-## Display and route a toast
+## Try it
 
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
 
 <<< ../examples/NotificationHostsExample.vue
 
-The toast uses `containerKey: 'example'`; the host uses the matching `container-key`. A default application layout already mounts a default host. Do not add another default host inside each page, or messages can appear twice.
+The toast’s containerKey matches the host’s container-key. The example uses isolated state.
 
-## Lifetime and ownership
+## Host placement and lifetime
 
-Use `life` for an automatic timeout, or `sticky` for a message that stays until dismissed. `closable` and `tapToDismiss` configure dismissal. A supplied id lets the caller refer to its toast; keep ids stable only when that is intentional.
+Basic Theme’s application layout already includes a default host. Add a keyed host for a separate region and resolve the same service scope as its callers.
 
-Messages and titles are localization parameters; interpolation values go in `messageLocalizationParams` or `titleLocalizationParams`. Use a toast for brief operation feedback and a [page alert](/utilities/page-alerts) for a persistent problem near the affected content.
-
-An error toast is not a backend validation binding. Show field errors in the form and avoid reporting a handled HTTP failure twice. See [notifications](/utilities/notifications) and [HTTP errors](/core/http-errors).
+Life defaults 5000 ms; zero/sticky keeps a message until removed. Closable and tapToDismiss control dismissal. Keep the returned id for remove, or reuse an id to replace a message. Message/title accept localization parameters. See [notifications](/utilities/notifications).
 
 <!-- component-contract:start -->
 

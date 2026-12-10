@@ -1,48 +1,53 @@
 # Multi-tenancy
 
-`MultiTenancyService` resolves the tenant and exposes it through `useMultiTenancy()`. Framework requests use the tenant id in the `__tenant` header by default.
+Multi-tenancy coordinates the selected tenant, environment addresses and authenticated identity. `MultiTenancyService` resolves tenant choices; session state remembers the selection; OAuth prevents reuse of a token issued for another tenant. Tenant selection is separate from tenant administration.
 
-## Resolution order
-
-1. A `{0}` placeholder in `application.baseUrl`, resolved from the browser URL.
-2. The `__tenant` query parameter, when no domain tenant was found.
-3. The tenant stored in the session, when neither URL source is present.
-
-For domain tenancy, matching placeholders in API and authentication addresses are substituted before requests. A domain tenant pins the session, so the tenant picker is hidden. An unresolved domain tenant raises `TenantNotFoundError`; it does not continue in host mode.
-
-## Reading and choosing a tenant
+## Read the current tenancy context
 
 ```ts
 import { useMultiTenancy } from '@lsw-abpvue/core';
 
 const tenancy = useMultiTenancy();
-const currentTenant = tenancy.currentTenant;
-const domainTenant = tenancy.domainTenant;
-const tenant = await tenancy.setTenantByName('acme');
+const enabled = tenancy.isEnabled;
+const selected = tenancy.currentTenant;
+const pinnedByDomain = tenancy.domainTenant;
+const findByName = (name: string) => tenancy.setTenantByName(name);
 ```
 
-The lookup returns the resolved tenant or `null`. `setTenantById` supports an id lookup. These methods change tenant selection; they do not sign the user into that tenant. The authentication package invalidates a token issued for a different tenant. Reload configuration and authenticate as needed, or use the account tenant box which coordinates that flow.
+`isEnabled` comes from effective application configuration. `currentTenant` is the session selection and may be null for host mode. `domainTenant` identifies a successful domain-based resolution that pins the session. These are computed references. Backend `currentTenant` in configuration confirms the context used for that response; inspect both layers when diagnosing transitions.
 
-## Backend setup
+## Startup resolution order
 
-Enable ABP multi-tenancy and provide the tenant resolution endpoints. Tenant switching and tenant administration are different features: the picker selects a session tenant; the management module creates tenants and edits their configuration.
+1. Restore the session choice.
+2. Resolve a tenancy name from the `{0}` template in `application.baseUrl` and the browser URL.
+3. If there is no domain name, inspect the configured tenant query key, `__tenant` by default, as a tenant id.
+4. If neither URL source selects a tenant, retain the stored session choice.
+5. Initialize authentication and load configuration for the resolved context.
 
-## Pick host or tenant before login
+A domain lookup is by name; the query lookup is by id. A failed domain lookup raises TenantNotFoundError and stops that startup stage rather than silently falling back to host. An unavailable query/manual lookup can return null and must be handled as a lookup result, not a granted identity.
 
-Use the account tenant box for an interactive login workflow. It coordinates lookup, token invalidation, configuration refresh and authentication navigation. A custom picker needs to do that same coordination; setTenantByName by itself updates session selection, not the current user's permissions.
+## Address templates and domain pinning
 
-An empty host choice should clear the selected session tenant, refresh anonymous configuration and authenticate in host context as needed. A query-string tenant is an id lookup, not a display-name lookup. When domainTenant is set, keep the picker hidden and do not offer a contradictory tenant switch.
+For `https://{0}.example.com`, a browser at `https://acme.example.com` resolves `acme`. Before the lookup, the resolver substitutes the name in API fields, application baseUrl, issuer and redirectUri so lookup itself can reach the right host. If no name is present, it removes the `{0}.` placeholder from those fields.
 
-## Domain configuration
+This does not provision DNS, HTTPS certificates, tenant records or registered callbacks. It does not rewrite every arbitrary URL, including all logout/custom fields. Configure those explicitly. A domain-pinned session should not offer a contradictory picker that claims to switch away while the URL still fixes a tenant.
 
-A frontend base URL such as https://{0}.example.com resolves acme from https://acme.example.com. Matching API/issuer/redirect placeholders are substituted during URL tenant resolution. DNS and HTTPS certificates must cover the real hosts; string substitution does not create them. Configure registered callbacks and backend tenant resolvers for the same deployment.
+## Manual selection and host mode
 
-The current implementation substitutes specific environment fields; do not assume every arbitrary custom URL or logout URL is rewritten. Inspect the effective environment and deliberately configure any additional tenant-specific addresses.
+`setTenantByName` and `setTenantById` perform lookups, update the session selection and return a tenant or null. They do not themselves sign the user into the selected tenant or promise that all effective configuration has been loaded. For interactive login use the account tenant box, which coordinates lookup, token invalidation, refresh and navigation.
 
-## Separate selection from management
+Host selection clears the tenant selection and uses a host identity/configuration. A custom picker must coordinate those steps deliberately. Do not change an arbitrary tenant id in the configuration snapshot as a shortcut.
 
-The tenant-management page creates tenant records; the picker chooses which tenant the session uses. Creating a tenant does not initialize every business module's data automatically. Tenant-scoped settings/features/policies can differ from host values, so after switching verify currentTenant, grantedPolicies and effective settings from the fresh configuration.
+## Headers, tokens and identity changes
 
-## Troubleshooting a tenant request
+Framework requests add the configured tenant key (normally `__tenant`) when applicable, unless framework header addition is skipped. This gives the backend tenant context; it does not authorize a user. A token signed for tenant A is not transformed by attaching tenant B's header.
 
-Inspect __tenant on the failing request, the selected session id, any tenant claim on the token and the backend resolver order. A token for tenant A cannot be reused just by attaching tenant B's header. Unknown domain tenancy stops startup; it must not silently expose host context. See [authentication](/guide/authentication) and [current state](/concepts/state).
+The authentication integration invalidates a token from a different tenant and coordinates cross-tab session changes. Pages must also clear user/tenant-specific drafts and cancel stale queries. Preserve explicit lifecycle checks for custom workflows; setting a tenant does not automatically reauthorize every long-running business operation.
+
+## Administration and effective values
+
+Tenant Management/SaaS administer tenant records in host context. After switching the active tenant, refresh current user, tenant, policies and effective settings/features before opening tenant workflows. Account Pro provides supported membership and impersonation workflows.
+
+## Related configuration
+
+For a transition, compare the URL tenant, session selection and refreshed application configuration. [Configuration](/guide/configuration) explains address templates, [authentication](/guide/authentication) explains token transitions, and [troubleshooting](/guide/troubleshooting) covers failed lookups.

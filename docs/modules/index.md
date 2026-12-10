@@ -1,26 +1,43 @@
-# Module UIs
+# Application modules
 
-ABP module UIs are available for open-source modules and selected commercial backend modules. Install the matching backend module before exposing its frontend routes or dialogs. Your application also needs core, authentication and a registered theme.
+Choose the UI for the modules installed in your ABP backend. All Vue packages use MIT; Pro identifies an adapter for the corresponding commercial backend.
 
-| UI | Package | Integration |
+## Module catalog
+
+| Module | npm package | Backend / use |
 | --- | --- | --- |
-| [Account](./account) | `@lsw-abpvue/account` | Pages and profile tabs |
-| [Identity](./identity) | `@lsw-abpvue/identity` | Users and roles routes |
-| [Permission management](./permission-management) | `@lsw-abpvue/permission-management` | Provider dialog |
-| [Tenant management](./tenant-management) | `@lsw-abpvue/tenant-management` | Tenant routes |
-| [Feature management](./feature-management) | `@lsw-abpvue/feature-management` | Provider dialog and settings contribution |
-| [CMS Kit Pro](./cms-kit-pro) | `@lsw-abpvue/cms-kit-pro` | Six CMS Pro administration areas; base CMS and public widgets are separate |
-| [File management](./file-management) | `@lsw-abpvue/file-management` | File workspace for the commercial backend module |
-| [Setting management](./setting-management) | `@lsw-abpvue/setting-management` | Settings routes and tabs |
+| [Account](./account) | `@lsw-abpvue/account` | OSS |
+| [Account Pro](./account-pro) | `@lsw-abpvue/account-pro` | Commercial backend |
+| [Identity](./identity) | `@lsw-abpvue/identity` | OSS |
+| [Identity Pro](./identity-pro) | `@lsw-abpvue/identity-pro` | Commercial backend |
+| [Tenant Management](./tenant-management) | `@lsw-abpvue/tenant-management` | OSS |
+| [SaaS](./saas) | `@lsw-abpvue/saas` | Commercial backend |
+| [Permission Management](./permission-management) | `@lsw-abpvue/permission-management` | Shared |
+| [Feature Management](./feature-management) | `@lsw-abpvue/feature-management` | Shared |
+| [Setting Management](./setting-management) | `@lsw-abpvue/setting-management` | Shared |
+| [Audit Logging](./audit-logging) | `@lsw-abpvue/audit-logging` | Commercial backend |
+| [Language Management](./language-management) | `@lsw-abpvue/language-management` | Commercial backend |
+| [Text Template Management](./text-template-management) | `@lsw-abpvue/text-template-management` | Commercial backend |
+| [OpenIddict Pro](./openiddict-pro) | `@lsw-abpvue/openiddict-pro` | Commercial backend |
+| [GDPR](./gdpr) | `@lsw-abpvue/gdpr` | Commercial backend |
+| [Chat](./chat) | `@lsw-abpvue/chat` | Commercial backend |
+| [File Management](./file-management) | `@lsw-abpvue/file-management` | Commercial backend |
+| [CMS Kit Pro](./cms-kit-pro) | `@lsw-abpvue/cms-kit-pro` | Commercial backend |
 
-`account-core` contains shared tenant and profile services used by account and themes. Built-in services and DTOs live in public `/proxy` entry points; lightweight startup registrations live in `/config` where provided.
+## Select and integrate
 
-## Integration pattern
+Use one UI from each pair: Account / Account Pro, Identity / Identity Pro, Tenant Management / SaaS. The CLI reads backend references and registers selected routes, providers and styles. Account Pro administration, Identity Pro, SaaS, Audit Logging, Chat and CMS Kit Pro contribute categories to Setting Management. See the [CLI handbook](/cli/#module-selection) for selections, and [manual integration](./manual-integration) for an existing Vue host.
 
-Register configuration providers at application startup, and load module routes lazily. The CLI template wires selected modules. Installing a package alone does not create its routes or menu entries.
+Each module chapter follows the same order: screens, integration, routes/keys, permissions/configuration, then customizations.
 
-## Customization
+## Module localization {#module-localization}
 
-Module tables and forms support contributors. Use a stable component key for each page, and register column, action, toolbar and form changes through the module's route options.
+| Selected module | Additional application keys |
+| --- | --- |
+| Chat | `ChatUi:*` |
+| File Management | `FileManagementUi:*` |
+| CMS Kit Pro | `CmsKitProUi:*` |
 
-Each module guide describes its routes, backend prerequisites and management policies. Enable a module only when its endpoints and policies are available in the connected backend.
+The CLI merges only these selected modules' texts into the backend default application resource and preserves existing values. Other module labels use their backend resources.
+
+`new --no-backend` and `switch-ui --skip-backend-config` place the selected inputs and instructions under `.abpvue/backend-localization/`. Merge the supplied `texts` into the matching backend culture resource, preserve existing translations and restart the backend. Keep these backend inputs outside the browser public directory. Cultures supplied are `en`, `zh-Hans`, `zh-Hant` and `ar`.

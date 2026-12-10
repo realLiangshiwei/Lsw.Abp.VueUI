@@ -1,18 +1,26 @@
-# 替换组件
+<script setup>
+import Example from '../../examples/CustomizationWrapperExample.vue';
+</script>
 
-贡献者无法表达所需 UI 时，可以替换整个页面。公共 key 保持稳定，例如 `Identity.UsersComponent`。
+# 包装或替换组件
 
-## 包装已有用户页面
+通过包装在内置页周围增加内容，或用替换组件实现不同页面结构。
 
-创建 `src/components/UsersPageWithNotice.vue`：
+## 效果
+
+<DocsClip src="/media/customization/page-wrapper.webm" poster="/images/customization/page-wrapper.png" label="切换原始表格与注册的页面包装组件" :width="960" :height="620" />
+
+本地表格预览通过 Original page 和 Add notice 切换注册组件；下面将同样方式接入真实 Users 页面。
+
+## 在 Users 上方增加说明
+
+保存为 src/components/UsersPageWithNotice.vue，直接导入原 UsersPage，保留列表和编辑器。
 
 <<< ../../examples/UsersPageWithNotice.vue
 
-组件直接导入原始 `UsersPage`，增加提示，同时保留内置查询、CRUD、命令 token、贡献者与模态框行为。直接渲染导入的原组件，不会再次经过替换注册表而递归。
+增加 BookStore::UsersNotice，在模块默认项之后注册：
 
-在本地化资源中添加 `BookStore::UsersNotice`，再注册包装组件：
-
-~~~ts
+```ts
 import { inject, provideAppInitializer, ReplaceableComponentsService } from '@lsw-abpvue/core';
 import { IdentityComponents } from '@lsw-abpvue/identity';
 import UsersPageWithNotice from './components/UsersPageWithNotice.vue';
@@ -23,56 +31,48 @@ export const replaceUsers = provideAppInitializer(() => {
     component: UsersPageWithNotice,
   });
 });
-~~~
+```
 
-将 `replaceUsers` 加入已有启动提供者，排在模块注册之后。保留 Identity 路由，`AbpReplaceableRouteContainer` 选择注册组件；未注册时使用模块默认组件。
+将初始化器保存为 src/replace-users.ts，在 main.ts 导入 replaceUsers，加入现有启动 providers，放在 Identity 配置之后。保留现有 Identity 路由。
 
-## 完整重写页面
+## 保留扩展点的完整替换
 
-替换页面仍位于模块路由注入器下，守卫、路由元数据与组装后的扩展注册表仍然可用。原页面的局部状态和命令不会自动创建。
+这个替代页面持有列表、编辑器，并提供默认操作使用的 USERS_PAGE 命令。它加载完整用户和角色详情，保存 roleNames、concurrencyStamp，并打开权限管理。
 
-使用 `AbpExtensibleTable` 或 `AbpPageToolbar` 时，默认操作可能解析 `USERS_PAGE`。通过 `provideAbp` 提供自己的 add、edit、remove、managePermissions 命令；同时负责刷新、验证、并发与对话框状态。也可以显式定义业务列与操作，不渲染模块扩展。
+<<< ../../examples/UsersReplacement.vue
 
-运行时更换注册组件可能重新挂载并丢失局部表单状态。通常在启动时注册；确需运行时切换时，应明确协调状态。
+保存为 UsersReplacement，在相同注册初始化器中改用该组件。保留 Identity 配置、路由和 Permission Management 依赖。路由提供已组装扩展列表，替换组件提供页面状态与命令。
 
-## 替换主题控件
+## 替换单个主题控件
 
-~~~ts
+```ts
 import { provideThemeComponents } from '@lsw-abpvue/theme-shared';
 import MyDatePicker from './components/MyDatePicker.vue';
 
 const datePickerOverride = provideThemeComponents({ AbpDatePicker: MyDatePicker });
-~~~
+```
 
-覆盖项放在选定主题提供者之后。十二个基础控件使用主题契约注册表，页面／布局组件使用 `ReplaceableComponentsService`。实现文档列出的模型、属性、事件和插槽，并运行主题契约测试。
+覆盖放在所选主题提供者之后，MyDatePicker 实现公开 DatePicker props、events、slots。页面与外壳使用 ReplaceableComponentsService，共享控件使用 provideThemeComponents。
 
-## 检查效果
+## 选择扩展方式
 
-打开用户页面，确认提示和原有列；创建、编辑、取消记录，并检查没有路由权限的用户。确认宿主贡献者仍生效。完整重写页面还应检查默认操作引用的每一个命令。
-
-另见[扩展回调](/zh/customization/extension-behavior)、[主题契约](/zh/concepts/themes)与[个人资料／设置页签](/zh/customization/profile-settings)。
-
-## 保留模块扩展的完整替换
-
-根据下面的示例创建 src/components/UsersReplacement.vue：
-
-<<< ../../examples/UsersReplacement.vue
-
-保留路由解析后的贡献器注册表，并提供默认 Users 操作所需的全部命令。页面管理列表，编辑前读取完整详情与角色，保存带上 roleNames 和 concurrencyStamp，以 U 和用户 id 打开包内权限管理。扩展 DTO 边界的类型转换表示运行时组装字段，不提供客户端请求体校验。
-
-使用上面的替换初始化器，把导入改为 UsersReplacement。保留 Identity 配置与懒加载路由，并按生成模板安装、注册权限管理。示例不清空或重新注册默认项，宿主列、字段与操作贡献仍有效。
-
-## 选择定制层次
-
-| 需求 | 使用 |
+| 改动 | 方式 |
 | --- | --- |
-| 增加提示或外围内容 | 直接导入原页面的包装 |
-| 增加或调整列、字段、命令 | 贡献器 |
-| 更改全部交互与布局并保留模块扩展契约 | 提供命令的完整替换 |
-| 全局改变主题输入控件 | 主题组件覆盖 |
+| 字段、列或命令 | 贡献者 |
+| 单页单元格、控件 | 插槽 |
+| 页面周围附加内容 | 包装 |
+| 不同页面流程 | 完整替换 |
+| 应用持有实现 | 源码释放 |
 
-路由组件替换不改变后端端点与权限要求。只读替换也可以显式定义列，但应说明主动移除了哪些默认操作。
+贡献注册见[扩展](/zh/concepts/extensions)，控件注册表见[主题](/zh/concepts/themes)。
 
-## 缺失命令排查
+## 本地体验
 
-贡献操作出现 USERS_PAGE 的 NullInjectorError 时，检查替换是否在工具栏、表格子组件挂载前创建页面注入器。只有路由无法提供任意页面的局部函数。包装递归时，应直接导入原页面，不再使用同 key 的可替换容器。
+<ClientOnly><DocsDemo :example="Example" note="使用替换注册表的本地表格演示。" /></ClientOnly>
+
+<details>
+<summary>本地演示完整源码</summary>
+
+<<< ../../examples/CustomizationWrapperExample.vue
+
+</details>

@@ -1,23 +1,19 @@
 # 组件
 
-十二个主题控件从 `@lsw-abpvue/theme-shared` 导入，页面与表格组件从 `@lsw-abpvue/components` 导入。渲染前需要注册主题，Basic Theme 使用 Bootstrap 样式实现契约。
+应用页使用显式控件，可复用模块使用扩展组件。每篇指南提供交互示例、完整源码与 API 参考。
 
-## 主题控件
+## 构建页面
 
-| 用途 | 组件 |
-| --- | --- |
-| 操作与输入 | [Button](./button)、[Input](./input)、[Select](./select)、[Toggle](./toggle) |
-| 表单 | [Form field](./form-field)、[Date picker](./date-picker)、[Typeahead](./typeahead) |
-| 浮层与反馈 | [Modal](./modal)、[Spinner](./spinner)、[Toast host](./toast-host)、[Confirmation host](./confirm-host) |
-| 导航 | [Pagination](./pagination) |
+[Page](./page)组织标题与工具栏，[DataTable](./data-table)、[GridActions](./grid-actions)、[Pagination](./pagination)展示查询结果，[TabList](./tab-list)切换具名面板。
 
-## 页面组件
+将 [Input](./input)、[Select](./select)、[Toggle](./toggle)、[DatePicker](./date-picker)、[Typeahead](./typeahead)、[Tree](./tree)绑定到页面状态；[FormField](./form-field)提供标签、错误，[Button](./button)呈现命令。
 
-| 用途 | 组件 |
-| --- | --- |
-| 普通业务页面 | [Page](./page)、[Data table](./data-table)、[Row actions](./grid-actions)、[Tabs](./tab-list) |
-| 可复用模块扩展 | [Page toolbar](./page-toolbar)、[Extensible table](./extensible-table)、[Extensible form](./extensible-form)、[Record modal](./record-modal) |
+## 组合可复用模块
 
-每页列出属性、默认值、事件、插槽和行为说明，参数表从源码提取。主题控件默认值描述 Basic Theme，其他主题应保留公共契约，但可以有不同视觉细节。
+[ExtensibleTable](./extensible-table)、[ExtensibleForm](./extensible-form)、[PageToolbar](./page-toolbar)、[RecordModal](./record-modal)使用模块贡献注册表，共用本地示例展示完整组合。
 
-每页包含完整的类型化示例。简单控件提供独立本地状态的交互预览，后端流程明确端点与 DTO 前提。中英两版引用同一份代码。[表单](/zh/utilities/forms)和[列表](/zh/utilities/lists)展示完整请求流程。注明“已本地化”的属性需要调用方先翻译，接受本地化参数的属性可以直接传 `Resource::Key`。
+[扩展](/zh/concepts/extensions)说明宿主配置，[表单](/zh/utilities/forms)与[列表](/zh/utilities/lists)说明状态和请求。
+
+## 对话框与反馈
+
+[Modal](./modal)呈现聚焦任务，[Spinner](./spinner)显示进度，[ToastHost](./toast-host)、[ConfirmHost](./confirm-host)呈现反馈服务。Basic Theme 应用布局已包含默认反馈宿主。

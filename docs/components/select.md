@@ -4,33 +4,21 @@ import Example from "../examples/SelectExample.vue";
 
 # AbpSelect
 
-`AbpSelect` chooses from a known list of options. Use a typeahead when choices need a remote search.
+Choose one or several values from a supplied options list.
 
-## Single and multiple selection
+## Try it
 
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
 
 <<< ../examples/SelectExample.vue
 
-The first control has a placeholder and clear command; the second allows several categories. Archived is disabled. The custom option slot adds a check mark while keeping a plain label for the trigger.
+Choose categories, then use Clear selections to reset both models. Archived is disabled.
 
-## Options and values
+## Options and selection
 
-Each `AbpOption` has `value` and `label`, with optional `disabled` and `group`. Labels are already localized text: build options with a computed value if their labels must change with language. Values can be string, number, boolean or null; keep the same type in the model and options. Numeric `1` and string `'1'` are different choices.
+Each option has value/label and optional disabled/group. Single mode stores one value; multiple stores an array. Keep value types consistent and String(value) unique, as Basic Theme uses that string as the option key.
 
-Single selection stores one value. `multiple` stores an array; initialize it to `[]`. `clearable` exposes clearing, producing an empty selection. A placeholder describes the absence of a selection; it is not a selectable business value.
-
-For a large in-memory list, set `searchable` on a single-select field to filter choices by label or value. The basic theme renders the matching options on demand; use a typeahead when the server must search instead.
-
-## Loading options
-
-The component receives options; it does not fetch them. Load through a generated service or `RestService`, show a separate loading state and disable interaction until the initial choices are ready. When editing, include the currently selected value in the available choices so its label can be resolved. Do not erase a stored value just because a request failed.
-
-## Customized rendering and keyboard use
-
-The `option` slot receives `{ option, selected }`. Preserve the label's meaning and avoid nested buttons inside a choice. Users can open and navigate the menu with the keyboard. Connect labels/errors through `AbpFormField` as shown in the [input guide](/components/input).
-
-For remote authors or large catalogues, see [typeahead](/components/typeahead).
+Labels are already localized text. Searchable single selection filters supplied options locally; use [Typeahead](./typeahead) for remote search. The option slot receives option/selected. When editing, include the selected option so its label is available. The clearable prop currently adds no clear button in Basic Theme; reset the page model with a button as shown above.
 
 <!-- component-contract:start -->
 

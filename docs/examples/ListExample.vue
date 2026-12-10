@@ -21,7 +21,7 @@
       </div>
     </form>
     <div class="d-flex flex-wrap gap-2 mb-3">
-      <AbpButton @click="createBook">New book</AbpButton>
+      <AbpButton :disabled="!allowed" @click="createBook">New book</AbpButton>
       <AbpButton variant="secondary" :disabled="loading" @click="list.getWithoutPageReset()"
         >Refresh current page</AbpButton
       >
@@ -63,7 +63,8 @@
         show-size-selector
       />
     </div>
-    <AbpModal v-model:visible="visible" title="Book" :dirty="form.dirty" :busy="saving">
+    <AbpModal v-model:visible="visible" aria-label="Book" :dirty="form.dirty" :busy="saving">
+      <template #header><h2 class="h5 mb-0">Book</h2></template>
       <form id="book-editor" @submit.prevent="save">
         <AbpFormField v-slot="{ id }" label="Name" :errors="fieldErrors('name')" required>
           <AbpInput :id="id" v-model="form.controls.name.value" :disabled="saving" />
@@ -108,7 +109,9 @@ import {
   type RowAction,
 } from '@lsw-abpvue/components';
 import {
+  ConfigStateService,
   inject,
+  PermissionService,
   RestService,
   useListService,
   useLocalization,
@@ -138,6 +141,19 @@ interface Book {
 type BookInput = { name: string; category: string; price: number | null };
 const endpoint = '/api/app/documentation-catalog';
 const rest = inject(RestService);
+const config = inject(ConfigStateService);
+const permission = inject(PermissionService);
+const allowed = computed(
+  () => config.snapshot().currentUser.isAuthenticated && permission.isGranted('AbpIdentity.Users'),
+);
+const context = computed(() =>
+  JSON.stringify([
+    config.snapshot().currentUser.id,
+    config.snapshot().currentTenant.id,
+    allowed.value,
+  ]),
+);
+let operation = new AbortController();
 const localization = useLocalization();
 const confirmation = useConfirmation();
 const messages = useValidationMessages();
@@ -160,8 +176,10 @@ watch([category, minPrice], () => list.get());
 watch([list.filter, category, minPrice], () => {
   selected.value = [];
 });
-const { items, totalCount, error } = list.hookToQuery((query, signal) =>
-  rest.request<never, PagedResultDto<Book>>(
+const { items, totalCount, error } = list.hookToQuery(async (query, signal) => {
+  if (!allowed.value) return { items: [], totalCount: 0 };
+  const own = operation;
+  const result = await rest.request<never, PagedResultDto<Book>>(
     {
       method: 'GET',
       url: endpoint,
@@ -171,9 +189,10 @@ const { items, totalCount, error } = list.hookToQuery((query, signal) =>
         minPrice: minPrice.value ?? undefined,
       },
     },
-    { signal },
-  ),
-);
+    { signal: AbortSignal.any([signal, own.signal]) },
+  );
+  return own.signal.aborted ? { items: [], totalCount: 0 } : result;
+});
 const loading = computed(() => list.requestStatus.value === 'loading');
 const columns: AbpTableColumn<Book>[] = [
   { id: 'actions', header: 'Actions' },
@@ -206,56 +225,84 @@ const editingId = ref<string | null>(null);
 const saving = ref(false);
 const deleting = ref(false);
 const loadingDetail = ref(false);
-const operation = new AbortController();
-onBeforeUnmount(() => operation.abort());
+function retire(): void {
+  operation.abort();
+  operation = new AbortController();
+  visible.value = false;
+  editingId.value = null;
+  saving.value = false;
+  deleting.value = false;
+  loadingDetail.value = false;
+  form.reset({ name: '', category: 'fiction', price: 0 });
+  selected.value = [];
+  items.value = [];
+  totalCount.value = 0;
+  error.value = null;
+}
+watch(
+  context,
+  () => {
+    retire();
+    list.get();
+  },
+  { flush: 'sync' },
+);
+onBeforeUnmount(() => {
+  retire();
+  operation.abort();
+});
 const rowActions = computed<RowAction<Book>[]>(() => [
   { text: 'Edit', action: editBook, disabled: loadingDetail.value },
   { text: 'Delete', action: deleteBook, btnClass: 'text-danger' },
 ]);
 function createBook(): void {
+  if (!allowed.value) return;
   editingId.value = null;
   form.reset({ name: '', category: 'fiction', price: 0 });
   visible.value = true;
 }
 async function editBook(book: Book): Promise<void> {
-  if (loadingDetail.value || saving.value) return;
+  if (!allowed.value || loadingDetail.value || saving.value) return;
+  const own = operation;
   loadingDetail.value = true;
   try {
     const detail = await rest.request<never, Book>(
       { method: 'GET', url: `${endpoint}/${book.id}` },
-      { signal: operation.signal },
+      { signal: own.signal },
     );
-    if (operation.signal.aborted) return;
+    if (own.signal.aborted) return;
     editingId.value = detail.id;
     form.reset(detail);
     visible.value = true;
   } catch {
     /* Framework handlers report failure without opening an incomplete editor. */
   } finally {
-    loadingDetail.value = false;
+    if (own === operation) loadingDetail.value = false;
   }
 }
 async function save(): Promise<void> {
-  if (saving.value || !form.validate()) return;
+  if (!allowed.value || !visible.value || saving.value || !form.validate()) return;
+  const own = operation;
   saving.value = true;
   const id = editingId.value;
   try {
     await rest.request<BookInput, Book>(
       { method: id ? 'PUT' : 'POST', url: id ? `${endpoint}/${id}` : endpoint, body: form.value },
-      { signal: operation.signal },
+      { signal: own.signal },
     );
-    if (operation.signal.aborted) return;
+    if (own.signal.aborted) return;
     visible.value = false;
     if (id) list.getWithoutPageReset();
     else list.get();
   } catch {
     /* Keep the draft and server validation errors for correction. */
   } finally {
-    saving.value = false;
+    if (own === operation) saving.value = false;
   }
 }
 async function deleteBook(book: Book): Promise<void> {
-  if (deleting.value) return;
+  if (!allowed.value || deleting.value) return;
+  const own = operation;
   deleting.value = true;
   try {
     if (
@@ -265,11 +312,12 @@ async function deleteBook(book: Book): Promise<void> {
       )) !== ConfirmationStatus.confirm
     )
       return;
+    if (own.signal.aborted || !allowed.value) return;
     await rest.request<never, void>(
       { method: 'DELETE', url: `${endpoint}/${book.id}` },
-      { signal: operation.signal },
+      { signal: own.signal },
     );
-    if (operation.signal.aborted) return;
+    if (own.signal.aborted) return;
     selected.value = selected.value.filter(id => id !== book.id);
     const lastPage = Math.max(0, Math.ceil((totalCount.value - 1) / list.maxResultCount.value) - 1);
     if (list.page.value > lastPage) list.page.value = lastPage;
@@ -277,7 +325,7 @@ async function deleteBook(book: Book): Promise<void> {
   } catch {
     /* A failed deletion keeps the rows and selection. */
   } finally {
-    deleting.value = false;
+    if (own === operation) deleting.value = false;
   }
 }
 </script>

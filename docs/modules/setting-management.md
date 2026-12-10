@@ -1,39 +1,66 @@
-# Setting management
+# Setting Management
 
-A settings page whose tab tree can be extended by modules and the host.
+## Purpose and screens {#screens}
 
-## Install and register
+Setting Management organizes administration settings as categories. Its default UI provides Emailing, Account and Time Zone; installed modules can add categories such as Chat, SaaS and CMS Pro. Settings categories are cached when switching between them.
+
+| Category | UI |
+| --- | --- |
+| Emailing | SMTP values, test email |
+| Account | OSS local-login/self-registration values; commercial editor through Account Pro |
+| Time Zone | Timezone selection for UTC-clock backends |
+
+<DocsImage src="/images/modules/settings-email.png" alt="Email settings in Setting Management" :width="1440" :height="1000" />
+
+## Integration {#integration}
+
+The CLI registers this module when it is selected during project creation. To add it manually, start with the [shared host](./manual-integration), install the following packages, and merge the registration below into that host.
 
 ```bash
 pnpm add @lsw-abpvue/setting-management
 ```
 
 ```ts
-import { provideSettingManagementConfig } from '@lsw-abpvue/setting-management/config';
 import { lazyRoutes } from '@lsw-abpvue/core/router';
+import { provideSettingManagementConfig } from '@lsw-abpvue/setting-management/config';
 
-const moduleConfig = provideSettingManagementConfig();
-const moduleRoute = lazyRoutes('/setting-management', () =>
-  import('@lsw-abpvue/setting-management').then(module => module.createSettingManagementRoutes()),
-);
+const providers = [provideSettingManagementConfig()];
+const routes = [
+  lazyRoutes('/setting-management', () =>
+    import('@lsw-abpvue/setting-management').then(module => module.createSettingManagementRoutes()),
+  ),
+];
 ```
 
-Add `moduleConfig` to startup providers and `moduleRoute` to your routes. Keep the matching ABP backend module installed.
+## Routes and keys {#routes-keys}
 
-## Routes and keys
-
-| Page | Route | Key |
+| Route / surface | Component key | Use |
 | --- | --- | --- |
-| Settings | `/setting-management` | `SettingManagement.SettingsComponent` |
+| `/setting-management` | `SettingManagement.SettingManagementComponent` | Category tree and active panel |
 
-## Permissions and configuration
+## Permissions and configuration {#permissions-configuration}
 
-Email access uses `SettingManagement.Emailing`; sending a test uses `SettingManagement.Emailing.Test`. Timezone access uses `SettingManagement.TimeZone` and backend timezone capability. Tab visibility follows permissions, features and API availability.
+### Permissions
 
-## Behavior and customization
+| Policy | UI operation |
+| --- | --- |
+| `SettingManagement.Emailing` | Email category |
+| `SettingManagement.Emailing.Test` | Send test email |
+| `SettingManagement.TimeZone` | Timezone category |
+| `AbpAccount.SettingManagement` | Writable commercial account settings |
 
-Email, account and timezone tabs are provided. The default account tab displays local-login and self-registration settings as read-only because the open-source account module has no update endpoint for them. A host can replace `AccountSettingsService` from `/config` with a writable adapter; its required policy must match that API. Register settings config before feature config. Custom tabs use `SettingTabsService`; see [profile and settings tabs](/customization/profile-settings).
+### Settings, features and UI options
 
-Services and DTOs are in `@lsw-abpvue/setting-management/proxy`. Startup configuration is imported from the package's `/config` entry; pass page contributors to its route factory.
+| Kind | Name / option | Effect / default |
+| --- | --- | --- |
+| Feature | `SettingManagement.Enable` | Settings menu requires true and at least one visible category; absent is false |
+| Feature | `SettingManagement.AllowChangingEmailSettings` | Tenant email editing requires true; host is exempt |
+| Backend clock | `clock.kind` | Timezone category is shown for `Utc` |
 
-Categories retain unsaved edits in memory. Returning to a category reads current settings and keeps edited fields while updating untouched fields. Identity, tenant or visible-category changes clear the cached instances. Custom categories can use Vue's `onActivated`, or `useSettingTabRefresh` from `/config` to refresh on return after their initial load. Register a dirty-state callback with `useSettingDraft` to include the category in the page's unsaved-changes guard.
+The OSS account category is read-only. Add [Account Pro administrator config](./account-pro#integration) after Setting Management for its editor.
+
+## Common customizations {#customizations}
+
+Add categories through `SettingTabsService` from `/config`. `name` identifies the category; `order`, `parentName`, `requiredPolicy` and `visible` control its placement and availability.
+
+A custom panel can register `useSettingDraft(() => form.dirty)` and `useSettingTabRefresh(...)`. The latter skips initial activation, so keep the initial read. See [settings panels](/customization/profile-settings) for the complete Printing panel and registration.

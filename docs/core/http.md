@@ -1,63 +1,89 @@
 # HTTP requests
 
-`RestService` is the transport used by generated proxies. It selects the API base URL, applies framework interceptors, removes absent query parameters and returns a Promise.
+Use a generated proxy when the backend exposes a typed business service. Use `RestService` for an intentional custom request or an API that has no generated client. Both share the framework transport, interceptors, error reporting and request-wait tracking. This article defines those runtime semantics; [API proxies](/guide/backend) explains generated clients.
 
-## Request a response body
+## Resolve once and send explicitly
 
-Resolve the service synchronously in setup, then reuse it in event handlers. Install GET `/api/app/report` from [the backend examples](/tutorials/backend-examples) and sign in with `AbpIdentity.Users`.
+```ts
+import { inject, RestService, type PagedResultDto } from '@lsw-abpvue/core';
 
-~~~ts
-import { inject, RestService } from '@lsw-abpvue/core';
-
+interface CatalogueItem { id: string; name: string; price: number }
 const rest = inject(RestService);
-async function loadReport(year: number): Promise<{ total: number }> {
-  return rest.request<never, { total: number }>(
-    { method: 'GET', url: '/api/app/report', params: { year } },
-    { apiName: 'default' },
-  );
-}
-~~~
+const getCatalogue = (filter: string, signal: AbortSignal) =>
+  rest.request<never, PagedResultDto<CatalogueItem>>({
+    method: 'GET',
+    url: '/api/app/documentation-catalog',
+    params: { filter, skipCount: 0, maxResultCount: 10 },
+  }, { signal });
+```
 
-The first generic is the request body; the second is what the Promise resolves to. For POST or PUT, supply the body type and `body`. Generated services already supply these types.
+The catalogue endpoint belongs to the [backend examples](/development/example-backend); it is not a built-in framework endpoint. Capture the service during setup/factory execution, then call it from events. Injecting a service does not send a request.
 
-## Request and transport options
+`request<TBody, TResult>(request, config?)` returns `Promise<TResult>`. Generics describe the expected body/result and do not validate unknown JSON at runtime. Keep backend DTO semantics for optional/null fields and validate untrusted data at an appropriate application boundary.
 
-| Option | Default | Behavior |
-| --- | --- | --- |
-| `apiName` | `default` | Selects `environment.apis[name].url` |
-| `observe` | `body` | `response` returns status, headers and body |
-| `signal` | None | Cancels pending work |
-| `skipHandleError` | `false` | Prevents reporting to the global error chain; the Promise still rejects |
-| `skipAddingHeader` | `false` | Skips AJAX, tenant, language and timezone headers |
-| `skipAuthorization` | `false` | Skips Bearer token attachment and authentication refresh/retry |
+## Request and response data
 
-Setting `skipAddingHeader` does not skip OAuth by itself. When calling an unrelated external origin, explicitly choose both header and authentication options. An absolute HTTP URL bypasses the configured API base; a relative URL is joined to it.
+`HttpRequestConfig` accepts method, URL, query params, body, headers, responseType and signal. Plain objects/arrays become JSON with an appropriate Content-Type when not explicitly supplied. Other supported browser bodies, such as FormData, are passed through; let the browser choose a multipart boundary.
 
-`params` drops `undefined` and empty strings. By default it also drops `null`; `withOptions({ environment, sendNullsAsQueryParam: true })` sends null as the string `"null"`. Arrays and objects must follow your endpoint's query contract.
+The default response type is JSON. `text`, `blob` and `arraybuffer` request the corresponding body shape. Empty successful bodies, including 204, resolve as undefined. A malformed JSON success response rejects with an AbpHttpError containing the response status and raw failure; status alone does not guarantee a usable DTO.
 
-## Read status and headers
+## Query parameters and API selection
 
-~~~ts
+RestService omits undefined and empty-string query values. It omits null unless `sendNullsAsQueryParam` is enabled, in which case null is serialized as the string `null`. False and zero remain meaningful values. Arrays become repeated query parameters and Date values become ISO strings at transport serialization.
+
+Relative URLs use `EnvironmentService.getApiUrl(config.apiName)`; missing named APIs fall back to default. Absolute HTTP URLs bypass base concatenation but do not disable interceptors. Use this client with trusted ABP backends; external services may need a dedicated transport and credential policy. `apiName` is a runtime remote-service key, not a package name.
+
+## Per-request controls
+
+| RestConfig field | Effect |
+| --- | --- |
+| `apiName` | Select the configured backend |
+| `headers` | Override explicit request headers with matching names |
+| `signal` | Override/request cancellation signal |
+| `observe: 'response'` | Return status, headers and body |
+| `skipHandleError` | Suppress automatic global error reporting |
+| `skipAddingHeader` | Skip RestService's AJAX addition and Core's tenant, language and timezone additions |
+| `skipAuthorization` | Skip OAuth bearer attachment and 401 renewal/replay |
+
+The two skip-header/authentication switches are independent. OAuth also adds `X-Requested-With: XMLHttpRequest` in its authentication interceptor, so `skipAddingHeader` alone does not remove that header when OAuth is active. `skipAuthorization` bypasses that interceptor, including bearer attachment and renewal. Anti-forgery handling is another separate interceptor. `skipHandleError` changes reporting only; it does not make the request succeed or remove authentication. Prefer the smallest intentional override.
+
+## Inspect status and headers
+
+```ts
 import { inject, RestService, type HttpResponse } from '@lsw-abpvue/core';
 
 const rest = inject(RestService);
-const response = await rest.request<never, HttpResponse<{ total: number }>>(
-  { method: 'GET', url: '/api/app/report', params: { year: new Date().getUTCFullYear() } },
-  { observe: 'response' },
-);
-console.log(response.status, response.headers.get('ETag'), response.body.total);
-~~~
+const readReport = () => rest.request<never, HttpResponse<{ total: number }>>({
+  method: 'GET',
+  url: '/api/app/report',
+  params: { year: new Date().getUTCFullYear() },
+}, { observe: 'response' });
+```
 
-This is a setup fragment. `observe` changes the runtime result, so the result generic must be `HttpResponse<T>` rather than `T`.
+Here the result is `HttpResponse<{ total: number }>`, so read `.body.total`, `.status` and `.headers.get(...)`. `observe` changes the runtime result; it does not infer a different TypeScript generic automatically. For file downloads use a blob response and the platform download helper, not JSON parsing.
 
-## Cancellation
+## Interceptors and transport replacement
 
-Use the `AbortSignal` passed to a list query, or create an `AbortController` for component-owned work. [List queries](/utilities/lists) and [request lifecycle](/utilities/requests) describe cancellation and stale-result protection. A Promise alone does not stop an earlier request from overwriting newer data.
+```ts
+import { HTTP_INTERCEPTORS, type HttpInterceptor } from '@lsw-abpvue/core';
 
-## Failure behavior
+const requestIdInterceptor: HttpInterceptor = (request, next) => next({
+  ...request,
+  headers: { 'X-Application-Client': 'BookStore', ...request.headers },
+});
+const provider = {
+  provide: HTTP_INTERCEPTORS,
+  multi: true as const,
+  useValue: requestIdInterceptor,
+};
+```
 
-Failures reject with `AbpHttpError`. It exposes `status`, `method`, `url`, `headers`, the parsed ABP `error` envelope and `raw`. Transport failures, including cancellation, have status `0`. The envelope can contain `code`, `message`, `details` and `validationErrors`.
+Register this root provider before the client first sends a request. HTTP_INTERCEPTORS is a multi token: registration order is request order, and responses unwind in reverse. Core contributes tenant, language, timezone and anti-forgery handling; OAuth contributes authentication. Capture dependencies in an interceptor factory, not by injecting after its asynchronous callback resumes.
 
-The theme can already have reported an error by the time your catch block runs. Catch it to keep your dialog open or restore loading state; show a second message only when you intentionally bypass the global handler.
+The lower-level HttpClient returns HttpResponse and skips RestService's API resolution/query filtering/reporting wrapper while retaining the interceptor chain. `HTTP_FETCH` is the raw transport token for a deliberate host/test/server integration. Replacing it means supplying the Response-based transport contract, not replacing the whole framework error/identity model.
 
-For a field-level save failure, connect `useServerValidation(form)` before submitting. See [forms](/utilities/forms). For a custom global policy, continue with [HTTP error handling](/core/http-errors).
+## Failures, cancellation and safe UI state
+
+Failures reject with AbpHttpError. It exposes status/statusText, method, URL, response headers, parsed ABP error envelope and raw failure/body. Status zero means no usable HTTP response was obtained, for example network, CORS or cancellation; it does not prove whether a write was committed by the server.
+
+Pass cancellation signals through proxies and RestService. RestService suppresses global reporting for an aborted signal, while the Promise still rejects. Use latest-result and identity checks so obsolete work cannot overwrite newer state. Do not retry an uncertain non-idempotent write blindly. [Request lifecycle](/utilities/requests) and [error handling](/core/http-errors) describe those decisions.

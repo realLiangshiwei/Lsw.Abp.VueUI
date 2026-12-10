@@ -7,82 +7,10 @@ import { workspaceTypeScript } from './workspace';
 
 const repository = 'https://github.com/realLiangshiwei/Lsw.Abp.VueUI';
 type Locale = 'en' | 'zh';
-type Entry = [path: string, english: string, chinese: string];
-
-const modules: Entry[] = [
-  ['modules/', 'Overview', '概览'],
-  ['modules/account', 'Account', '账户'],
-  ['modules/identity', 'Identity', '身份管理'],
-  ['modules/permission-management', 'Permission management', '权限管理'],
-  ['modules/tenant-management', 'Tenant management', '租户管理'],
-  ['modules/feature-management', 'Feature management', '功能管理'],
-  ['modules/setting-management', 'Setting management', '设置管理'],
-  ['modules/cms-kit-pro', 'CMS Kit Pro', 'CMS Kit Pro'],
-  ['modules/file-management', 'File management', '文件管理'],
-];
-const cli: Entry[] = [
-  ['cli/', 'Overview', '概览'],
-  ...[
-    'new',
-    'switch-ui',
-    'proxy',
-    'generate',
-    'add-package',
-    'eject',
-    'create-lib',
-    'doctor',
-    'update',
-  ].map(command => [`cli/${command}`, command, command] as Entry),
-  ['cli/configuration', 'Configuration and generated files', '配置与生成文件'],
-];
-const tutorials: Entry[] = [
-  ['tutorials/', 'Overview', '概览'],
-  ['tutorials/crud', 'Build a business page', '开发业务页面'],
-  ['tutorials/extend-users', 'Extend the users page', '扩展用户页面'],
-  ['tutorials/backend-examples', 'Run the backend examples', '运行后端示例'],
-  ['tutorials/module', 'Create a reusable module', '创建可复用模块'],
-];
-const maintenance: Entry[] = [
-  ['guide/troubleshooting', 'Troubleshooting', '问题排查'],
-  ['release/upgrading', 'Upgrading', '升级'],
-  ['release/compatibility', 'Versions and compatibility', '版本与兼容性'],
-  ['release/releases', 'Release notes', '发布记录'],
-];
 function theme(locale: Locale): DefaultTheme.Config {
   const chinese = locale === 'zh';
-  const prefix = chinese ? '/zh/' : '/';
-  const entries = (items: Entry[]): { text: string; link: string }[] =>
-    items.map(([path, en, zh]) => ({ text: chinese ? zh : en, link: prefix + path }));
-  const group = (en: string, zh: string, items: Entry[]): DefaultTheme.SidebarItem => ({
-    text: chinese ? zh : en,
-    collapsed: false,
-    items: entries(items),
-  });
-  const frameworkSidebar = createFrameworkSidebar(locale);
-  const sidebar: DefaultTheme.Sidebar = {};
-  for (const path of [
-    'guide',
-    'development',
-    'concepts',
-    'core',
-    'utilities',
-    'customization',
-    'components',
-  ])
-    sidebar[prefix + path + '/'] = frameworkSidebar;
-  sidebar[prefix + 'modules/'] = [group('Modules', '模块', modules)];
-  sidebar[prefix + 'cli/'] = [group('CLI', 'CLI', cli)];
-  sidebar[prefix + 'tutorials/'] = [group('Tutorials', '教程', tutorials)];
-  sidebar[prefix + 'release/'] = [group('Maintenance', '维护', maintenance)];
   return {
-    nav: [
-      { text: chinese ? 'Vue UI' : 'Vue UI', link: prefix + 'guide/what-is-this' },
-      { text: chinese ? 'CLI' : 'CLI', link: prefix + 'cli/' },
-      { text: chinese ? '模块' : 'Modules', link: prefix + 'modules/' },
-      { text: chinese ? '教程' : 'Tutorials', link: prefix + 'tutorials/' },
-      { text: chinese ? '维护' : 'Maintenance', items: entries(maintenance) },
-    ],
-    sidebar,
+    sidebar: createFrameworkSidebar(locale),
     outline: { level: [2, 3], label: chinese ? '本页目录' : 'On this page' },
     docFooter: {
       prev: chinese ? '上一篇' : 'Previous page',
@@ -96,16 +24,12 @@ function theme(locale: Locale): DefaultTheme.Config {
       pattern: repository + '/edit/main/docs/:path',
       text: chinese ? '在 GitHub 编辑此页' : 'Edit this page on GitHub',
     },
-    footer: {
-      message: chinese
-        ? '非官方社区项目，采用 MIT 许可证，与 Volosoft 无关。'
-        : 'Unofficial community project. MIT licensed. Not affiliated with Volosoft.',
-    },
   };
 }
 export default defineConfig({
   title: 'ABP Vue UI',
   description: 'Vue 3 UI for ABP Framework',
+  appearance: 'dark',
   base: '/',
   cleanUrls: true,
   vite: {
@@ -125,7 +49,8 @@ export default defineConfig({
     },
   },
   themeConfig: {
-    socialLinks: [{ icon: 'github', link: repository }],
+    footer: { copyright: '© 2026 LSW.' },
+    socialLinks: [{ icon: 'github', link: repository, ariaLabel: 'GitHub' }],
     search: {
       provider: 'local',
       options: {

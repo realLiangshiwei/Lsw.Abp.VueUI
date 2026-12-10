@@ -1,49 +1,70 @@
 # 问题排查
 
+从第一个失败请求或命令阶段开始。即使都发生在登录后，白屏、菜单缺失和保存被拒绝也可能有不同原因。先保留错误、状态、URL 与相关配置，再决定修改哪项值，避免同时改动多处。
+
+## 结合上下文阅读诊断
+
+在前端目录运行：
+
 ```bash
-abpv doctor
-abpv doctor --token "$ACCESS_TOKEN"   # also compares the permission names
-abpv doctor --offline                 # only what can be told without the backend
+pnpm abpv doctor
+pnpm abpv doctor --offline
+pnpm abpv doctor --token "$ACCESS_TOKEN"
 ```
 
-前后端连接问题通常源于可机械检查的配置不匹配。各失败项提供修复命令。
+`--offline` 检查本地可判断内容；支持的认证元数据检查可以用 token 补全。遇到跳过的检查或匿名空权限集合时，提供适当令牌并检查登录后的应用配置。不要把令牌粘贴到 issue 或提交到元数据夹具。
 
-| 检查 | 失败含义 |
+| 诊断领域 | 后续检查 |
 | --- | --- |
-| 环境 | Node、包管理器、.NET SDK、ABP CLI |
-| 后端可达 | GET {api}/api/abp/application-configuration |
-| 证书 | 开发证书未受信任，使用 dotnet dev-certs https --trust |
-| CORS | 响应宿主的 CorsOrigins 缺少前端源 |
-| OpenIddict 客户端 | 身份服务器发现文档与 clientId |
-| 重定向 URI | redirectUri 不在客户端 RedirectAllowedUrls |
-| 版本 | 方案 ABP 版本与本发布已测试版本 |
-| 代理新鲜度 | 在内存中重生成并逐文件比较 |
-| 对象扩展覆盖 | 后端声明 N 项，规则识别 M 项 |
-| 已释放源码 | 哪些包不再跟随发布 |
+| 环境 | 确认选中的 Node、包管理器、.NET SDK、官方 ABP 工具能运行。 |
+| 运行时配置 | 检查实际 `dynamic-env.json` 响应，JSON 不能被 SPA HTML 替代。 |
+| 后端可达性与证书 | 直接打开 API 与 issuer，区分服务端错误和信任错误。 |
+| CORS | 检查实际响应的 API 或认证宿主、浏览器精确来源与预检。 |
+| 客户端与回调 | 对照前端 client、issuer、callback 与数据库 OpenIddict 客户端。 |
+| 版本 | 检查已安装前端与实际后端、模块版本。 |
+| 代理新鲜度 | 使用已记录选项，检查内存重新生成差异。 |
+| 对象扩展覆盖 | 检查报告中不支持的属性、类型与 UI 配置。 |
+| 已释放源码 | npm 包升级后，本地别名仍可能选择复制代码。 |
 
-## 对象扩展诊断
+[CLI 诊断](/zh/cli/#doctor)说明命令边界。浏览器回调、数据库初始化和生产部署仍需分别验证。
 
-十五项规则把后端属性映射成列与表单。缺失规则会像应用配置错误：属性已配置但不显示。doctor 比较数量并列出具体差异，输出例如：
+## 应用无法启动
 
-```
-⚠ object extensions   backend 9, recognised 8
-                      not recognised: IdentityUser.HireDate (DateTime?, hidden on the table)
-                      → this is a gap in our mapping rules; please open an issue
-```
-
-指出的属性属于项目映射缺口。
-
-## 首次运行常见问题
-
-| 现象 | 检查 |
+| 现象 | 检查与处理 |
 | --- | --- |
-| 空白页与网络错误 | 后端未启动或证书不受信任 |
-| 500：The Libs Folder is Missing | 在 HttpApi.Host 项目目录执行 abp install-libs，重启宿主 |
-| 登录循环 | 重定向 URI 与已种子客户端不符；switch-ui --port &lt;yours&gt;，再运行 DbMigrator |
-| 换租户后每次请求 401 | 切换时旧租户令牌会被丢弃；持续出现时检查租户客户端种子 |
-| 登录后菜单为空 | 用户缺少权限或应用配置被缓存，强制刷新 |
-| 后端配置列未显示 | 查看 doctor 对象扩展诊断 |
+| 前端无法加载配置 | 后端地址、宿主运行状态、证书信任与网络响应内容。 |
+| 服务端报告缺少 Libs | 在后端解决方案运行 `abp install-libs`，再重启宿主。 |
+| DbMigrator 没读取预期设置 | 在其项目目录运行，检查环境与连接字符串。 |
+| SDK 或工具无法启动 | 查看 `dotnet --info` 与实际 PATH，安装工具要求的运行时或 SDK。 |
+| API 请求返回 index.html | 修正服务端路由，仅 SPA 页面路由回退 HTML。 |
+| Token 名称相同却注入失败 | 检查重复包实例与本地源码别名，使用共享 peer 依赖。 |
 
-## 求助
+定位失败的初始化器，解决其请求或配置错误后再挂载页面。见[启动](/zh/development/startup)。
 
-创建 issue 时附上 doctor 输出，包含工具链、后端位置与失败项，方便定位。
+## 登录或退出失败
+
+先定位阶段：发现文档、授权跳转、登录界面、回调、token 交换、配置重载或退出返回。API 基址与授权 issuer 可以是不同宿主，核对 `clientId`、scope、响应类型及精确登录与退出 URL。
+
+改动配置文件不一定更新数据库中的客户端。初始化客户端设置改变后重新运行 DbMigrator，诊断回调拒绝时检查真实客户端记录。CORS 使用不带路径的来源，回调注册使用完整 URL，包括部署子路径。
+
+`--insecure` 只影响 CLI 请求。浏览器需要信任开发证书，并核对其回调 URL 与客户端注册值。本地账户 UI 或 Account Pro 应检查 provider、流程模式与后端设置，不同时组合两套公开账户路由。见[认证](/zh/guide/authentication)。
+
+## 菜单、功能或文案缺失
+
+认证或租户变化后，检查新加载应用配置中的用户、租户、已授予权限、功能值与本地化资源。菜单过滤与路由授权分开处理。同时检查模块包、provider、懒路由、宿主及样式是否已经接入。
+
+PRO 替代模块只注册一套：Account **或** Account Pro，Identity **或** Identity Pro，Tenant Management **或** SaaS。检查后端引用与[各模块前提](/zh/modules/)，不只检查 npm 清单。
+
+未解析 key 要检查资源与文化。仅 Chat、File Management、CMS Kit Pro 使用模板额外应用文案。纯前端或手工集成时检查 `.abpvue/backend-localization/`，将选中 JSON 合并到后端默认资源并重载。OSS 模块检查其自己的后端资源与文化。
+
+## 列表、表单或扩展行为异常
+
+列表过时时，先检查查询参数、取消、用户与租户上下文，再判断是否是表格渲染问题。保存被拒绝时检查后端验证与并发响应，保留输入。扩展属性应检查 DTO 与映射，并在保存后重新读取该值。
+
+列或操作重复时检查重复注册与贡献者生命周期，确认实际模块支持对应 map 和组件 key。派生列需要明确是否允许服务端排序。替换页面还要保留必要命令、记录上下文与宿主。[扩展行为](/zh/customization/extension-behavior)和[表单](/zh/utilities/forms)解释完整契约。
+
+数据正确却组织树或面板上下堆叠，通常还需要检查布局样式。按模块文档将模块发布的布局样式与主题样式一起导入。
+
+## 提供有效问题报告
+
+包含操作、预期与实际行为、已安装 CLI 与运行时、ABP 与模块版本、脱敏 doctor 输出，以及第一个失败请求的状态与错误形状。生成器问题还需命令、记录选项与最小脱敏元数据，区分真实后端结果与本地演示数据。不附密码、Bearer token、Cookie 或生产记录。

@@ -1,42 +1,63 @@
 # Account
 
-Provides local login, registration, password recovery and profile pages. Shared tenant and profile services live in `account-core`.
+## Purpose and screens {#screens}
 
-## Install and register
+Account provides login, registration, password recovery and My account for OSS ABP backends. My account contains personal-information and password tabs. In the default Code + PKCE flow, Login opens the authorization server; applications using local credential mode display the Vue login form.
+
+<DocsImage src="/images/modules/account-profile.png" alt="My account personal information" :width="1440" :height="1000" />
+
+## Integration {#integration}
+
+The CLI registers this module when it is selected during project creation. To add it manually, start with the [shared host](./manual-integration), install the following packages, and merge the registration below into that host.
 
 ```bash
 pnpm add @lsw-abpvue/account
 ```
 
+`provideManageProfileTabs()` adds the two default profile tabs. Register the account config after OAuth so My account opens the local profile page.
+
 ```ts
+import { lazyRoutes } from '@lsw-abpvue/core/router';
 import { provideAccountConfig } from '@lsw-abpvue/account/config';
 import { provideManageProfileTabs } from '@lsw-abpvue/account';
-import { lazyRoutes } from '@lsw-abpvue/core/router';
 
-const accountProviders = [provideAccountConfig(), provideManageProfileTabs()];
-const accountRoutes = lazyRoutes('/account', () =>
-  import('@lsw-abpvue/account').then(module => module.createAccountRoutes()),
-);
+const providers = [provideAccountConfig(), provideManageProfileTabs()];
+const routes = [
+  lazyRoutes('/account', () =>
+    import('@lsw-abpvue/account').then(module => module.createAccountRoutes()),
+  ),
+];
 ```
 
-Add the providers after OAuth and the route to your application routes.
+## Routes and keys {#routes-keys}
 
-## Routes and keys
-
-| Page | Route | Key |
+| Route / surface | Component key | Use |
 | --- | --- | --- |
-| Login | `/account/login` | `Account.LoginComponent` |
-| Register | `/account/register` | `Account.RegisterComponent` |
-| Forgot password | `/account/forgot-password` | `Account.ForgotPasswordComponent` |
-| Reset password | `/account/reset-password` | `Account.ResetPasswordComponent` |
-| Profile | `/account/manage` | `Account.ManageProfileComponent` |
+| `/account/login` | `Account.LoginComponent` | Login |
+| `/account/register` | `Account.RegisterComponent` | Registration |
+| `/account/forgot-password` | `Account.ForgotPasswordComponent` | Send reset link |
+| `/account/reset-password` | `Account.ResetPasswordComponent` | Reset password from a link |
+| `/account/manage` | `Account.ManageProfileComponent` | My account |
+| Personal-information tab | `Account.PersonalSettingsComponent` | Profile fields |
+| Password tab | `Account.ChangePasswordComponent` | Change local password |
 
-The profile requires authentication. Local login and registration visibility follow the backend account settings. Code flow delegates login, registration and forgot password to the authorization server; reset-password links remain supported locally.
+## Permissions and configuration {#permissions-configuration}
 
-## Profile and extension behavior
+Public pages follow the backend account settings. My account requires sign-in.
 
-`provideAccountConfig()` overrides My account navigation to the local profile route. Without that override, OAuth opens the server profile page. [Authentication](/guide/authentication) explains the choice.
+### Settings, features and UI options
 
-Personal details and change password are profile tabs registered by `provideManageProfileTabs()`. Add custom tabs using Vue components, and use account form contributors for reusable customization. [Profile tabs](/customization/profile-settings) provides an example.
+| Kind | Name / option | Effect / default |
+| --- | --- | --- |
+| Setting | `Abp.Account.EnableLocalLogin` | Show local login |
+| Setting | `Abp.Account.IsSelfRegistrationEnabled` | Show self-registration |
+| UI option | `appName` | Backend application name used in email links; default `Vue` |
+| UI option | `redirectUrl` | Successful local-login destination; default `/` |
+| UI option | `twoFactorService` | Optional delivery/verification adapter for backend login challenges |
+| API address | `apis.AbpAccount.url` | Account API host; falls back to the default API |
 
-Second-factor login behavior depends on backend responses and delivery capabilities. Two-factor administration is not supplied by the open-source profile API.
+## Common customizations {#customizations}
+
+Use `createAccountRoutes(options)` with `editFormPropContributors` for `Account.PersonalSettingsComponent` and `ProfileDto` from `account-core/proxy`. Add an independent preference through `ManageProfileTabsService`; see [profile panels](/customization/profile-settings) for a complete example.
+
+For commercial profile security, use [Account Pro](./account-pro).

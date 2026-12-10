@@ -4,40 +4,30 @@ import Example from "../../examples/ModalExample.vue";
 
 # AbpModal
 
-`AbpModal` 用于需要保护未保存更改的编辑任务。Basic Theme 提供对话框、焦点管理和取消时的丢弃确认。
+以受控可见性与取消保护呈现聚焦编辑任务。
 
-## 编辑、保存与取消
+## 体验组件
 
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
 
 <<< ../../examples/ModalExample.vue
 
-修改标题后点击 Cancel、关闭按钮或 Esc，可以查看丢弃确认。Save 延迟 800 毫秒后保存本地状态。演示自行包含确认宿主，实际应用布局已经提供。
+编辑值后尝试取消、Escape 和保存。隔离示例自带确认宿主。
 
-需要验证与真实请求时，使用[模态表单示例](/zh/utilities/modals)。保存失败会保留对话框和已输入值。
+## 取消与完成任务
 
-## 关闭路径
+| 路径                             | 行为           |
+| -------------------------------- | -------------- |
+| 标题、Escape、背景、页脚 close() | 请求受保护取消 |
+| busy 时用户关闭                  | 被阻止         |
+| dirty 时用户关闭                 | 询问放弃       |
+| 设置 visible false               | 应用控制关闭   |
 
-| 操作                   | 行为                       |
-| ---------------------- | -------------------------- |
-| 页脚 `close()`         | 请求受保护的取消           |
-| 关闭按钮、Esc、背景    | 请求受保护的取消           |
-| 设置 `visible = false` | 应用主动关闭，跳过取消确认 |
-| busy 时的用户关闭      | 被阻止                     |
+取消使用页脚 close，保存成功直接改变可见性。为自定义、外部状态绑定 dirty，保存时绑定 busy；原生 input、change 也会被跟踪。
 
-取消按钮应调用 close()。保存成功后直接设为 false。如果 Cancel 直接赋值 false，就会绕过预期的丢弃保护。
+## 布局与事件
 
-## Dirty 与 busy
-
-对话框会记录内部原生输入变化。自定义控件、其他代码修改的状态还应绑定 dirty。重新打开前重置或载入表单。dirty 说明取消需要考虑更改，不代表字段有效。
-
-busy 保护用户关闭路径，自定义插槽内的控件仍需绑定 loading/disabled。只有明确希望直接取消的任务才使用 suppress-unsaved-changes-warning，它不跳过 busy 保护。
-
-## 布局与可访问性
-
-较宽表单可以设置 size 为 lg 或 xl，centered 用于垂直居中。header 内提供有意义的标题，没有标题时提供 aria-label。对话框会保持内部焦点，关闭后恢复焦点。避免独立的嵌套编辑对话框，丢弃问题可以交给确认宿主。
-
-init、appear、disappear 表示可见性生命周期，不表示 CSS 动画已完成。初始记录应由页面工作流加载，然后再展示可编辑表单。
+size 默认 md，sm、lg、xl、centered 调整布局。header 为对话框命名，也可提供 ariaLabel。init 每次打开在插入前触发，appear、disappear 报告可见性，主题管理焦点。[模态表单](/zh/utilities/modals)提供完整请求。
 
 <!-- component-contract:start -->
 

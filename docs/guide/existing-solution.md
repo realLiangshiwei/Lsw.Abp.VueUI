@@ -1,68 +1,40 @@
-# An existing solution
+# Use an existing solution
 
-`abpv switch-ui` adds a Vue UI to an ABP solution that already has one, or has none.
+`switch-ui` adds Vue to an existing ABP backend. It can preserve the current UI for incremental migration or rename it to a backup. It does not migrate Angular/React business components or install missing backend modules.
+
+## Inspect the conversion
+
+Commit or otherwise preserve your existing work. From the solution root:
 
 ```bash
-npx @lsw-abpvue/cli switch-ui                  # renames angular/ to angular.bak/ and adds vue/
-npx @lsw-abpvue/cli switch-ui --mode keep      # leaves the old UI where it is
-npx @lsw-abpvue/cli switch-ui --port 5173
-npx @lsw-abpvue/cli switch-ui --dry-run        # says what it would do to your files
+abpv switch-ui --dry-run
+abpv switch-ui --mode keep --port 5173
 ```
 
-## Project layout and safeguards
+The first command shows the proposed text changes and renames without applying them. The second keeps `angular/` and `react/` and creates Vue on a different port. Use default `replace` mode to rename those old UI directories aside. An existing target Vue directory is backed up in either mode. Existing backup names are preserved. A dirty Git tree is rejected unless `--force` is supplied; use it only when you have intentionally preserved that work.
 
-The standard project layout separates the backend and frontend:
+## Understand directory discovery
 
 ```text
 Acme.BookStore/
 ├── aspnet-core/
-├── angular/          # kept with --mode keep; otherwise renamed to angular.bak/
+├── angular/
 └── vue/
 ```
 
-Run the command from the project root, `aspnet-core/`, the existing frontend or their
-subdirectories. `--solution` accepts either the project root or backend directory.
-`--dir` is relative to the project root and must stay separate from the backend.
-Existing flat solutions are recognised without relocating their backend. `doctor` can
-also find the sibling backend when run from `vue/`.
+Run from this root, its backend/frontend directories or their descendants. `--solution` accepts the root or backend path. A flat backend layout is recognized and remains flat. `--dir` is relative to the project root and cannot escape it or overlap a separate `aspnet-core/` directory. In a flat layout, Vue occupies its own subdirectory under the root. The conversion selects module UIs from actual backend application/HTTP references, including PRO variants and optional exclusions.
 
-It edits files you already have, so:
+The [CLI handbook](/cli/#switch-ui) lists all generation flags. For a remote backend without local source, use `new --no-backend` instead, then configure the server manually.
 
-|                                             |                                                         |
-| ------------------------------------------- | ------------------------------------------------------- |
-| It stops on an uncommitted working tree     | Unless you pass `--force`. Your diff is the undo button |
-| It copies every file before editing it      | The copy is what a rollback puts back                   |
-| It edits JSON through an AST                | Comments, key order and formatting survive              |
-| It never touches a `.cs` file               | The backend's code is not its business                  |
-| It renames rather than deletes              | `angular/` becomes `angular.bak/`                       |
-| It puts everything back if it cannot finish | Half-applied is the one outcome worth ruling out        |
-| `--dry-run` prints every edit               | Including the ones to your backend's configuration      |
+## Synchronize the backend and client database
 
-## What it changes on the backend
+The CLI updates the relevant configuration for the frontend origin, client RootUrl, CORS, redirect allow-list and existing AngularUrl. It edits JSON with comments preserved, does not change C# implementation code, backs up changed files and rolls back its file changes on failure.
 
-The same three values `abpv new` writes, and for the same reason: without them nothing
-can sign in.
+These settings and the **persisted OpenIddict client** are separate. Run the solution's DbMigrator from its own project directory after conversion. When keeping two UIs, ensure their origins and callback URLs are both allowed and their ports differ. Restart the API/authentication hosts after configuration changes.
 
-|                                   |                                                               |
-| --------------------------------- | ------------------------------------------------------------- |
-| The OpenIddict client's `RootUrl` | What the data seeder builds the redirect URIs from            |
-| `CorsOrigins`                     | The frontend's origin, on every host that answers it          |
-| `RedirectAllowedUrls`             | Where the identity server is allowed to send the visitor back |
+With `--skip-backend-config`, synchronize those values yourself. Selected Chat/File/CMS supplemental texts are output under the frontend's `.abpvue/backend-localization/` for manual merge. An OSS-only application does not need these dictionaries. Adding a UI block cannot create backend policies or features that the solution does not provide.
 
-A value that is already right is left alone — including the empty entry the official
-template leaves after a trailing comma, which is semantically nothing and not worth a
-diff.
-
-Re-run the data seeder afterwards (`dotnet run` in the `DbMigrator` project): the
-OpenIddict client is seeded, so the new redirect URIs only reach the database that way.
-
-## Keeping both UIs
-
-`--mode keep` leaves `angular/` where it is and adds `vue/` beside it. Both can run at
-once if they are on different ports and both origins are allowed — useful while you move
-page by page.
-
-## Afterwards
+## Start and verify Vue
 
 ```bash
 cd vue
@@ -71,14 +43,10 @@ pnpm abpv doctor
 pnpm dev
 ```
 
-If sign-in fails, `doctor` names which of the ten usual mismatches it is and prints the
-command that fixes it.
+Open the printed URL, log in, refresh, open a permitted module, inspect My account and log out. If sign-in fails, check browser requests to the API and authorization server. For separate auth-server solutions, preserve the distinction between API address and issuer.
 
-Open the frontend URL printed by Vite, then click **Login** in the top-right navbar.
-The default flow opens the backend's login page and returns to Vue after authentication.
+The generated frontend includes module UIs, not a translation of your existing application pages. Move business pages deliberately: generate your application proxy, build Vue routes and retain backend DTO/policy/localization names. [Angular migration](./angular-migration) explains the differences.
 
-To add a page for an entity already on the backend, follow [A CRUD page](./crud-page).
-The BookStore sample uses `pnpm abpv proxy add --module app` and `pnpm abpv generate Book`
-from `vue/`, before starting `pnpm dev`. If the server is already running, stop and
-restart it after generation. Append `--insecure` to each command for a local development
-certificate that Node does not trust.
+## Resume or undo integration
+
+If a generation phase fails, inspect its reported phase and file changes before retrying. Backups help recover files, but package installation/database seeding are separate actions. To return to your previous UI, restore the reviewed configuration changes and original frontend directory, and reseed/reconfigure client URLs when needed. Keep existing source and data until the replacement has passed your own application checks.

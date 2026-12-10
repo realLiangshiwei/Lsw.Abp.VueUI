@@ -4,27 +4,21 @@ import Example from "../examples/TabListExample.vue";
 
 # AbpTabList
 
-`AbpTabList` renders tab navigation. The enclosing page owns the selected name and panel content.
+Select a named panel with vertical or horizontal tabs.
 
-## Switch a panel
+## Try it
 
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
 
 <<< ../examples/TabListExample.vue
 
-Each tab has a stable `name`; its text is a localization key or a key with fallback text. The model holds the selected name, not an array index.
+Switch panels by pointer or keyboard. The page renders the selected content.
 
-## Orientation and keyboard
+## Names, orientation and panels
 
-The default orientation is vertical, suitable for settings beside a panel. Use horizontal for a compact group above content. Up/Down navigate vertical tabs; Left/Right navigate horizontal tabs with direction awareness. Home and End select the first and last tabs.
+The model holds a stable tab name. Text is a localization parameter and the label slot receives item. Orientation defaults vertical; arrow keys follow orientation/direction and Home/End select the ends.
 
-Initialize the model to a visible name. If permission changes remove the selected tab, choose another visible name in the page. A list with no selected item may leave every tab outside the normal tab order.
-
-## Render the content
-
-The component does not mount panels automatically. Render a corresponding region with an accessible name, as in the example. A custom label slot receives `{ item }`; retain meaningful text when adding badges or icons.
-
-Use `v-if` to mount only the selected panel when every visit should reload its state. Use your own state/cache policy if unsaved edits must survive tab changes. For contributed profile/settings components and their services, see [profile and settings tabs](/customization/profile-settings).
+The page supplies panel components and keeps a valid selected name when items change. Use v-if for fresh state or KeepAlive for cached panels. [Profile/settings tabs](/customization/profile-settings) shows host registration and refresh.
 
 <!-- component-contract:start -->
 

@@ -1,39 +1,66 @@
 # 设置管理
 
-模块与宿主可以扩展页签树的设置页面。
+## 用途与界面 {#screens}
 
-## 安装与注册
+设置管理按分类组织管理设置，默认提供邮件、账户、时区；已安装模块可以加入 Chat、SaaS、CMS Pro 等分类。分类切换时保留已打开面板。
+
+| 分类 | 界面 |
+| --- | --- |
+| 邮件 | SMTP 值、测试邮件 |
+| 账户 | OSS 本地登录/自行注册值，商业编辑器由账户 Pro 提供 |
+| 时区 | UTC 时钟后端的时区选择 |
+
+<DocsImage src="/images/modules/settings-email.png" alt="设置管理中的邮件设置" :width="1440" :height="1000" />
+
+## 接入 {#integration}
+
+CLI 创建项目时会接入选中的模块。手工新增时，先准备[共用宿主](./manual-integration)，安装下面的包，再把模块注册合入宿主。
 
 ```bash
 pnpm add @lsw-abpvue/setting-management
 ```
 
 ```ts
-import { provideSettingManagementConfig } from '@lsw-abpvue/setting-management/config';
 import { lazyRoutes } from '@lsw-abpvue/core/router';
+import { provideSettingManagementConfig } from '@lsw-abpvue/setting-management/config';
 
-const moduleConfig = provideSettingManagementConfig();
-const moduleRoute = lazyRoutes('/setting-management', () =>
-  import('@lsw-abpvue/setting-management').then(module => module.createSettingManagementRoutes()),
-);
+const providers = [provideSettingManagementConfig()];
+const routes = [
+  lazyRoutes('/setting-management', () =>
+    import('@lsw-abpvue/setting-management').then(module => module.createSettingManagementRoutes()),
+  ),
+];
 ```
 
-将 `moduleConfig` 放入启动提供者，`moduleRoute` 放入路由数组。后端需要安装对应 ABP 模块。
+## 路由与 key {#routes-keys}
 
-## 路由与 key
-
-| 页面 | 路由 | Key |
+| 路由 / 区域 | 组件 key | 用途 |
 | --- | --- | --- |
-| 设置 | `/setting-management` | `SettingManagement.SettingsComponent` |
+| `/setting-management` | `SettingManagement.SettingManagementComponent` | 分类树与当前面板 |
 
-## 权限与配置
+## 权限与配置 {#permissions-configuration}
 
-邮件使用 `SettingManagement.Emailing`，发送测试使用 `SettingManagement.Emailing.Test`。时区使用 `SettingManagement.TimeZone` 并要求后端启用时区能力。页签按权限、功能与 API 可用性显示。
+### 权限
 
-## 行为与定制
+| 策略 | 界面操作 |
+| --- | --- |
+| `SettingManagement.Emailing` | 邮件分类 |
+| `SettingManagement.Emailing.Test` | 发送测试邮件 |
+| `SettingManagement.TimeZone` | 时区分类 |
+| `AbpAccount.SettingManagement` | 可编辑商业账户设置 |
 
-提供邮件、账户和时区页签。默认账户页签只读显示本地登录与自注册设置，开源账户模块没有更新它们的端点。宿主可用可写适配器替换 `/config` 的 `AccountSettingsService`，要求的策略应匹配自定义 API。先注册设置配置，再注册功能配置。自定义页签使用 `SettingTabsService`，见[资料与设置页签](/zh/customization/profile-settings)。
+### 设置、功能与 UI 选项
 
-服务和 DTO 从 `@lsw-abpvue/setting-management/proxy` 导入。启动配置从包的 `/config` 入口导入，页面贡献者传给对应路由工厂。
+| 类别 | 名称 / 选项 | 作用 / 默认值 |
+| --- | --- | --- |
+| 功能 | `SettingManagement.Enable` | 设置菜单要求 true 且有可见分类，缺值为 false |
+| 功能 | `SettingManagement.AllowChangingEmailSettings` | 租户编辑邮件要求 true，宿主不受此项限制 |
+| 后端时钟 | `clock.kind` | 为 `Utc` 时显示时区分类 |
 
-各类别在内存中保留未保存的编辑。切回类别时重新读取当前设置，保留已编辑字段并更新未编辑字段。身份、租户或可见类别变化会清理缓存实例。自定义类别可使用 Vue 的 `onActivated`，或从 `/config` 导入 `useSettingTabRefresh`，在首次加载后再次进入时刷新。通过 `useSettingDraft` 注册修改状态，可接入页面的未保存修改保护。
+OSS 账户分类只读；在设置管理之后加入[账户 Pro 管理员配置](./account-pro#integration)可使用相应编辑器。
+
+## 常见定制 {#customizations}
+
+通过 `/config` 的 `SettingTabsService` 增加分类，`name` 标识分类，`order`、`parentName`、`requiredPolicy`、`visible` 控制位置和可用性。
+
+自定义面板可注册 `useSettingDraft(() => form.dirty)` 和 `useSettingTabRefresh(...)`；后者跳过首次激活，因此保留初始读取。[设置面板](/zh/customization/profile-settings)提供完整 Printing 面板及注册。

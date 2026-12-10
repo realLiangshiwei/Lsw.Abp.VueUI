@@ -1,37 +1,33 @@
 # 包结构
 
-包之间通过 peerDependencies 依赖。DI token 是 Symbol，依赖树中两份物理 core 副本会为同一服务产生不同 Symbol，造成难以定位的注入失败。
+按所需代码选择入口：启动配置、延迟页面或类型化 HTTP 客户端。框架包通过 peer 共享依赖。
 
-## 分层
+## 公开入口
 
-| 包 | 允许依赖 |
+| 入口 | 内容 |
 | --- | --- |
-| utils | 无 |
-| core | vue、vue-router（peer）、utils |
-| oauth | core、oidc-client-ts |
-| theme-shared | **仅 core**，禁止 UI 库，包括 reka-ui |
-| components | core、theme-shared（peer）、@tanstack/vue-table |
-| theme-basic | theme-shared、account-core、reka-ui、配套 @internationalized/date、Bootstrap CSS |
-| 业务模块 UI | 上述层与平级模块，禁止主题实现 |
+| @lsw-abpvue/identity/config | 启动与菜单配置 |
+| @lsw-abpvue/identity | 路由、页面与扩展契约 |
+| @lsw-abpvue/identity/proxy | 服务与 DTO |
+| 已导出的 /common | 轻量共享 token、模型 |
 
-## 次级入口
+config 可以注册延迟设置组件，业务页在导航时加载。create-lib 为新模块采用同样入口结构。
 
-```
-@lsw-abpvue/identity          the pages, lazily
-@lsw-abpvue/identity/config   the menu entries, at startup
-@lsw-abpvue/identity/proxy    the generated services
-```
+## 依赖层次
 
-三类入口用于不同时间。Identity config 注册导航，不加载页面；其他 config 入口可能包含懒加载页签，选择加载内容时查看包入口。
+| 层次 | 职责 |
+| --- | --- |
+| utils / core | 工具、DI 与框架状态 |
+| oauth | 认证集成 |
+| theme-shared | 依赖 Core 的 UI、服务契约 |
+| components | 表格、表单与扩展组合 |
+| theme-basic | 具体控件、布局及视觉依赖 |
+| 业务模块 | 模块路由、页面、配置与代理 |
 
-abpv create-lib 为自定义模块生成相同的三个入口。
+模块导入共享 UI 契约，主题持有自身 UI 库。纯映射入口 core/object-extensions 供运行时控件与 CLI 诊断共用。
 
-@lsw-abpvue/core/object-extensions 是无 Vue 或 DI 导入的纯映射入口。运行时组件与 Node CLI 共用它，诊断与控件使用同一属性映射。
+## 构建可复用包
 
-## 消费者要求
+将平级框架包声明为 peer，让宿主解析每个 Symbol token 的同一实例。包发布 ESM、声明与导出的样式，修改公开入口时验证打包产物。
 
-仅 ESM，设置 type: module，声明由 vue-tsc 生成。moduleResolution 的 bundler、node16、nodenext 均可解析；CI 在工作区外安装打包产物并编译检查。
-
-## SSR 约束
-
-core 通过 WindowService、DocumentService、StorageService、CookieService 访问浏览器环境；单例状态放在服务实例，不放模块级变量。目前没有服务端渲染器，这些约束保留后续支持的可能性。
+[模块开发](/zh/development/module-development)说明创建和宿主安装，[DI](./dependency-injection)说明实例归属，[测试](/zh/development/testing)说明消费检查。

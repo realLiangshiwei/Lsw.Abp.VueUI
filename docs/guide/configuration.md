@@ -1,31 +1,24 @@
-# Configuration
+# Environment configuration and options
 
-Where the backend URL comes from, and how to change it without building again.
+The environment describes the host deployment: backend addresses, application identity and authentication configuration. It is distinct from the backend's session-specific application configuration. Resolve it before creating the app, then pass it to `provideAbpCore(withOptions({ environment }))`.
 
-## Three levels, in order
+## Runtime configuration model
 
-```
-public/dynamic-env.json     read at runtime, before the application starts
-  ↓ (or /getEnvConfig, for a backend that serves the configuration itself)
-VITE_API_URL, VITE_AUTH_URL, VITE_APP_URL
-  ↓
-src/env.ts                  what this build was born with
-```
-
-The first level is why the same build can be deployed to development, staging and
-production: the file is served next to the application rather than compiled into it, so
-changing it is an edit, not a release.
+A generated application separates `src/env.ts` defaults, build-time `VITE_*` values and the deployed `public/dynamic-env.json`. The runtime file lets one build run in several environments. Its contents are delivered to the browser and must contain only public client configuration.
 
 ```json
 {
-  "apis": { "default": { "url": "https://api.example.com" } },
+  "apis": {
+    "default": { "url": "https://api.example.com" },
+    "FileManagement": { "url": "https://files.example.com" }
+  },
   "application": { "name": "BookStore", "baseUrl": "https://app.example.com" },
   "production": true,
   "oAuthConfig": {
     "issuer": "https://auth.example.com",
     "clientId": "BookStore_App",
-    "scope": "offline_access BookStore",
     "responseType": "code",
+    "scope": "offline_access BookStore",
     "redirectUri": "https://app.example.com",
     "postLogoutRedirectUri": "https://app.example.com",
     "silentRefreshRedirectUri": "https://app.example.com/silent-renew.html"
@@ -33,63 +26,74 @@ changing it is an edit, not a release.
 }
 ```
 
-::: warning Two things a deployment gets wrong
-`dynamic-env.json` has to be served as `application/json`, and it must not be caught by
-the SPA fallback that rewrites unknown paths to `index.html`. A frontend that receives
-HTML where it expected JSON falls through to the next level silently, which looks like
-"it ignored my configuration".
-:::
+API URL and issuer are deliberately separate. A single host may serve both, while a tiered solution uses different API and identity-server addresses. `application.baseUrl` describes the frontend, not either backend.
 
-## What the fields mean
+## Loading and merge order
 
-| | |
-| --- | --- |
-| `apis.default.url` | The backend. Every generated service sends here unless its module names another API |
-| `apis.<name>.url` | A module that lives on its own host. The name is ABP's `remoteServiceName` |
-| `application.name` | Application name and browser title |
-| `application.baseUrl` | Where the frontend is served, which is what the redirect URIs are built from |
-| `oAuthConfig.issuer` | The identity server. The same host as the API in a single-host template |
-| `oAuthConfig.responseType` | `code` hands the visitor to the identity server's login page. Anything else uses the account module's own form, over the password flow |
-| `oAuthConfig.scope` | `offline_access` is what makes a refresh token possible |
-| `oAuthConfig.metadataUrl` | Optional discovery URL; the development template points it at the same-origin proxy |
-| `oAuthConfig.metadataSeed` | Optional token, revocation, user-info and JWKS endpoint overrides |
+The loader deep-merges, from lowest to highest priority: framework defaults, `defaults`, recognized environment variables, and one valid deployed response. It tries `/dynamic-env.json` first and `/getEnvConfig` only when the first is unavailable/invalid; it does not merge both remote responses.
 
-The default localization resource comes from backend application configuration. Configure the addresses for each deployed environment.
+```ts
+import { loadRuntimeConfig } from '@lsw-abpvue/core';
 
-## Which login the visitor sees
-
-`responseType: 'code'` is the authorization code flow with PKCE: the visitor is sent to
-the identity server, signs in there, and comes back. This is the default, and the one to
-use in production.
-
-Anything else uses the account module's own login form and the resource owner password
-flow. It keeps the visitor on your site, at the cost of your application handling the
-password. ABP's own two-factor and lockout responses are handled either way.
-
-## Environment variables
-
-Useful in development, where a `.env.development` is easier than editing JSON:
-
-```bash
-VITE_API_URL=https://localhost:44305
-VITE_AUTH_URL=https://localhost:44305
-VITE_APP_URL=http://localhost:4200
+const environment = await loadRuntimeConfig({
+  url: '/dynamic-env.json',
+  fallbackUrl: '/getEnvConfig',
+  defaults: {
+    application: { name: 'BookStore' },
+    production: false,
+    apis: { default: { url: 'https://localhost:44300' } },
+  },
+});
 ```
 
-They are read only where `dynamic-env.json` said nothing, so a deployment's file always
-wins.
+Only `VITE_API_URL`, `VITE_AUTH_URL` and `VITE_APP_URL` are mapped by this loader. They fill default API URL, issuer and frontend baseUrl respectively; they do not synthesize every callback URL. A non-object response, failed JSON parse or non-success status causes that source to be ignored. An SPA fallback returning index.html with status 200 is therefore not a valid configuration file.
 
-## Development proxy
+## Addresses and named APIs
 
-The generated Vite application sends default API requests through `/api` on its own
-origin. Discovery, token, revocation, user-info and JWKS requests use the frontend's
-`/.well-known` and `/connect` proxy routes. The real issuer remains unchanged, and browser
-login and logout redirects still go to the authentication server.
+| Field | Consumer |
+| --- | --- |
+| `apis.default.url` | Requests without a matching named API |
+| `apis.<name>.url` | Proxies/RestConfig selecting that remote service |
+| `application.name` | Application branding and default document-title suffix |
+| `application.baseUrl` | Frontend location and URL tenant-resolution template |
+| `oAuthConfig.issuer` | Browser identity-server navigation and protocol configuration |
+| `redirectUri` / `postLogoutRedirectUri` | Registered SPA login/logout destinations |
+| `silentRefreshRedirectUri` | Static silent-renew callback URL |
 
-`VITE_API_URL` and `VITE_AUTH_URL` select the proxy targets independently. Named APIs keep
-their explicitly configured URLs. This transformation runs only in Vite development;
-production builds use the runtime configuration's real service URLs.
+Names are exact keys, such as `FileManagement`; package names and URL prefixes are not automatically API names. `EnvironmentService.getApiUrl(name)` falls back to the default URL when that name is absent. Check the proxy's remote service name when an isolated module unexpectedly calls the main host.
 
-## Changing the port
+## Core options and their defaults
 
-During initial integration, use `switch-ui --port <n>`. For an already generated Vue app, synchronize its Vite and runtime configuration with backend CORS and seeded callback URLs, then run DbMigrator and doctor.
+| `withOptions` option | Default | Purpose |
+| --- | --- | --- |
+| `skipGetAppConfiguration` | false | Host owns bootstrap configuration loading |
+| `skipInitAuthService` | false | Host owns authentication initialization |
+| `sendNullsAsQueryParam` | false | Serialize explicit null query values as `null` |
+| `tenantKey` | `__tenant` | Tenant transport/query key |
+| `othersGroup` | `AbpUi::OthersGroup` | Default navigation group label |
+| `disableProjectNameInTitle` | false | Omit application suffix on titled routes |
+| `uiLocalization` | absent | Optional culture JSON files and base path |
+
+Options affect framework behavior; arbitrary extra environment properties are host-owned data. `uiLocalization` concerns localization input, not enabled backend languages. Skip options require a replacement initialization flow and should not be used merely to hide connection failures.
+
+## Development proxies and production
+
+The generated Vite host rewrites the default API to a same-origin development path and proxies protocol back-channel endpoints. The original issuer still determines browser login/logout navigation. Named APIs preserve their explicit addresses. These transformations live in the generated development adapter and do not run in production.
+
+`metadataUrl` and `metadataSeed` can override discovery/back-channel endpoints without changing the issuer's redirect identity. Use the generated adapter instead of indiscriminately replacing issuer with localhost. In production configure browser-reachable HTTPS endpoints, CORS, callbacks, SPA routing and the runtime JSON content type together; see [deployment](/development/deployment).
+
+## Read and replace the effective environment
+
+EnvironmentService.getEnvironment returns the current environment and getEnvironment$ returns a computed reference. setState replaces it; requests resolve API addresses when sent. Consumers that already captured options or protocol clients keep those instances.
+
+loadRuntimeConfig accepts url, fallbackUrl, defaults, fetch and env. Use fetch for a controlled transport and extend the host loader for additional configuration sources.
+
+## Changing ports and tenant addresses
+
+A frontend port/base-path change affects runtime application URL, explicit OAuth callbacks, server CORS and seeded client registration. The initial CLI `--port` keeps generated values together; editing only Vite's port later cannot update the backend database.
+
+Domain tenancy uses `{0}` templates in selected environment fields. The resolver rewrites API fields, application baseUrl, issuer and redirectUri; arbitrary URLs and post-logout URI are not universally rewritten. Configure and inspect those addresses explicitly. [Multi-tenancy](/core/multi-tenancy) explains the resolution sequence.
+
+## Inspect the merged environment
+
+Inspect the deployed JSON and EnvironmentService value to see the final merged configuration. [Deployment](/development/deployment) covers cache/base-path setup and [application state](/concepts/state) covers backend session values.

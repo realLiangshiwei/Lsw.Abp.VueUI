@@ -1,29 +1,24 @@
-# 配置
+# 环境配置与选项
 
-后端 URL 的来源，以及如何不重新构建就修改它。
+环境描述宿主部署，包括后端地址、应用标识和认证配置，与后端按会话提供的应用配置不同。创建应用之前先解析环境，再传给 `provideAbpCore(withOptions({ environment }))`。
 
-## 三层优先级
+## 运行时配置模型
 
-```
-public/dynamic-env.json     read at runtime, before the application starts
-  ↓ (or /getEnvConfig, for a backend that serves the configuration itself)
-VITE_API_URL, VITE_AUTH_URL, VITE_APP_URL
-  ↓
-src/env.ts                  what this build was born with
-```
-
-运行时文件与应用一起提供，不编译进构建，使相同产物能部署开发、预发布和生产环境。修改文件即可切换环境配置。
+生成应用区分 src/env.ts 默认值、构建时 VITE_* 值和部署时 public/dynamic-env.json。运行时文件让同一份构建产物用于不同环境，其内容会交给浏览器，因此只能包含公开客户端配置。
 
 ```json
 {
-  "apis": { "default": { "url": "https://api.example.com" } },
+  "apis": {
+    "default": { "url": "https://api.example.com" },
+    "FileManagement": { "url": "https://files.example.com" }
+  },
   "application": { "name": "BookStore", "baseUrl": "https://app.example.com" },
   "production": true,
   "oAuthConfig": {
     "issuer": "https://auth.example.com",
     "clientId": "BookStore_App",
-    "scope": "offline_access BookStore",
     "responseType": "code",
+    "scope": "offline_access BookStore",
     "redirectUri": "https://app.example.com",
     "postLogoutRedirectUri": "https://app.example.com",
     "silentRefreshRedirectUri": "https://app.example.com/silent-renew.html"
@@ -31,50 +26,74 @@ src/env.ts                  what this build was born with
 }
 ```
 
-::: warning 部署中常见的两项问题
-以 application/json 提供 dynamic-env.json，不能被返回 index.html 的 SPA 回退捕获。收到 HTML 后会回退下一配置层，看起来像忽略配置。
-:::
+API 地址和 issuer 有意分离：单宿主可以相同，分层方案则分别指向 API 与身份服务器。application.baseUrl 描述前端，不是这两个后端地址。
 
-## 字段含义
+## 读取与合并顺序
 
-| 字段 | 用途 |
-| --- | --- |
-| apis.default.url | 默认后端，生成服务未指定其他 API 时使用 |
-| apis.&lt;name&gt;.url | 独立模块宿主，name 对应 remoteServiceName |
-| application.name | 应用名称与浏览器标题 |
-| application.baseUrl | 前端地址，用于构造重定向 URI |
-| oAuthConfig.issuer | 身份服务器，单宿主方案中与 API 相同 |
-| oAuthConfig.responseType | code 使用身份服务器登录；其他值使用本地账户表单和密码流程 |
-| oAuthConfig.scope | offline_access 允许使用刷新令牌 |
-| oAuthConfig.metadataUrl | 可选发现 URL，开发模板指向同源代理 |
-| oAuthConfig.metadataSeed | 可选的令牌、撤销、用户信息和 JWKS 端点覆盖 |
+加载器按由低到高的优先级深合并：框架默认值、defaults、识别的环境变量，以及一份有效部署响应。先读 /dynamic-env.json，只有不可用或无效时才读 /getEnvConfig，不会把两份远程响应同时合并。
 
-默认本地化资源来自后端应用配置。为各部署环境配置地址。
+```ts
+import { loadRuntimeConfig } from '@lsw-abpvue/core';
 
-## 登录页面选择
-
-responseType: code 使用带 PKCE 的授权码流程：转到身份服务器登录，再返回。这是默认流程，也是生产环境应使用的流程。
-
-其他值使用账户模块自己的表单和资源所有者密码流程。用户留在应用，但应用需要处理密码。两类流程均处理 ABP 的两步验证与锁定响应。
-
-## 环境变量
-
-开发时可使用 .env.development：
-
-```bash
-VITE_API_URL=https://localhost:44305
-VITE_AUTH_URL=https://localhost:44305
-VITE_APP_URL=http://localhost:4200
+const environment = await loadRuntimeConfig({
+  url: '/dynamic-env.json',
+  fallbackUrl: '/getEnvConfig',
+  defaults: {
+    application: { name: 'BookStore' },
+    production: false,
+    apis: { default: { url: 'https://localhost:44300' } },
+  },
+});
 ```
 
-只填充 dynamic-env.json 未提供的值，运行时部署文件优先。
+加载器只映射 VITE_API_URL、VITE_AUTH_URL、VITE_APP_URL，分别填默认 API、issuer 和前端 baseUrl，不会自动构造全部回调地址。非对象响应、JSON 解析失败或非成功状态会使该来源被忽略，因此 SPA 返回 status 200 的 index.html 也不是有效配置文件。
 
-## 开发代理
+## 地址与具名 API
 
-生成的 Vite 应用通过自身源的 /api 发送默认 API 请求。发现、令牌、撤销、用户信息和 JWKS 请求使用前端 /.well-known、/connect 代理。真实 issuer 保持不变，浏览器登录、退出重定向仍去授权服务器。
+| 字段 | 使用者 |
+| --- | --- |
+| apis.default.url | 没有匹配具名 API 的请求 |
+| apis.&lt;name&gt;.url | 选择该远程服务的代理或 RestConfig |
+| application.name | 应用品牌与默认浏览器标题后缀 |
+| application.baseUrl | 前端位置及 URL 租户解析模板 |
+| oAuthConfig.issuer | 浏览器身份服务器导航与协议配置 |
+| redirectUri / postLogoutRedirectUri | 注册的 SPA 登录/退出目标 |
+| silentRefreshRedirectUri | 静态 silent-renew 回调 URL |
 
-VITE_API_URL 与 VITE_AUTH_URL 分别指定代理目标，具名 API 保留显式 URL。转换仅在 Vite 开发时运行，生产使用真实服务地址。
+名称必须精确匹配，例如 FileManagement，包名和 URL 前缀不会自动变成 API 名称。EnvironmentService.getApiUrl(name) 找不到该名称时回退默认地址，独立模块意外访问主宿主时应检查代理的远程服务名。
 
-## 修改端口
+## Core 选项与默认行为
 
-首次接入使用 switch-ui --port &lt;n&gt;。已有 Vue 应用须同时修改 Vite、运行时配置、后端 CORS 与种子回调 URL，再运行 DbMigrator 和 doctor。
+| withOptions 选项 | 默认值 | 用途 |
+| --- | --- | --- |
+| skipGetAppConfiguration | false | 宿主自行加载启动配置 |
+| skipInitAuthService | false | 宿主自行初始化认证 |
+| sendNullsAsQueryParam | false | 把显式 null 查询值序列化为 null |
+| tenantKey | __tenant | 租户传输/查询键 |
+| othersGroup | AbpUi::OthersGroup | 默认导航分组标签 |
+| disableProjectNameInTitle | false | 有标题路由省略应用后缀 |
+| uiLocalization | 未设置 | 可选文化 JSON 文件及其根路径 |
+
+选项控制框架行为，环境中的任意其他属性由宿主负责。uiLocalization 控制文案输入，不启用后端语言。跳过选项要求替代初始化流程，不能只用来隐藏连接失败。
+
+## 开发代理与生产地址
+
+生成的 Vite 宿主把默认 API 改为同源开发路径，并代理协议后台端点。原 issuer 仍决定浏览器登录、退出跳转，具名 API 保留显式地址。这些转换属于生成的开发适配器，不在生产运行。
+
+metadataUrl 和 metadataSeed 可以覆盖发现/后台端点，而不改变 issuer 的重定向身份。复用生成的适配器，不要把 issuer 一概替换为 localhost。生产部署应共同配置浏览器可达的 HTTPS、CORS、回调、SPA 路由和运行时 JSON 类型，见[部署](/zh/development/deployment)。
+
+## 读取与替换生效环境
+
+EnvironmentService.getEnvironment 返回当前环境，getEnvironment$ 返回计算引用。setState 替换环境，请求发送时解析 API 地址；已经取得选项或协议客户端的消费者继续使用原实例。
+
+loadRuntimeConfig 接受 url、fallbackUrl、defaults、fetch、env。fetch 用于受控传输，额外配置源可扩展宿主加载器。
+
+## 修改端口与租户地址
+
+前端端口或子路径变化会影响运行时应用地址、显式 OAuth 回调、后端 CORS 和种子客户端注册。首次 CLI --port 可以一起配置生成值，事后只改 Vite 端口不能更新后端数据库。
+
+域名租户在指定环境字段中使用 {0} 模板，解析器替换 API 字段、application.baseUrl、issuer 和 redirectUri，不会普遍替换任意 URL 或退出回调，应明确配置并检查。解析顺序见[多租户](/zh/core/multi-tenancy)。
+
+## 查看合并环境
+
+通过部署 JSON 与 EnvironmentService 值查看最终合并配置。[部署](/zh/development/deployment)说明缓存和基路径，[应用状态](/zh/concepts/state)说明后端会话值。

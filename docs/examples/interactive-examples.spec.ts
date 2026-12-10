@@ -69,6 +69,8 @@ function render(component: Component, providers: ProviderInput[] = []): VueWrapp
   const state = config.snapshot();
   config.setState({
     ...state,
+    currentUser: { ...state.currentUser, id: 'example-user', isAuthenticated: true },
+    auth: { grantedPolicies: { 'AbpIdentity.Users': true } },
     localization: {
       ...state.localization,
       currentCulture: { ...state.localization.currentCulture, cultureName: 'en' },
@@ -224,6 +226,7 @@ describe('documentation interaction examples', () => {
   });
   it('formats calendar dates independently of local timezone conversion', () => {
     expect(formatCalendarDate('2026-10-04', 'en-US')).toBe('Oct 4, 2026');
+    expect(formatCalendarDate('0001-01-01', 'en-US')).toBe('Jan 1, 1');
     expect(formatInstant('invalid', 'en-US', 'UTC')).toBe('—');
   });
 });

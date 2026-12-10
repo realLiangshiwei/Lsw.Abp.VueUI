@@ -12,7 +12,7 @@ export function formatCalendarDate(value: string, culture: string): string {
   // UTC is used only to format a date-only value without shifting the calendar day.
   const [year, month, day] = value.split('-').map(Number);
   if (!year || !month || !day) return '—';
-  return new Intl.DateTimeFormat(culture, { dateStyle: 'medium', timeZone: 'UTC' }).format(
-    new Date(Date.UTC(year, month - 1, day)),
-  );
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return new Intl.DateTimeFormat(culture, { dateStyle: 'medium', timeZone: 'UTC' }).format(date);
 }

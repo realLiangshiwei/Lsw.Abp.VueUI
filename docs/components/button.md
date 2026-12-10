@@ -4,31 +4,21 @@ import Example from "../examples/ButtonExample.vue";
 
 # AbpButton
 
-Use `AbpButton` for commands in a page or dialog. It follows the selected theme and renders a native button, with loading, disabled, size and icon states.
+Use AbpButton for page and form commands with consistent icons, variants and loading state.
 
-## Save without repeated clicks
-
-Copy this component into a page. Click Save to see the loading state; the example updates local state after an 800 ms delay. Replace that delay with the application's request.
+## Try it
 
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
 
 <<< ../examples/ButtonExample.vue
 
-## Choose a variant
+Save updates local state after a short delay. Compare loading and disabled actions.
 
-Use `variant="primary"` for the main command, `secondary` for cancellation, and `danger` for destructive commands. `outline` keeps the same semantic color with an outlined surface. `size="sm"` fits a toolbar; `lg` fits a prominent entry point. `block` fills the available width.
+## Submit and loading
 
-The default button type is `button`. Inside a form, set `type="submit"` and handle the form's `submit` event. This also lets Enter submit from an input. Keep the save guard in the handler because code can call it independently of a click.
+Type defaults to button. Inside a form, use type="submit" and handle the form’s submit event. Loading displays progress, disables the button and sets aria-busy; reset it when the command completes.
 
-## Loading and failures
-
-`loading` displays a spinner, disables the native button and sets `aria-busy`. `disabled` prevents the command without showing progress. Reset loading in `finally`; only clear form values after a successful request. The button does not start requests, report failures or confirm deletions itself.
-
-## Icons and labels
-
-Use `icon-class="bi bi-plus"` with Bootstrap Icons, or the `icon` slot for your own icon. Keep decorative icons hidden from screen readers. An icon-only button needs `aria-label`; a tooltip alone is not an accessible name. The default label stays visible during loading. A custom icon slot controls its own loading appearance.
-
-See [form submission](/utilities/forms), [confirmations](/utilities/notifications) and [page toolbars](/components/page-toolbar).
+Use primary, secondary or danger for intent. Outline, size and block adjust appearance. Icon-class selects an icon font; the icon slot supplies custom rendering. Give an icon-only button aria-label. [Form submission](/utilities/forms) shows a complete request.
 
 <!-- component-contract:start -->
 

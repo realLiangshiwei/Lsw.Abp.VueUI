@@ -4,29 +4,21 @@ import Example from "../examples/PaginationExample.vue";
 
 # AbpPagination
 
-`AbpPagination` controls page number and page size. It receives the total number of records, not the number of pages.
+Bind a zero-based page and page size to a server query.
 
-## Page and record range
+## Try it
 
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
 
 <<< ../examples/PaginationExample.vue
 
-Try another page and page size. The UI starts at page 1; the bound `page` starts at 0. The output shows the request values that correspond to the visible page.
+Change page/size and compare the request offsets. Visible page numbers start at 1.
 
-## Bind to a list
+## Connect the list
 
-Use `v-model:page="list.page.value"`, `v-model:page-size="list.maxResultCount.value"` and the query's total count. `useListService` handles refetching when these values change. For a manually managed list, reset page to zero on a size/filter change and issue the request yourself.
+Bind page to list.page.value, pageSize to list.maxResultCount.value and total to the returned totalCount. Enable showSizeSelector for the size dropdown and use positive pageSizes accepted by the endpoint.
 
-Enable `show-size-selector` explicitly to show the page-size dropdown. `pageSizes` sets its choices. Use positive sizes appropriate for the backend's maximum limit. The pagination does not slice data or send requests.
-
-## Summary and empty results
-
-The standalone pager does not render “Showing 1 to 10 of 47 entries”. Calculate it in the caller as in the example, or localize `AbpUi::PagerInfo{0}{1}{2}`. Use zero for both range bounds when the total is zero. A server page can contain fewer items than requested; use the actual items length for its final bound.
-
-`AbpExtensibleTable` already renders the range and pager together. Avoid adding a second pager under it. If deleting the last item leaves the current page outside the total, move back to a valid page and reload.
-
-See [lists](/utilities/lists) and [data table](/components/data-table).
+The caller renders any record-range sentence; ExtensibleTable includes its own summary/pager. After deleting the last row on a page, the page command selects a valid remaining page. See [lists](/utilities/lists).
 
 <!-- component-contract:start -->
 

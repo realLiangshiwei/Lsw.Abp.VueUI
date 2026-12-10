@@ -15,9 +15,7 @@ pnpm build
 | `config/src/` | The menu entries and the permission names. Imported at startup, so it holds no component |
 | `proxy/src/` | Where `abpv proxy add --target proxy/src` writes the generated services |
 
-Three entry points, because an application needs the menu before it needs the pages: an
-application that never opens this module still pays for `config`, and it is a few hundred
-bytes.
+The host imports `/config` at startup and loads pages lazily. Keep configuration independent of page and concrete-theme imports. Verify runtime and declaration files for all three entries in a packed consumer.
 
 ## Wiring it into an application
 
@@ -31,8 +29,7 @@ lazyRoutes('/sample', () => import('@lsw-abpvue/template-lib').then(m => m.creat
 
 ## Making it extensible
 
-The page renders through `AbpExtensibleTable` and `AbpExtensibleForm`, so a host adds a
-column without touching this package:
+The page uses `AbpExtensibleTable`, `AbpPageToolbar` and `AbpRecordModal`; its editor connects create/edit form contributions. A host can add a column without changing the package:
 
 ```ts
 createSampleRoutes({
@@ -58,6 +55,12 @@ extensions, then the host's contributors.
    it, so pick it once.
 3. Give the backend's localization resource the texts the page asks for: `Sample::Name`,
    `Sample::Menu:Sample` and `Sample::DeletionConfirmationMessage`.
+
+## Host contract and verification
+
+The starter endpoint, policy and DTO are examples. Replace them together with the actual backend module contract and generated proxies. Preserve stable component keys once consumers depend on them. Import shared controls through theme contracts and supply token-owning framework packages as peers so the host has one instance.
+
+Build and pack the library, install its archive into a separate frontend, register lightweight configuration and lazy routes, then test a real request and a host contributor. Source-release consumers also need the published source trees and their direct dependencies. See [module development](https://abpvue.liangshiwei.com/development/module-development) for the provider/resolver/page-command model and a complete example.
 
 ## License
 

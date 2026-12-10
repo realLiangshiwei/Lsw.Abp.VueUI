@@ -1,0 +1,14 @@
+{
+  "viewport": {
+    "width": 960,
+    "height": 620
+  },
+  "command": "DOCS_BASE_URL=http://127.0.0.1:5180 node scripts/capture-customization-media.mjs",
+  "examples": [
+    "docs/examples/CustomizationActionsExample.vue",
+    "docs/examples/CustomizationFieldsExample.vue",
+    "docs/examples/CustomizationWrapperExample.vue",
+    "docs/examples/ui-extension-workspace.vue"
+  ],
+  "data": "Local in-memory examples using the documented Vue components and extension APIs."
+}

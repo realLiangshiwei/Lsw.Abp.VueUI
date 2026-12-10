@@ -1,30 +1,37 @@
+<script setup>
+import Example from "../../examples/ui-extension-workspace.vue";
+</script>
+
 # AbpPageToolbar
 
-AbpPageToolbar 用于可复用模块基于扩展的页面。单个应用自己拥有的业务页面，通常直接定义列、按钮和表单状态即可。
+显示可复用页面的工具栏贡献操作。
 
-## 渲染贡献的页面命令
+## 体验组件
+
+<ClientOnly><DocsDemo :example="Example" note="本例仅操作本地内存，重新加载会重置数据。" /></ClientOnly>
+
+<<< ../../examples/ui-extension-workspace.vue
+
+New 解析作用域页面命令并打开编辑器。
+
+## 操作数据与呈现
+
+data 默认空数组，在 PropData.record 表示当前页记录。所选 id 操作使用页面选择 token 或状态，getInjected 解析作用域命令。
+
+text 为稳定标识，displayText 改标签。component 接收操作数据以呈现复合控件，action 插槽接收 action、data 供本地覆盖；自定义控件自行连接交互。permission、visible 过滤操作，busy 与刷新由命令负责，见[工具栏定制](/zh/customization/toolbar-actions)。
+
+## 接入后端
+
+安装[教学 catalogue 后端](/zh/development/example-backend)，再注册下面的扩展提供者与页面。正常应用布局已提供反馈宿主。
+
+<details>
+<summary>完整服务端接入示例</summary>
 
 <<< ../../examples/catalog-extensions.ts
 
 <<< ../../examples/CatalogModulePage.vue
 
-完整集成假定 /api/app/documentation-catalog 支持 GET 列表、POST 创建、PUT 更新和 DELETE，记录包含 id/name，可选 concurrencyStamp/extraProperties。复制两个文件，把 catalogExtensions 加入已有启动 providers，并注册 CatalogModulePage 路由。默认项在页面挂载前注册，宿主贡献器在默认项之后注册。页面提供 CATALOG_PAGE 命令，不清空宿主贡献。包模块可按模块教程从路由解析阶段暴露贡献器选项。应用布局提供通知与确认宿主。
-
-## 数据与生命周期
-
-放在页面 toolbar 插槽中。data 是当前载入页，不是过滤条件的全部记录，也不是选中 id。贡献回调接收 PropData<readonly R[]>，通过 getInjected 获取页面服务。permission 和 visible 决定显示哪些命令。异步命令自行防止重复请求并刷新。导出所有匹配记录时应把过滤条件发送到后端导出端点，不能把当前 data 当作全部结果。
-
-## 扩展模块
-
-使用稳定的公开组件标识，例如 Catalog.BooksComponent，消费者通过同一标识注册贡献器。修改 key 会改变扩展容器和偏好归属。贡献器按注册顺序执行，再次添加同名项不会自动替换。
-
-可复用模块应从公开入口暴露默认值与贡献器选项。启动和路由注册参见[模块教程](/zh/tutorials/module)，默认值、顺序和排查参见[扩展行为](/zh/customization/extension-behavior)。
-
-## 检查完整流程
-
-打开列表、创建有效记录、获取详情后编辑、先取消一次删除再确认一次。检查失败请求保留值，额外属性编辑后仍存在，刷新按预期保留或重置页码。最后增加一个宿主贡献器，确认默认项仍然只有一份。
-
-配套端点由[后端示例](/zh/tutorials/backend-examples)提供。复制目录服务，使用拥有 `AbpIdentity.Users` 权限的用户登录。它是宿主重启会清空的教学存储，不是框架内置业务 API。
+</details>
 
 <!-- component-contract:start -->
 

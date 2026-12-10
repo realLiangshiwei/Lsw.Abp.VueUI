@@ -1,45 +1,57 @@
-# Owning the source
+# Maintain package source
 
-A module's UI is an npm package until you want it in your repository.
+Local source release copies an installed package's published source into your application while preserving its import name. Choose it when contributors, slots or component replacement cannot express the required change and you are ready to maintain the copied implementation across upgrades.
+
+## Choose the customization boundary
+
+| Need | Prefer |
+| --- | --- |
+| Change module columns/actions/fields | Supported contributor options. |
+| Change one page or control implementation | Stable component replacement or a custom theme control. |
+| Change your generated business page | Edit the application page directly. |
+| Change package internals beyond those contracts | Release only the necessary package source. |
+
+Source release is not module installation. Install the package with your package manager and follow its module integration guide first. `abpv add-package` without `--with-source-code` rejects the operation and tells you to use the package manager.
+
+## Preview and release
+
+From the frontend directory:
 
 ```bash
-abpv add-package @lsw-abpvue/identity --with-source-code
-abpv add-package all,@lsw-abpvue/theme-basic --with-source-code
-abpv add-package --list-source-ready
+pnpm abpv add-package --list-source-ready
+pnpm abpv add-package @lsw-abpvue/identity --with-source-code --dry-run
+pnpm abpv add-package @lsw-abpvue/identity --with-source-code
+pnpm install
 ```
 
-The sources land in `packages/`, `tsconfig.json` gets a path that shadows the npm
-package, and **not a single import in your application changes** — the package name stays
-what it was.
-
-```
-your-app/
-├── packages/identity/          the source, yours now
-├── src/                        untouched: still imports @lsw-abpvue/identity
-├── tsconfig.json               paths: { "@lsw-abpvue/identity": ["./packages/identity/src"] }
-└── .abpvue/source-code.json    what was released, and at which version
+```text
+vue/
+├── packages/identity/
+├── src/
+├── tsconfig.json
+└── .abpvue/source-code.json
 ```
 
-## Install again afterwards
+Paths and build aliases resolve the original package name to local source, so application imports do not need a search-and-replace. Published runtime dependencies needed by that source become direct dependencies of the application. Reinstall before building: pnpm's strict dependency layout cannot rely on the old package's private node_modules tree once the source lives elsewhere.
 
-What the released package depended on becomes a dependency of your project. A package's
-own dependencies live under that package, and released source no longer does — with
-pnpm's layout, `packages/theme-basic` cannot see the `reka-ui` that
-`node_modules/@lsw-abpvue/theme-basic` was installed with. npm and yarn's flat layout
-would get away with it; pnpm will not, and being right on the strict one is what matters.
+The source record stores package, path and original release version. Existing destination directories are protected, and two scoped packages with the same basename cannot silently share a destination. Keep the reviewed source, aliases, manifest changes and record in version control.
 
-## What it costs
+## Release several packages deliberately
 
-A released package stops following releases. `abpv update` says so rather than pretending
-otherwise, and lists what was released at which version so you can bring fixes over by
-hand. `abpv doctor` says it too, every run.
+```bash
+pnpm abpv add-package all,@lsw-abpvue/theme-basic --with-source-code
+```
 
-That is the trade: source you can read and change, against upgrades you now do yourself.
-Release the one module you are actually customising, not all of them.
+`all` selects releasable module packages. Framework and theme packages require explicit names. The command needs installed packages; `new --skip-install --with-source-code ...` defers copying until after installation. See [CLI source release](/cli/#add-package) for command behavior.
 
-## Going back
+Do not release every package merely to adjust one page. The more implementation you own, the more upstream changes you need to compare manually. Preserve one shared instance of token-owning dependencies when combining copied and installed packages.
 
-Delete the directory under `packages/`, take its entry out of `tsconfig.json`'s `paths`
-and any corresponding build aliases, and out of `.abpvue/source-code.json`, and install again. The npm package was never
-removed from `dependencies` — the path only shadowed it — so there is nothing to put
-back.
+## Upgrade a local copy
+
+`abpv update` and `doctor` report released source. Update can summarize newer relevant package changelog sections, but it does not merge implementation changes, replace local files or advance the original source-version record. A changed npm version does not update the code selected by your local aliases.
+
+Compare the recorded baseline with the target source, apply relevant fixes and resolve your application changes. Then run types/build and the affected backend/browser workflows. Keep the source baseline and your reconciliation history clear; do not treat a changelog summary as an automatic migration.
+
+## Return to the installed package
+
+Remove the copied directory, its TypeScript paths and corresponding build aliases, and its entry in `.abpvue/source-code.json`. Keep or restore a compatible npm dependency and reinstall. Verify resolution uses the published package and that the application no longer depends on local-only modifications before deleting your recovery branch or backup.

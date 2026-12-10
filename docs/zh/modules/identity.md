@@ -1,38 +1,71 @@
 # 身份管理
 
-用户与角色 CRUD、搜索、角色分配和权限对话框。
+## 用途与界面 {#screens}
 
-## 安装与注册
+身份管理提供 OSS 用户和角色页面。用户编辑器加载角色选项及用户详情，再保存资料与角色关系。用户行和角色行可打开各自的权限对话框。
+
+<DocsImage src="/images/modules/identity-users.png" alt="Identity 用户管理页面" :width="1440" :height="1000" />
+
+| 界面 | 常用操作 |
+| --- | --- |
+| 用户 | 查询、新建、编辑、删除、分配角色、权限 |
+| 角色 | 新建/编辑角色、默认/公开标志、权限 |
+
+<DocsImage src="/images/modules/identity-roles.png" alt="Identity 角色管理页面" :width="1440" :height="1000" />
+
+## 接入 {#integration}
+
+CLI 创建项目时会接入选中的模块。手工新增时，先准备[共用宿主](./manual-integration)，安装下面的包，再把模块注册合入宿主。
 
 ```bash
-pnpm add @lsw-abpvue/identity
+pnpm add @lsw-abpvue/identity \
+  @lsw-abpvue/permission-management
 ```
 
 ```ts
-import { provideIdentityConfig } from '@lsw-abpvue/identity/config';
 import { lazyRoutes } from '@lsw-abpvue/core/router';
+import { provideIdentityConfig } from '@lsw-abpvue/identity/config';
 
-const moduleConfig = provideIdentityConfig();
-const moduleRoute = lazyRoutes('/identity', () =>
-  import('@lsw-abpvue/identity').then(module => module.createIdentityRoutes()),
-);
+const providers = [provideIdentityConfig()];
+const routes = [
+  lazyRoutes('/identity', () =>
+    import('@lsw-abpvue/identity').then(module => module.createIdentityRoutes()),
+  ),
+];
 ```
 
-将 `moduleConfig` 放入启动提供者，`moduleRoute` 放入路由数组。后端需要安装对应 ABP 模块。
+## 路由与 key {#routes-keys}
 
-## 路由与 key
-
-| 页面 | 路由 | Key |
+| 路由 / 区域 | 组件 key | 用途 |
 | --- | --- | --- |
-| 用户 | `/identity/users` | `Identity.UsersComponent` |
-| 角色 | `/identity/roles` | `Identity.RolesComponent` |
+| `/identity/users` | `Identity.UsersComponent` | 用户列表 |
+| `/identity/roles` | `Identity.RolesComponent` | 角色列表 |
 
-## 权限与配置
+## 权限与配置 {#permissions-configuration}
 
-页面策略为 `AbpIdentity.Users`、`AbpIdentity.Roles`，新增、更新、删除、管理权限使用对应后缀，建议从 `/config` 导入 `IdentityPolicyNames`。
+### 权限
 
-## 行为与定制
+| 策略 | 界面操作 |
+| --- | --- |
+| `AbpIdentity.Users` | 打开用户页 |
+| `AbpIdentity.Users.Create` / `AbpIdentity.Users.Update` / `AbpIdentity.Users.Delete` | 对应用户操作 |
+| `AbpIdentity.Users.ManagePermissions` | 用户权限对话框 |
+| `AbpIdentity.Roles` | 打开角色页 |
+| `AbpIdentity.Roles.Create` / `AbpIdentity.Roles.Update` / `AbpIdentity.Roles.Delete` | 对应角色操作 |
+| `AbpIdentity.Roles.ManagePermissions` | 角色权限对话框 |
 
-五类贡献者定制列、新增与编辑字段、行操作和工具栏操作。`Identity.User`、`Identity.Role` 对象扩展自动映射受支持元数据。见[用户扩展教程](/zh/tutorials/extend-users)。锁定管理、给其他用户设置密码、逐用户二次验证管理依赖开源模块未提供的后端 API。
+### 设置、功能与 UI 选项
 
-服务和 DTO 从 `@lsw-abpvue/identity/proxy` 导入。启动配置从包的 `/config` 入口导入，页面贡献者传给对应路由工厂。
+| 类别 | 名称 / 选项 | 作用 / 默认值 |
+| --- | --- | --- |
+| API 地址 | `apis.AbpIdentity.url` | 身份 API 宿主 |
+
+权限对话框使用 `U` 加用户 ID，或 `R` 加角色名称。[身份管理 Pro](./identity-pro) 提供商业操作，并替代本页注册。
+
+## 常见定制 {#customizations}
+
+`IdentityConfigOptions` 为 Users 和 Roles 提供列、行操作、工具栏及新增/编辑字段。下面完整例子增加派生用户列和行命令，通过 `createIdentityRoutes(identityOptions)` 传入。
+
+<<< ../../examples/users-extension.ts
+
+把选项传给模块路由工厂。[列](/zh/customization/table-columns)、[行操作](/zh/customization/entity-actions)、[工具栏](/zh/customization/toolbar-actions)和[表单字段](/zh/customization/form-fields)说明贡献者写法；整页调整使用[组件替换](/zh/customization/replacement)。

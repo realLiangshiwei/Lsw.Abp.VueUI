@@ -1,15 +1,40 @@
-# File management
+# File Management Pro
 
-`@lsw-abpvue/file-management` provides a file workspace for the ABP 10.7 File Management
-backend. Install and configure the backend module and its BLOB provider first.
+## Purpose and screens {#screens}
+
+File Management provides folder navigation, grid/list browsing, uploads, downloads, sharing and resource permissions. The directory tree and content are separate cards; the page breadcrumb identifies the module and folder links identify the current location.
+
+<DocsImage src="/images/file-management.png" alt="VueDemo file workspace with example data" :width="1440" :height="1000" />
+
+### Upload dialog
+
+Choose or drop files, edit names and confirm replacement of existing names before upload. Progress counts completed files. Pause finishes the current file before stopping; Cancel aborts the current request. If a result is unknown, use Refresh to review the destination before continuing.
+
+<DocsImage src="/images/file-upload.png" alt="VueDemo upload dialog with example data" :width="1440" :height="1000" />
+
+## Integration {#integration}
+
+The CLI registers this module when it is selected during project creation. To add it manually, start with the [shared host](./manual-integration), install the following packages, and merge the registration below into that host.
+
+```bash
+pnpm add @lsw-abpvue/file-management \
+  @lsw-abpvue/permission-management
+```
 
 ```ts
 import '@lsw-abpvue/file-management/style.css';
 import '@lsw-abpvue/permission-management/style.css';
-import { provideFileManagementConfig } from '@lsw-abpvue/file-management/config';
 import { lazyRoutes } from '@lsw-abpvue/core/router';
+import {
+  provideFileManagementConfig,
+  withFileUploadOptions,
+} from '@lsw-abpvue/file-management/config';
 
-const providers = [provideFileManagementConfig()];
+const providers = [
+  provideFileManagementConfig(
+    withFileUploadOptions({ maxFileSize: 50 * 1024 * 1024, maxNumberOfFiles: 5 }),
+  ),
+];
 const routes = [
   lazyRoutes('/file-management', () =>
     import('@lsw-abpvue/file-management').then(module => module.createFileManagementRoutes()),
@@ -17,43 +42,51 @@ const routes = [
 ];
 ```
 
-The workspace includes a lazy directory tree, path navigation, browser history, searchable and
-sortable file lists, paging, storage usage, folder creation, rename, move, recursive deletion,
-private downloads, public sharing and resource permission management. The layout uses the
-registered theme contracts and adapts to narrow screens and RTL.
+The package uses selected `FileManagementUi:*` texts. The CLI merges them when this module is selected; manual delivery is covered by [module localization](./index#module-localization).
 
-Uploads accept native file selection and drag and drop. Names remain editable before submission;
-the server checks validity and duplicates before an explicit overwrite confirmation. Progress
-counts completed files. Pause finishes the current file before stopping the queue, resume skips
-completed files, and cancellation aborts the current request. Unknown outcomes require a server
-read before retry. This uploader does not expose Uppy-specific plugins or byte-level resumption.
+## Routes and keys {#routes-keys}
 
-Use `withFileUploadOptions({ maxFileSize, maxNumberOfFiles, allowedFileTypes, autoProceed })`
-inside `provideFileManagementConfig` to configure the queue. Accepted types use extensions such
-as `.pdf`, MIME types or MIME wildcards. These are frontend restrictions; the server remains
-authoritative. Configure `environment.apis.FileManagement` when its API has a separate origin.
+| Route / surface | Component key | Use |
+| --- | --- | --- |
+| `/file-management` | `FileManagement.FolderContentComponent` | Content surface inside the file workspace |
+| `?directory=<id>` | — | Select a folder; omitted selects root |
 
-The entry policy is `FileManagement.DirectoryDescriptor`; `FileManagement.Enable` controls
-visibility and direct access. Item actions honor module policies or server `canView`, `canAdd`,
-`canEdit`, `canMove` and `canDelete`. Root creation requires a module-wide create policy.
-Sharing and resource permission management require their dedicated policies.
+## Permissions and configuration {#permissions-configuration}
 
-The replacement key is `FileManagement.FolderContentComponent`. Pass the three contribution
-maps to `createFileManagementRoutes`: `entityActionContributors`, `entityPropContributors` and
-`toolbarActionContributors`. The row type is the generated `DirectoryContentDto`; toolbar data
-is the current page. `FILE_MANAGEMENT_WORKSPACE` exposes the active workspace to contributions
-and replacement components. Generated services and DTOs are exported from `/proxy`.
+Workspace access requires sign-in, matching session/application tenant and the module feature. The entry policy is `FileManagement.DirectoryDescriptor`. After entry, the table shows the policy-or-resource-capability checks used by the UI.
 
-`AbpResourcePermissionManagement` is also available from `@lsw-abpvue/permission-management`
-for other resource types. It reads server-defined providers and permissions and uses
-`PermissionManagement.ResourcePermissionsComponent` as its replacement key.
+### Permissions and resource capabilities
 
-The default grid groups folders and files; the list view shares the same search, sorting,
-paging, contributed columns and actions. The directory browser collapses on phones.
+| Operation | Policy | Resource alternative |
+| --- | --- | --- |
+| Create directory | `FileManagement.DirectoryDescriptor.Create` | `directory.canAdd` |
+| Upload file | `FileManagement.FileDescriptor.Create` | `directory.canAdd` |
+| Rename / move directory | `FileManagement.DirectoryDescriptor.Update` | `record.canEdit` / `record.canMove` |
+| Rename / move file | `FileManagement.FileDescriptor.Update` | `record.canEdit` / `record.canMove` |
+| Delete directory / file | `FileManagement.DirectoryDescriptor.Delete` / `FileManagement.FileDescriptor.Delete` | `record.canDelete` |
+| Download file | `FileManagement.FileDescriptor` | `record.canView` |
+| Share file | `FileManagement.FileDescriptor.Share` | — |
+| Manage directory / file permissions | `FileManagement.DirectoryDescriptor.ManagePermissions` / `FileManagement.FileDescriptor.ManagePermissions` | — |
 
-Selecting `file-management` in `abpv new --modules` installs the module’s UI texts into the
-backend application localization resource, preserving existing translations. For an existing
-backend, merge the language files in `templates/localization/file-management` into
-`Domain.Shared/Localization/{ApplicationName}`. These texts use `FileManagementUi:*` keys;
-business texts continue to use the backend FileManagement resource. No runtime frontend
-translation dictionary is installed.
+The resource alternative is joined with OR. At the root there is no parent `canAdd`, so creation uses the corresponding Create policy. Folder selection updates browsing; an opened upload keeps its captured destination.
+
+### Settings, features and UI options
+
+| Kind | Name / option | Effect / default |
+| --- | --- | --- |
+| Feature | `FileManagement.Enable` | Absent allowed; case-insensitive false disables |
+| API address | `apis.FileManagement.url` | File API host |
+| UI option | `maxFileSize` / `maxNumberOfFiles` | Optional client limits in bytes / file count; unset means no added client limit |
+| UI option | `allowedFileTypes` | Extensions, MIME types or wildcards such as `.pdf` / `image/*` |
+| UI option | `autoProceed` | Start on selection; off when unset |
+| UI option | `xsrfHeaderName` | Route option; default `RequestVerificationToken` |
+
+## Common customizations {#customizations}
+
+`FileManagementConfigOptions` provides columns, row actions and toolbars for `FileManagement.FolderContentComponent` with `DirectoryContentDto`. Use `FILE_MANAGEMENT_WORKSPACE` to access the active folder and existing operations.
+
+The example adds an Upload Here action. Add its `UploadHere` text to the default application resource and pass `fileWorkspaceOptions` to `createFileManagementRoutes(fileWorkspaceOptions)`.
+
+<<< ../examples/pro-file-workspace-actions.ts
+
+`canCreate(true)` reads the current access conditions and `openUpload()` opens the existing queue. Row actions can use `can(action, record)`, `open(record)`, `openDialog(...)` and `remove(record)`. Whole-content replacements use the component key in the route table.

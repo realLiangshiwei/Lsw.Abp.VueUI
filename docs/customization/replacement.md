@@ -1,18 +1,26 @@
-# Replace components
+<script setup>
+import Example from '../examples/CustomizationWrapperExample.vue';
+</script>
 
-Replace a whole page when contributors cannot express the required UI. The public key is stable, for example `Identity.UsersComponent`.
+# Wrap or replace a component
 
-## Wrap the existing users page
+Use a wrapper to add content around a built-in page, or provide a replacement when the page needs a different structure.
 
-Create `src/components/UsersPageWithNotice.vue`:
+## Result
+
+<DocsClip src="/media/customization/page-wrapper.webm" poster="/images/customization/page-wrapper.png" label="Switching between the original table and a registered page wrapper" :width="960" :height="620" />
+
+This local table preview uses Original page and Add notice to switch the registered component; the steps below apply the same pattern to the real Users page.
+
+## Add a notice above Users
+
+Save this as src/components/UsersPageWithNotice.vue. It imports the original UsersPage directly and retains its list and editor.
 
 <<< ../examples/UsersPageWithNotice.vue
 
-This component imports the original `UsersPage` directly. It adds a notice while preserving the built-in query, CRUD, command tokens, contributors and modal behavior. Rendering the imported original component does not recurse through the replacement registry.
+Add BookStore::UsersNotice and register the wrapper after module defaults:
 
-Add `BookStore::UsersNotice` to your localization resource, then register the wrapper:
-
-~~~ts
+```ts
 import { inject, provideAppInitializer, ReplaceableComponentsService } from '@lsw-abpvue/core';
 import { IdentityComponents } from '@lsw-abpvue/identity';
 import UsersPageWithNotice from './components/UsersPageWithNotice.vue';
@@ -23,56 +31,48 @@ export const replaceUsers = provideAppInitializer(() => {
     component: UsersPageWithNotice,
   });
 });
-~~~
+```
 
-Add `replaceUsers` to the existing startup providers after module registrations. Keep the existing Identity routes. The route's `AbpReplaceableRouteContainer` picks the registry component or falls back to the module's default.
+Save the initializer as src/replace-users.ts, import replaceUsers in main.ts and add it to the existing startup providers after Identity configuration. Keep the existing Identity route.
 
-## Rebuild the page instead
+## Build a replacement with the same extension points
 
-A replacement remains under the module route injector: guards, metadata and assembled extension registries remain available. The original page's local state and commands are not automatically instantiated.
+This alternative owns the list/editor and provides USERS_PAGE commands used by default actions. It loads full user/role details, saves roleNames and concurrencyStamp, and opens Permission Management.
 
-If you use `AbpExtensibleTable` or `AbpPageToolbar`, default action callbacks may resolve `USERS_PAGE`. Provide that token with your own add/edit/remove/managePermissions commands using `provideAbp`. The replacement must also own list refresh, validation, concurrency and dialog state. Alternatively render explicit application columns/actions instead of module extensions.
+<<< ../examples/UsersReplacement.vue
 
-Changing a registered component at runtime can remount it and discard its local form state. Prefer startup registration; coordinate state explicitly if runtime switching is required.
+Save as UsersReplacement and use it in the same registry initializer. Retain the Identity config/routes and Permission Management dependency. The route supplies the assembled extension lists; the replacement supplies its page state and commands.
 
-## Replace a theme control
+## Replace one theme control
 
-~~~ts
+```ts
 import { provideThemeComponents } from '@lsw-abpvue/theme-shared';
 import MyDatePicker from './components/MyDatePicker.vue';
 
 const datePickerOverride = provideThemeComponents({ AbpDatePicker: MyDatePicker });
-~~~
+```
 
-Place the override after the selected theme provider. These twelve controls use the theme contract registry, whereas page/layout components use `ReplaceableComponentsService`. Implement the documented model, props, events and slots and run the theme contract tests.
+Place the override after the selected theme provider. MyDatePicker implements the public DatePicker props/events/slots. Page and shell replacements use ReplaceableComponentsService; shared controls use provideThemeComponents.
 
-## Verify
+## Choose an extension point
 
-Open users, confirm the notice and existing columns, create/edit/cancel a record, and repeat with a denied route policy. Also check host contributors still apply. For a full rebuild, exercise every command referenced by the default actions.
-
-See [extension callbacks](/customization/extension-behavior), [theme contracts](/concepts/themes) and [profile/settings tabs](/customization/profile-settings).
-
-## Complete replacement with module extensions
-
-Create `src/components/UsersReplacement.vue` from this example:
-
-<<< ../examples/UsersReplacement.vue
-
-It keeps the route's resolved contributor registries and supplies every command that the default Users actions require. It owns the list, loads full details/roles before editing, includes roleNames and concurrencyStamp on save, and opens packaged permission management with provider U and the user id. The casts at the extensible DTO boundary reflect runtime field assembly; they do not validate a body on the client.
-
-Register it with the same replacement initializer used above, changing the imported component to UsersReplacement. Keep the existing Identity config and lazy route, and install/register permission management as in the generated template. This page intentionally does not clear or re-register module defaults. Host column/form/action contributors continue to work.
-
-## Choose a level of customization
-
-| Need | Use |
+| Change | Use |
 | --- | --- |
-| Add a notice or surrounding content | Wrapper importing the original page |
-| Add/reorder a column, field or command | Contributor |
-| Change all interaction and layout while retaining module extension contracts | Full replacement with command providers |
-| Change one themed input everywhere | Theme component override |
+| Field, column or command | Contributor |
+| Cell/control in one page | Slot |
+| Extra surrounding content | Wrapper |
+| Different page workflow | Full replacement |
+| Application-owned implementation | Source release |
 
-A route component replacement does not change the backend endpoint or its permission requirements. A read-only replacement can use explicit columns instead, but should then document which built-in actions it intentionally removes.
+See [extensions](/concepts/extensions) for contributor registration and [themes](/concepts/themes) for the control registry.
 
-## Diagnose a missing command
+## Try it locally
 
-If a contributed action throws NullInjectorError for USERS_PAGE, check that the replacement creates the page injector before its toolbar/table children mount. Resolving the token from the route alone cannot supply an arbitrary page's local functions. If the replacement recursively renders itself, import the original page directly for wrapping rather than another replaceable container with the same key.
+<ClientOnly><DocsDemo :example="Example" note="Local table using the replacement registry." /></ClientOnly>
+
+<details>
+<summary>Complete local demonstration</summary>
+
+<<< ../examples/CustomizationWrapperExample.vue
+
+</details>

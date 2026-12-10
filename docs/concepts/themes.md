@@ -1,32 +1,25 @@
 # Themes
 
-`theme-shared` defines UI contracts and feedback services without depending on a UI library. `theme-basic` implements those contracts with Bootstrap styles and Vue controls.
+A theme supplies controls and layouts for the same application and module code. Theme-shared defines the contracts; Basic Theme is the default implementation.
 
-## Register and import
+## Choose how much to change
 
-```ts
-import { provideAbpThemeBasic } from '@lsw-abpvue/theme-basic';
-import { AbpButton, AbpModal } from '@lsw-abpvue/theme-shared';
+| Change | Configure |
+| --- | --- |
+| Brand and accent colors | [Basic Theme](/customization/basic-theme) |
+| Sidebar, navbar or user menu | [Branding and menus](/customization/layout) |
+| One shared control | provideThemeComponents |
+| Page or shell component | ReplaceableComponentsService |
+| Another UI system | [Implement a theme](/customization/create-theme) |
 
-const theme = provideAbpThemeBasic();
-```
+## Controls and layouts
 
-Add `theme` to startup providers. Module pages import controls from theme-shared; they never depend directly on a theme implementation. Import Bootstrap, icons and Basic Theme styles in the order shown in [startup](/development/startup).
+Module pages import controls from theme-shared. The registered theme implements thirteen controls, including [Input](/components/input), [Select](/components/select), [Tree](/components/tree) and [Modal](/components/modal). Their props, models, events and slots stay consistent across themes.
 
-## Contracts
+Route meta.layout selects application, account or empty. The theme renders menu data from Core and includes its feedback hosts. Register the provider and import its stylesheet during application startup.
 
-Twelve controls cover button, input, select, toggle, form field, date picker, typeahead, modal, pagination, spinner, toast host and confirmation host. Their props, events and slots are listed in [components](/components/).
+## Services and presentation
 
-Replace a single control with `provideThemeComponents`. Replace the application shell or its logo and navigation with `ReplaceableComponentsService` and theme component keys. Layout parts do not expose an arbitrary set of named slots; see [layout customization](/customization/layout).
+ToasterService, ConfirmationService and PageAlertService hold feedback state; theme renderers display it. Basic Theme’s application layout already provides the default hosts. A custom layout supplies corresponding renderers in the same injector scope.
 
-## Modal behavior
-
-`AbpModal` guards user close paths. Native input events or an explicit `dirty` flag can trigger unsaved-change confirmation. `busy` blocks user closing. Cancel uses the footer slot's `close()`; successful save sets visibility to false directly. [Modal reference](/components/modal) documents lifecycle events and accessibility.
-
-## Theme testing
-
-A custom implementation can use `runThemeContractTests` from `@lsw-abpvue/theme-shared/testing` to check keyboard interaction, focus, disabled state and accessible behavior. Passing a suite does not replace visual review of your own theme.
-
-Basic Theme supports light, dark and system modes, and follows localization direction for RTL. The generated application is a client SPA; platform-safe core services do not constitute a full server-rendered theme template.
-
-[Write a theme](/customization/create-theme).
+Theme implementations keep visual-library dependencies inside their package. Business modules depend on shared contracts, so the host can select a theme. See [package boundaries](./packages).

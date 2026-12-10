@@ -4,27 +4,21 @@ import Example from "../../examples/ValidationExample.vue";
 
 # AbpFormField
 
-`AbpFormField` 将标签、提示和错误列表连接到控件，不持有值，也不运行验证器。
+将控件连接到标签、提示和校验消息。
 
-## 连接可访问的验证字段
+## 体验组件
 
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
 
 <<< ../../examples/ValidationExample.vue
 
-提交空 email，修正后再 Reset。useAbpForm 管理值和验证，字段只显示生成的消息。显式 blur 回调将控制标为 touched。
+提交空邮箱，修正后点击 Reset。表单持有值和校验，字段展示消息。
 
-## 插槽连接
+## 连接默认插槽
 
-默认插槽提供 id、describedBy 和 invalid，分别绑定控件的 id、aria-describedby 和 invalid。省略这些连接，标签可能外观正确，却无法与控件建立可访问关联。
+把默认插槽的 id、describedBy、invalid 转发到输入控件。用 for 指定固定 id，或使用生成 id。required 显示标记，errors 接收本地化字符串，由调用者决定何时传入 touched 或提交后的错误。
 
-for 可以指定固定 id，否则组件生成 id。重复字段时必须保持唯一。required 显示必填提示，实际规则仍应写在表单中。disabled 表示字段状态，子控件也需要显式禁用。
-
-## 显示时机与定制
-
-errors 接收已本地化字符串，非空列表会使字段 invalid。示例使用访问字段或提交后显示错误的常见策略。label、hint、errors 插槽可定制显示，errors 插槽提供消息列表。
-
-后端错误参见[服务端验证](/zh/utilities/forms)。无法对应字段的错误应在表单级显示，避免请求被拒绝后没有任何反馈。
+label、hint、errors 插槽可定制相应区域，子控件显式绑定 disabled。[服务端校验](/zh/utilities/forms)将后端成员错误映射到字段，未匹配错误放在表单层。
 
 <!-- component-contract:start -->
 

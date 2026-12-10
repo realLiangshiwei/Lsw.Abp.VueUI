@@ -1,59 +1,62 @@
-# Permissions
+# Authorization and permissions
 
-Permission checks read `auth.grantedPolicies` from application configuration. They control the interface; backend authorization still decides whether a request succeeds.
+Authorization in the frontend describes what the current user may see or invoke. The source is `auth.grantedPolicies` in application configuration. The frontend does not derive grants from role names and does not replace server authorization.
 
-## Snapshot and reactive checks
+## Policy names and effective grants
 
-~~~ts
+Policies are stable backend identifiers, such as `AbpIdentity.Users.Create`, not translated labels. An authenticated user may still lack a policy. A true value in the current session's granted-policy map grants that name; absent/false names are denied. Permission Management edits grants in a backend scope, while PermissionService reads the resulting active configuration.
+
+Permissions, tenant features and global features answer different questions. Granting a policy does not enable a disabled feature, and enabling a feature does not grant the user a policy. Combine only the mechanisms required by the actual backend capability.
+
+## Imperative and reactive checks
+
+```ts
+import { computed } from 'vue';
 import { usePermission } from '@lsw-abpvue/core';
-import { IdentityPolicyNames } from '@lsw-abpvue/identity/config';
 
 const permission = usePermission();
-const canCreateNow = permission.isGranted(IdentityPolicyNames.UsersCreate);
-const canCreate = permission.isGrantedRef(IdentityPolicyNames.UsersCreate);
-~~~
+const mayCreate = permission.isGrantedRef('AbpIdentity.Users.Create');
+const mayEditOrDelete = computed(() => permission.isGranted(
+  'AbpIdentity.Users.Update || AbpIdentity.Users.Delete',
+));
+```
 
-`isGranted` returns a boolean for that call. `isGrantedRef` returns a computed ref that changes when policies or its reactive input change. Use the reactive form for buttons and other UI that must follow a session refresh.
+`isGranted` returns the result now. In script-created UI state wrap it in computed, or use `isGrantedRef`, which accepts a value, ref or getter. Do not save a boolean once during module import and expect it to update after login or tenant switch. `filterByPolicy(items)` filters items with a `requiredPolicy` field for the moment it runs; it is not a reactive collection by itself.
 
-## Render a permitted action
+## Expression grammar and empty policies
 
-<<< ../examples/PermissionButton.vue
+A policy expression supports names, `&&`, `||` and parentheses. AND binds more tightly than OR; parentheses make combined requirements explicit. It does not support JavaScript evaluation, functions or arbitrary operators. Invalid expressions are denied and produce a development warning. Unknown names are denied.
 
-`AbpPermission` renders its content only when the policy is granted. Import it explicitly in a reusable component; the generated application preset also supports automatic imports. The click handler and its busy state remain the page's responsibility.
+An empty or undefined policy is granted by convention: it means no policy condition was declared. Therefore a missing configuration value must not accidentally turn a protected action into an empty policy. Known-policy typing can improve editor checks, but runtime authorization still depends on actual backend names and grants.
 
-[Test this component](/development/testing#test-a-reactive-permission) by starting without the policy and then granting it.
+## Routes, menus and action controls
 
-## Expressions
-
-Use actual, case-sensitive backend names:
-
-~~~text
-AbpIdentity.Users.Create || AbpIdentity.Users.Update
-(AbpIdentity.Users.Create || AbpIdentity.Users.Update) && AbpIdentity.Users
-~~~
-
-`&&` binds more tightly than `||`; parentheses group a condition. An absent or empty policy means no additional restriction. An unknown policy or invalid expression is denied. Invalid expressions produce a development diagnostic.
-
-## Routes and menus
-
-Add `meta.requiredPolicy` to a protected route:
-
-~~~ts
+```ts
 const route = {
-  path: '/identity/users',
-  component: () => import('../pages/UsersPage.vue'),
-  meta: { requiredPolicy: IdentityPolicyNames.Users },
+  path: '/reports',
+  component: () => import('./pages/ReportsPage.vue'),
+  meta: {
+    requiresAuthentication: true,
+    requiredPolicy: 'BookStore.Reports',
+    routes: {
+      name: 'BookStore::Menu:Reports',
+      requiredPolicy: 'BookStore.Reports',
+      order: 20,
+    },
+  },
 };
-~~~
+```
 
-The registered router guards enforce the requirement and navigation filters use the corresponding policy. A group with no visible children is hidden. Register routing through `provideAbpRouter` so guards are installed; declaring route metadata alone does not initialize the framework.
+`requiresAuthentication` controls login navigation. `meta.requiredPolicy` is checked by the router for every matched record; parent and child requirements all apply. `meta.routes` contributes navigation metadata, and menu visibility is filtered separately. Declaring only a hidden menu is not route protection.
 
-For an application list with plain `RowAction` callbacks, filter actions by policy before passing them to `AbpGridActions`. Reusable module contributors can specify their action's permission. See [row actions](/customization/entity-actions).
+`AbpPermission` and permission-aware contributions control rendering. A click handler should recheck a permission before a sensitive operation when session state may have changed since rendering. Disabling/hiding a button is a user-interface decision; the API must still authorize the operation independently.
 
-## Names and changes
+## Refresh after changing grants
 
-Built-in modules expose policy constants from their configuration entries. Your generated proxies expose the names described by your backend. Optional `AbpKnownPolicyName` augmentation can narrow policy strings; without it, ordinary strings remain accepted.
+After changing the active user’s grants, await ConfigStateService.refreshAppState so permission computed values update. Editing another user’s grants leaves the administrator’s active grants unchanged.
 
-A role or user grant changes on the server. Refresh the effective current session through `ConfigStateService.refreshAppState()` when needed; merely hiding a button does not revoke a grant. If a request returns 403 after the interface showed an action, check current tenant, user, policy and session configuration.
+When identity changes, cancel former-identity requests and close drafts whose access no longer applies. [Request lifecycle](/utilities/requests) demonstrates the page-side handling.
 
-The [permission management dialog](/modules/permission-management) manages provider grants. `R`, `U` and `C` identify role, user and client providers where supported by the backend.
+## Grant administration
+
+For a denied operation, compare the effective grant, matched route requirements and endpoint policy. [Permission Management](/modules/permission-management) explains grant editing; [authentication](/guide/authentication) covers session failures.

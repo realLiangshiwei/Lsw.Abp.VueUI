@@ -1,64 +1,33 @@
-# 浏览器标题策略
+# 浏览器标题
 
-路由在成功导航后更新浏览器标签页标题。它与页面 heading、菜单标签是三个独立位置。
+标题策略根据路由标题与应用名称生成浏览器页签标题。路由标题、页面标题和菜单标签分别配置。
 
 ## 声明路由标题
 
-~~~ts
+```ts
 const route = {
   path: '/books',
   component: () => import('../pages/BooksPage.vue'),
   meta: { title: 'BookStore::Menu:Books' },
 };
-~~~
+```
 
-当 `environment.application.name = 'BookStore'`，英文翻译为 `Books` 时，默认标题为 `Books | BookStore`。
+应用名为 BookStore、翻译后的路由标题为 Books 时，默认结果是 Books | BookStore。路由标题会本地化，应用名称按普通文本使用；缺少路由标题则显示应用名。使用 Vue Router 合并后的活动 meta，子路由需要不同标题时应明确声明。
 
-| 条件 | 结果 |
-| --- | --- |
-| 路由有 `meta.title` | 本地化路由标题加应用名称 |
-| 路由没有标题 | 应用名称 |
-| 切换语言 | 重新计算当前标题 |
-| 导航失败 | 保留原来的标题 |
+## 导航与语言更新
 
-Vue Router 会合并匹配路由的 metadata，策略读取当前 `to.meta.title`。子路由需要不同标题时，应显式声明自己的 title。
+策略在导航成功与语言变化后更新，导航被拒绝时保留当前页标题。统一由策略写入 document title，使重定向和语言变化使用同一格式。
 
-应用名称来自 `environment.application.name`，按普通文本使用。应用名称也需要本地化时，可以自定义策略。
+## 移除应用后缀
 
-## 移除应用名称后缀
+在 Core 的 withOptions 中设置 disableProjectNameInTitle: true。有标题路由只显示翻译后的标题，无标题路由仍显示应用名。这是根选项，不是路由元数据，也不会改变品牌展示或把应用名本地化。
 
-~~~ts
-provideAbpCore(withOptions({
-  environment,
-  disableProjectNameInTitle: true,
-}));
-~~~
-
-有标题的路由会显示 `Books`，没有标题的路由仍显示应用名称。此选项属于 Core 配置，不是路由属性。
-
-## 替换策略
-
-创建 `src/custom-title.ts`：
+## 提供自定义策略
 
 <<< ../../examples/custom-title.ts
 
-示例输出 `BookStore — Books`，并在初始化时显式订阅语言变化。通过路由与应用初始化器注册：
+示例把 withTitleStrategy(CustomTitleStrategy) 交给 provideAbpRouter，并在宿主提供者中注册 initializeCustomTitle。它让应用名在前，并显式监听语言变化。替换实现 setTitle(string | undefined)，替换 Token 也意味着接管默认策略原来提供的行为。
 
-~~~ts
-import { customTitleFeature, initializeCustomTitle } from './custom-title';
+## 注册与清理策略
 
-const providers = [
-  provideAbpCore(withOptions({ environment })),
-  provideAbpRouter(routes, customTitleFeature),
-  initializeCustomTitle,
-  // OAuth, theme and module providers...
-];
-~~~
-
-`environment` 和 `routes` 使用应用已有的启动配置。`withTitleStrategy` 从 `@lsw-abpvue/core/router` 导入，传给 `provideAbpRouter`。替换服务实现 `setTitle(title: string | undefined): void`，可注入平台与本地化服务。
-
-通过 `DocumentService` 访问文档，随服务销毁清理订阅。路由标题、`AbpPage.title` 和菜单标签可以共用 key，但它们分别控制不同的界面位置。
-
-## 检查效果
-
-依次访问有标题的路由、切换语言、访问无标题路由，并检查被守卫拒绝的导航，观察浏览器标签页。相关内容见[路由](/zh/concepts/routes-and-menu)。
+使用 DocumentService，并随服务清理本地化订阅。在路由器首次解析前注册策略，参阅[路由](/zh/concepts/routes-and-menu)和[本地化](/zh/concepts/localization)。

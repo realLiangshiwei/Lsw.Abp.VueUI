@@ -1,8 +1,14 @@
 # 权限管理
 
-管理后端提供的权限。身份模块为用户和角色打开对话框，其他页面也可为受支持的提供者使用它。
+## 用途与界面 {#screens}
 
-## 安装与使用
+权限管理提供用户、角色、客户端页面使用的授权对话框，以及文件使用的资源权限编辑器。授权对话框按分组显示权限，支持搜索，继承授权以只读状态展示。
+
+<DocsImage src="/images/modules/permissions.png" alt="用户权限管理对话框" :width="1440" :height="1000" />
+
+## 接入 {#integration}
+
+在[共用宿主](./manual-integration)中安装包，从主入口导入 `AbpPermissionManagement`，在调用页面挂载。这里 `open` 是本地 ref，`role` 是选中行。
 
 ```bash
 pnpm add @lsw-abpvue/permission-management
@@ -17,14 +23,35 @@ pnpm add @lsw-abpvue/permission-management
 />
 ```
 
-若解析器未覆盖，需要从包中导入 `AbpPermissionManagement`。提供本地布尔值 `open` 与角色记录。对话框没有独立页面路由或启动菜单提供者。
+## 路由与 key {#routes-keys}
 
-## 提供者与授权
+| 路由 / 区域 | 组件 key | 用途 |
+| --- | --- | --- |
+| 授权对话框，由调用页打开 | `PermissionManagement.PermissionManagementComponent` | 应用权限 |
+| 资源权限对话框 | `PermissionManagement.ResourcePermissionsComponent` | 单个资源的访问权 |
 
-ABP 提供者包括角色 `R`、用户 `U`、客户端 `C`。Key 使用后端对应标识：R 为角色名，U 为用户 ID。需要安装相应后端授权提供者，调用者拥有该对象的权限管理策略。
+## 权限与配置 {#permissions-configuration}
 
-## 编辑行为
+### 权限
 
-展示分组、权限层级和其他来源的授权。用户通过角色继承的权限显示为已授权且禁用。授予子权限同时授予父权限，撤销父权限同时撤销后代。搜索只缩小展示范围，不丢弃当前编辑状态。
+| 策略 | 界面操作 |
+| --- | --- |
+| `AbpIdentity.Users.ManagePermissions` | 身份用户调用页 |
+| `AbpIdentity.Roles.ManagePermissions` | 身份角色调用页 |
+| `OpenIddictPro.Application.ManagePermissions` | OpenIddict 客户端调用页 |
+| `FileManagement.DirectoryDescriptor.ManagePermissions` / `FileManagement.FileDescriptor.ManagePermissions` | 目录 / 文件资源调用页 |
 
-保存只发送相对初始状态的变化。失败保留修改，取消走模态框的未保存确认。可替换 key 为 `PermissionManagement.PermissionManagementComponent`。
+| 属性 / 提供者 | 值 |
+| --- | --- |
+| `providerName="U"` | `providerKey` 为用户 ID |
+| `providerName="R"` | `providerKey` 为角色名称 |
+| `providerName="C"` | 后端客户端提供者 key |
+| `entityDisplayName` | 对话框标题 |
+
+勾选子权限会选中父级，清除父级会清除后代；保存只提交变更的授权。
+
+## 常见定制 {#customizations}
+
+可按组件 key 替换任一对话框。资源权限使用 `AbpResourcePermissionManagement`，传入资源 name/key/display name，并导入 `@lsw-abpvue/permission-management/style.css`；主体及可选权限按资源加载。
+
+文件的策略与资源能力组合见[文件管理](./file-management#permissions-configuration)。

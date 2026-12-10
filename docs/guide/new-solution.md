@@ -1,56 +1,66 @@
 # Create a solution
 
-The CLI creates the ABP backend in `aspnet-core/` and the Vue frontend in `vue/`.
+Create an ABP backend and a Vue frontend, initialize the database and sign in. This guide uses MongoDB and a combined API/authentication host.
 
-## Prerequisites
+## Create the project {#create-project}
 
-Use Node 20 or newer, a package manager, the .NET SDK required by the target ABP version and the official ABP CLI:
+Install the Vue UI CLI; skip this command if it is already installed:
 
 ```bash
-dotnet tool install -g Volo.Abp.Studio.Cli
 npm install -g @lsw-abpvue/cli
 ```
 
-This example uses MongoDB. Run a local server or create one with Docker before seeding.
-
-## Create
+Backend creation also needs a .NET SDK and the official `abp` CLI; Vue uses Node and pnpm. Create the ABP backend and generate the Vue frontend:
 
 ```bash
-abpv new Acme.BookStore -d mongodb
+abpv new Acme.MyApp -d mongodb
 ```
 
+`-d mongodb` selects MongoDB. For tool versions and installation help, see [environment requirements](./prerequisites).
+
+The generated project has this structure:
+
 ```text
-Acme.BookStore/
+Acme.MyApp/
 ├── aspnet-core/
 │   ├── src/
 │   └── test/
 └── vue/
+    ├── public/dynamic-env.json
+    ├── src/main.ts
+    └── src/routes.ts
 ```
 
-The default frontend has a welcome page and module UIs. Add `--sample-crud` to include the Books sample. `--port`, `--modules` and other generation options are documented in [new](/cli/new).
+The official `abp` CLI chooses the backend template according to your login and subscription. Vue selects module UIs from the generated backend's actual application/HTTP references. See [module selection](/cli/#module-selection) for PRO alternatives and explicit module lists.
 
-The official ABP CLI selects OSS or PRO from its login and license state; Vue follows
-the generated backend modules. Add `-uost` to explicitly request OSS.
+The default application has a welcome page and selected module screens. `--sample-crud` additionally supplies the Books teaching backend/page. It is optional and not needed to manage users or settings. `--port` sets the frontend address during generation; see the [CLI handbook](/cli/#new) for other solution shapes.
 
-## Start the backend
+## Initialize and start the backend {#start-backend}
+
+This example expects MongoDB on port 27017. Use an existing service, or create one once:
 
 ```bash
-# First run, if no MongoDB server already uses port 27017:
-docker run -d --name bookstore-db -p 27017:27017 mongo:8
+docker run -d --name myapp-db -p 27017:27017 mongo:8
+```
 
-cd Acme.BookStore/aspnet-core/src/Acme.BookStore.HttpApi.Host
+Check the backend's connection string before seeding. Then run from the solution directory:
+
+```bash
+cd Acme.MyApp/aspnet-core
 abp install-libs
-cd ../Acme.BookStore.DbMigrator
+cd src/Acme.MyApp.DbMigrator
 dotnet run
-cd ../Acme.BookStore.HttpApi.Host
+cd ../Acme.MyApp.HttpApi.Host
 dotnet run
 ```
 
-Run DbMigrator inside its own directory so it reads its configuration. On subsequent starts use `docker start bookstore-db`. If the backend uses a separate authentication server, start that host too.
+`abp install-libs` installs backend web assets; missing assets can cause server errors even though Vue serves its own UI. Run DbMigrator **inside its project directory** so it reads its appsettings. It initializes schema/data and the OpenIddict client used for login. On subsequent starts, reuse the database; if using the example container, start it with `docker start myapp-db`.
 
-## Start the frontend
+Read the host's printed listening URL and open Swagger to confirm it is ready. A separate-auth-server solution requires that server too. The frontend's API URL and issuer may differ; retain their respective generated addresses.
 
-In a new terminal, from the solution root:
+## Start Vue and sign in
+
+In a second terminal, from the solution root:
 
 ```bash
 cd vue
@@ -59,10 +69,16 @@ pnpm abpv doctor
 pnpm dev
 ```
 
-Open the URL printed by Vite and choose Login. The default code flow opens the authentication server and returns to Vue. Use the seeded admin credentials; the standard development password is `1q2w3E*` unless changed in your backend.
+Open the URL printed by Vite. Choose Login: the default authorization-code flow opens the authentication server and returns to Vue. Use the seeded development account, normally `admin` with password `1q2w3E*` unless your backend changed it. Never use development credentials for a deployed application.
 
-The CLI writes client URLs and CORS configuration, while DbMigrator seeds the database client. If login fails, consult [troubleshooting](./troubleshooting).
+Confirm the current user appears and open a permitted module page. On refresh, the session/configuration should restore. Sign out once and confirm the anonymous page is usable.
 
-## Next
+## What was configured
 
-Read [configuration](./configuration), [project structure](/development/structure) and [business pages](./crud-page). For a frontend only, use `new --no-backend --backend <url>`; it writes frontend files directly into the output folder.
+The template writes runtime addresses and registers Core, router, OAuth, theme and selected module configuration. It synchronizes backend client URLs, CORS and redirect settings; DbMigrator makes the seeded client records effective. Only selected Chat/File/CMS modules add their supplemental localization resources.
+
+For a frontend-only project, use `new --no-backend --backend URL`. Its output is directly at the chosen destination and backend configuration/localization integration is manual. A running remote backend also needs its browser client and allowed origin configured.
+
+## Continue development
+
+Read [project structure](/development/structure) and [configuration](./configuration) to understand the generated files. The [BookStore tutorial](/tutorials/) creates a separate book-management application in another directory and builds its business page step by step. Use the relevant [module guide](/modules/) to configure a built-in module in this application. If the first sign-in fails, use [troubleshooting](./troubleshooting) and inspect the first failing browser request before changing several settings at once.

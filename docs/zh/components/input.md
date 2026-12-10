@@ -4,31 +4,21 @@ import Example from "../../examples/InputExample.vue";
 
 # AbpInput
 
-`AbpInput` 编辑文本或数字。配合 `AbpFormField` 可显示标签、提示与验证消息。
+将 AbpInput 绑定到文本、数字、密码或多行值。
 
-## 绑定不同输入类型
+## 体验组件
 
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
 
 <<< ../../examples/InputExample.vue
 
-示例包含长度受限的文本、数字、可显示明文的密码和多行文本。修改或清空 Copies，可以看到绑定值的变化。
+修改、清空 Copies 可查看数字模型，其他字段演示长度限制、密码显示与多行输入。
 
-## 绑定值的类型
+## 模型与字段绑定
 
-文本输入发出字符串；数字输入发出数字，清空时发出 `null`。声明与控件相符的模型，不能假定所有输入都返回字符串。`type="textarea"` 使用 `rows`，密码输入增加 `revealable` 后会显示切换可见性的按钮。
+文本和 textarea 发出字符串，number 发出数字，清空时为 null。type 默认 text，rows 控制多行高度，password 配合 revealable 增加显示操作。
 
-`min`、`max`、`step`、`maxlength` 设置原生输入约束，不能替代业务验证或后端验证。提交过程参见[表单与验证](/zh/utilities/forms)。
-
-## 标签、提示与错误
-
-绑定字段插槽提供的 `id`、`describedBy`、`invalid`。id 连接标签，`aria-describedby` 连接提示和错误。独立使用时，提供 `aria-label` 或通过 id 连接外部标签。需要浏览器自动填充时设置 `autocomplete` 和 `name`。
-
-## 禁用与只读
-
-请求期间不允许交互时使用 disabled；希望保留查看、选择文本的能力时使用 readonly。这两种状态都不提供请求授权，字段是否写入 DTO 由页面决定。
-
-如果希望离开输入框后显示错误，在 `blur` 中将表单控制标为 touched。`focus` 和 `blur` 携带原生焦点事件。`invalid` 负责外观和可访问状态，不计算规则，也不显示错误文字。
+配合 AbpFormField 时转发插槽的 id、describedBy、invalid；绑定 control.value，需要时在 blur 标记 touched。min、max、step、maxlength 配置原生编辑，[表单校验器](/zh/utilities/forms)表达提交规则。readonly 用于可查看值，disabled 用于暂不可用交互。
 
 <!-- component-contract:start -->
 

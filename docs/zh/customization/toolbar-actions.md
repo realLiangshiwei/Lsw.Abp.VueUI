@@ -1,58 +1,40 @@
-# 页面工具栏扩展
+# 添加工具栏命令
 
-工具栏贡献者在模块表格上方添加操作。本例提示当前页的用户数量。
+在 Users 标题旁添加命令，可以先统计当前页，也可以接入配套报告服务。
 
-## 定义贡献者
+## 效果
+
+<DocsImage src="/images/customization/toolbar-action.png" alt="Users 工具栏中的贡献命令" :width="1440" :height="1000" />
+
+## 1. 添加操作
+
+保存为 `src/identity-options.ts`，该操作报告当前页显示的记录数。
 
 <<< ../../examples/user-toolbar.ts
 
-## 注册到模块路由
+## 2. 注册到已有路由
 
-将示例保存为 `src/identity-options.ts`，在 `src/routes.ts` 使用导出的选项：
-
-~~~ts
+```ts
 import { lazyRoutes } from '@lsw-abpvue/core/router';
 import { userToolbar } from './identity-options';
 
 const identityRoute = lazyRoutes('/identity', () =>
   import('@lsw-abpvue/identity').then(module => module.createIdentityRoutes(userToolbar)),
 );
-~~~
+```
 
-将 `identityRoute` 放入应用路由数组，并保留启动时的 `provideIdentityConfig()`。替换已有 identity 路由，不要为同一前缀注册两份路由。模块配置改变后重启开发服务，再打开 `/identity/users`。
+用 identityRoute 替换已有 Identity 路由，保留 provideIdentityConfig，并在后端资源增加 BookStore::CurrentPageCount、BookStore::CurrentPageCountMessage。
 
+## 调用报告服务
 
-## 当前页与勾选记录
-
-Identity 用户工具栏的类型为 `ToolbarAction<readonly IdentityUserDto[]>`，`data.record` 包含当前页记录，不是勾选记录，也不是跨页的全部查询结果。
-
-按勾选 id 执行批量操作，需要页面拥有的选择状态。自定义组件可以读取页面提供的命令／状态 token，或通过替换、包装页面提供该状态。不能用当前页数组代替勾选 id。
-
-## 打开模态框或执行页面命令
-
-在操作回调中通过 `data.getInjected` 获取页面命令 token。命令负责 visible、dirty、busy 等状态，工具栏操作负责触发。复杂控件可以由自定义页面中的工具栏插槽渲染。
-
-文字、图标与回调操作使用 `ToolbarAction`。需要自定义渲染的控件放入 Vue 工具栏插槽或页面组件。
-
-如果操作的显示文案需要与稳定的 `text` 标识不同，可以用 `displayText` 指定另一个本地化 key。贡献者仍按 `text` 定位操作，工具栏执行该操作当前的回调。
-
-## 权限与异步状态
-
-`permission` 设置所需策略，`visible` 添加响应式业务条件。操作可以返回 Promise，但防止重复修改、完成后刷新查询，需要页面命令显式管理。
-
-示例计数使用带默认值的本地化 key。将 `BookStore::CurrentPageCount` 与 `BookStore::CurrentPageCountMessage` 添加到后端资源或[前端本地化](/zh/concepts/localization)。
-
-## 检查效果
-
-切换每页条数与页码后点击操作，数量应跟随当前页；没有策略权限的用户不应看到该操作。自己的批量操作还应分别检查零勾选和翻页后的选择状态。
-
-另见[扩展行为](/zh/customization/extension-behavior)与[组件替换](/zh/customization/replacement)。
-
-
-## 调用业务服务
-
-安装[后端示例](/zh/tutorials/backend-examples)中的 ReportAppService。GET `/api/app/report?year=2026` 返回 `{ total: number }`，本教程使用 `AbpIdentity.Users` 权限。复制两个文件，在已有 Identity 路由选项传入 reportToolbar，增加 BookStore::Report/ReportTotal 资源。服务负责防重复请求，贡献器通过 getInjected 触发。它统计当前租户指定年份的教学目录记录，不使用 Users 的勾选行。
+先安装[教学后端](/zh/development/example-backend)的 ReportAppService，按当前租户与 UTC 年份统计 catalogue 记录。复制以下两个文件，把路由选项换为 reportToolbar，并增加 BookStore::Report、ReportTotal。
 
 <<< ../../examples/report-service.ts
 
 <<< ../../examples/report-toolbar.ts
+
+## 操作选项与上下文
+
+text 标识操作，displayText 改可见标签，icon 设置图标，permission、visible 控制可用性，component 提供自定义 Vue 控件。action 插槽只覆盖一个工具栏实例。
+
+`ToolbarAction<readonly R[]>` 的 PropData.record 是当前页数组，通过 getInjected 解析页面命令。已选 id 由页面选择状态持有，busy 与刷新由命令负责，详见 [PageToolbar](/zh/components/page-toolbar)。

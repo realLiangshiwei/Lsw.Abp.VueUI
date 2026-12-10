@@ -1,75 +1,52 @@
-# HTTP 错误处理
+# HTTP 错误与用户反馈
 
-传输层报告请求失败，`theme-shared` 决定错误如何展示。Basic Theme 注册默认错误链。传输异常、字段错误与业务通知分别由对应层处理。
+传输失败、业务拒绝、字段验证和成功操作需要不同反馈。Core 报告 RestService 失败，theme-shared 选择处理器，Basic Theme 提供可见宿主。每个失败应有明确报告归属，同时保留调用方的编辑/查询状态。
 
-## 默认执行顺序
+## 错误传播与调用方职责
 
-**数值越小越先执行，第一个匹配的处理器接管错误。**
+即使全局处理器已经展示错误，请求 Promise 仍会拒绝。页面通过 catch 保留输入、结束忙碌状态或展示查询重试状态，不代表必须再弹一条通知。成功保存可以通知并关闭，失败保存应保留编辑器和服务端验证。
 
-| 优先级 | 处理器 | 行为 |
+AbpHttpError 包含状态/响应头、解析后的 ABP 错误及原始响应或传输原因。错误字段包括 code、message、details、validationErrors 和可选 data。业务错误正文具有独立含义，不能把所有失败压缩成 HTTP 数字提示。
+
+## 默认处理链
+
+| 优先级 | 处理器 | 职责 |
 | --- | --- | --- |
-| 10 | `AuthenticationErrorHandler` | 将支持的 401 交给认证流程 |
-| 20 | `TenantResolveErrorHandler` | 提示租户解析失败并清除选择 |
-| 30 | `ValidationErrorHandler` | 将验证错误交给当前注册的表单 |
-| 40 | `AbpFormatErrorHandler` | 在错误对话框中展示 ABP 错误信封 |
-| 50 | `StatusCodeErrorHandler` | 为支持的 HTTP 状态显示错误页 |
-| 99 | `UnknownStatusCodeErrorHandler` | 处理剩余错误 |
+| 10 | AuthenticationErrorHandler | 安装认证后仍出现的 401 |
+| 20 | TenantResolveErrorHandler | 后端租户解析错误头 |
+| 30 | ValidationErrorHandler | 已注册活动表单对应的 400 字段错误 |
+| 40 | AbpFormatErrorHandler | 通过一次错误对话框展示 ABP 错误 |
+| 50 | StatusCodeErrorHandler | 未被前项认领的 401/403/404/500 错误页 |
+| 99 | UnknownStatusCodeErrorHandler | 剩余状态和传输失败 |
 
-验证响应也是 ABP 错误信封。字段处理器排在信封处理器之前，且仅在有表单监听时接管；没有表单时，仍会展示后端错误消息。
+数字小的先执行，第一个匹配项负责处理。没有已注册表单的验证响应会继续向后，以便仍有可见反馈。OAuth 续期/重放先在 HTTP 链中执行，剩余失败才报告到这里。
 
-## 添加处理器
+## 连接字段验证
 
-创建 `src/rate-limit-handler.ts`，内容如下：
+通过 useServerValidation(form) 注册实现验证目标契约的表单。处理器把后端成员错误交给活动表单，无法匹配的错误保留在表单级展示。嵌套编辑器需要明确活动目标，不能让无关表单争抢同一响应。
+
+失败时保留草稿，并通过支持的表单 API 显示错误。客户端验证改善体验，不取消后端验证。设置 skipHandleError 的自定义请求也会跳过自动字段分发，必须明确接管。
+
+## 增加专用处理器
 
 <<< ../../examples/custom-error-handler.ts
 
-示例在优先级 35 处理 HTTP 429，位于字段验证之后、通用错误信封之前。依赖在工厂中获取，后续回调复用已取得的服务。
+示例以优先级 35 注册 429 处理器，先于通用 ABP 错误处理。链初始化前把 rateLimitProvider 加到根宿主提供者中。处理器在构造时获取服务，后续回调使用已持有引用。
 
-将提供者加入应用已有的 providers：
+canHandle 应准确描述由自己接管的条件。handle 可以返回 Promise，但完成后不会继续处理链。全匹配条件会阻止后项执行。根处理器集合经过解析/缓存，事后在子注入器添加提供者不会重建根链。
 
-~~~ts
-import { rateLimitProvider } from './rate-limit-handler';
+## 局部接管单次请求
 
-const providers = [
-  // Existing core, router, OAuth and theme providers...
-  rateLimitProvider,
-];
-~~~
+skipHandleError: true 阻止自动报告，不改变拒绝、令牌附加或 401 续期策略。调用方可以把预期错误映射为本地化字段/查询状态，也可以在确认请求仍属于当前上下文后，显式交给 HttpErrorHandlerService.handle(error)。
 
-将数组传给 `createAbpApp`。在启动、解析错误链之前完成根级注册；之后在子注入器添加提供者，不会重建已经初始化的根级错误链。
+不要既在行内或 toast 展示同一业务错误，又交给错误对话框链。已自动报告的请求也不应在 catch 再报告。预期认证失败需要分别协调认证错误过滤与请求报告策略，它们不是同一个开关。
 
-`canHandle` 应准确匹配目标错误。始终返回 true 会阻止后续处理器执行。`handle` 可以返回 Promise，完成后不会继续向后传递错误。
+## 错误页、恢复与未知写入
 
-## 单个请求自行处理
+ErrorPageService.show({ status, title, details, showHome }) 设置共享错误页状态，clear() 清除。Basic Theme 负责渲染，自定义布局也需要等效反馈。查询局部重试可以保留已有数据并重读，不必把每次失败变成整页错误。
 
-~~~ts
-import { AbpHttpError, inject, RestService } from '@lsw-abpvue/core';
+网络中断或取消不能证明写入未提交。应保留草稿/结果上下文，并在允许危险重试前检查服务端。区分重读失败查询与重复已经成功的保存，取消及旧会话失败也不能在新用户界面弹出反馈。
 
-const rest = inject(RestService);
-async function saveName(name: string): Promise<string | undefined> {
-  try {
-    await rest.request<{ name: string }, unknown>(
-      { method: 'POST', url: '/api/app/product', body: { name } },
-      { skipHandleError: true },
-    );
-    return undefined;
-  } catch (error) {
-    if (error instanceof AbpHttpError) return error.error?.message ?? 'Save failed';
-    throw error;
-  }
-}
-~~~
+## 相关请求行为
 
-调用方负责显示返回的消息。`skipHandleError` 会关闭该请求的全部全局报告，包括自动字段错误分发；需要字段消息时自行回填。它不会把失败转成成功。
-
-业务异常统一显示一次错误对话框，与 ABP Angular 一致；字段校验仍显示在当前表单，成功保存使用通知。使用 `skipHandleError` 的页面可在确认请求上下文有效后调用 `HttpErrorHandlerService.handle(error)`，不要再重复显示相同业务信封。自动报告的请求不能再次手动报告。
-
-## 错误页
-
-`ErrorPageService.show({ status, title, details, showHome })` 设置共享错误页状态，`clear()` 清除状态。Basic Theme 在布局中渲染错误页；自定义布局需要提供对应渲染。进入异步回调之前先获取服务。
-
-通过 `provideErrorHandler` 注册类型化的 `AbpErrorHandler`。`canHandle(error)` 选择处理的请求，`handle(error)` 决定反馈方式。调整处理链后，应检查匹配、不匹配与表单验证失败三类响应。
-
-## 检查结果
-
-让业务端点实际返回 429，确认只出现一次通知。检查带字段错误的 400 仍会回填表单、401 仍会进入认证流程。状态码不能完全识别 ABP 业务错误，设计匹配条件时还应检查信封与响应头。
+为可见反馈选择一个持有者：全局处理器、已注册表单或明确由调用者处理的请求。[HTTP](/zh/core/http)说明请求报告标记，[故障排查](/zh/guide/troubleshooting)说明请求失败。

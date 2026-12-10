@@ -4,23 +4,21 @@ import Example from "../../examples/NotificationHostsExample.vue";
 
 # AbpToastHost
 
-`AbpToastHost` 渲染 ToasterService 创建的通知。没有匹配且已挂载的宿主时，服务调用不会显示通知。
+在目标通知区域呈现 ToasterService 消息。
 
-## 显示并指定通知容器
+## 体验组件
 
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
 
 <<< ../../examples/NotificationHostsExample.vue
 
-通知指定 containerKey 为 example，宿主指定对应的 container-key。默认应用布局已经挂载普通宿主，不要每个页面再增加一个，否则可能重复显示。
+toast 的 containerKey 与宿主 container-key 相同，示例使用隔离状态。
 
-## 生命周期与归属
+## 宿主位置与寿命
 
-life 指定自动消失时间，sticky 保留到主动关闭，closable、tapToDismiss 控制关闭方式。提供 id 后可以引用该通知，只有明确需要复用时才设置稳定 id。
+Basic Theme 应用布局已包含默认宿主。独立区域使用具名宿主，与调用者解析同一服务作用域。
 
-消息和标题是本地化参数，插值通过 messageLocalizationParams、titleLocalizationParams 传入。简短操作反馈适合通知，与内容相关的持续问题适合[页面提示](/zh/utilities/page-alerts)。
-
-错误通知不是后端验证绑定，字段错误应显示在表单中，已处理的 HTTP 失败应避免重复报告。参见[通知](/zh/utilities/notifications)和[HTTP 错误](/zh/core/http-errors)。
+life 默认 5000 ms，零或 sticky 保留消息直到移除；closable、tapToDismiss 控制关闭。保留返回 id 用于 remove，重复 id 可替换消息。message、title 接受本地化参数，见[通知](/zh/utilities/notifications)。
 
 <!-- component-contract:start -->
 

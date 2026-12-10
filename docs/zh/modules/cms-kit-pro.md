@@ -1,42 +1,121 @@
 # CMS Kit Pro
 
-`@lsw-abpvue/cms-kit-pro` 提供 ABP 10.7 CMS Kit Pro 的后台管理：订阅、投票、FAQ、页面反馈、联系设置与 URL 转发。本轮不包含基础 CMS 的页面、博客、菜单，也不包含网站前台组件。
+## 用途与界面 {#screens}
 
-后端需安装相应商业模块并启用所需的全局功能和租户功能。前端只消费标准 ABP 接口，不要求增加 Vue 专用 API。应用需已有 core、认证、主题与 Setting Management。
+CMS Kit Pro 提供下列管理界面及设置。FAQ 按分组 → 章节 → 问题导航；投票编辑器维护有序选项，订阅和反馈页面提供查询/导出流程。
+
+| 界面 | 操作 |
+| --- | --- |
+| 订阅 | 记录、偏好、CSV 模板/导入/导出、失败行下载 |
+| 投票 | 定义、至少两个选项、日期、组件选择、结果 |
+| FAQ | 分组、章节、有序问题、可视化/Markdown 编辑器 |
+| 页面反馈 | 筛选、详情、处理备注、导出、通知收件人 |
+| 联系设置 | 收件人及受支持联系行为 |
+| URL 转发 | 转发记录及正则预览 |
+
+<DocsImage src="/images/cms-kit.png" alt="VueDemo CMS 管理，示例数据" :width="1440" :height="1000" />
+
+## 接入 {#integration}
+
+CLI 创建项目时会接入选中的模块。手工新增时，先准备[共用宿主](./manual-integration)，安装下面的包，再把模块注册合入宿主。
+
+```bash
+pnpm add @lsw-abpvue/cms-kit-pro \
+  @lsw-abpvue/setting-management
+```
 
 ```ts
 import '@lsw-abpvue/cms-kit-pro/style.css';
 import { lazyRoutes } from '@lsw-abpvue/core/router';
+import { provideSettingManagementConfig } from '@lsw-abpvue/setting-management/config';
 import { provideCmsKitProAdminConfig } from '@lsw-abpvue/cms-kit-pro/config';
 
-const providers = [provideCmsKitProAdminConfig()];
+const providers = [provideSettingManagementConfig(), provideCmsKitProAdminConfig()];
 const routes = [
+  lazyRoutes('/setting-management', () =>
+    import('@lsw-abpvue/setting-management').then(module => module.createSettingManagementRoutes()),
+  ),
   lazyRoutes('/cms', () =>
     import('@lsw-abpvue/cms-kit-pro').then(module => module.createCmsKitProAdminRoutes()),
   ),
 ];
 ```
 
-CLI 根据后端 CMS Kit Pro Application 或 HTTP API 引用选择 `cms-kit-pro`。显式使用 `--modules` 时也需选择 `setting-management`。
+模块使用按需添加的 `CmsKitProUi:*` 文案，见[模块本地化](./index#module-localization)；模块样式入口也提供延迟 FAQ 编辑器样式。
 
-| 能力 | 路径或入口 | 操作 |
+## 路由与 key {#routes-keys}
+
+| 路由 / 区域 | 组件 key | 用途 |
 | --- | --- | --- |
-| 订阅 | `/cms/newsletters` | 邮箱、偏好与来源筛选；详情、偏好编辑；CSV 导出、导入、模板及失败文件下载 |
-| 投票 | `/cms/polls` | 创建、编辑、删除；选项增删排序；时间与显示设置；票数及结果条形图 |
-| FAQ | `/cms/faqs` | 分组、章节与问题管理；可视化与 Markdown 编辑；问题上下移动 |
-| FAQ 问题 | `/cms/faqs/questions?sectionId=…` | 管理所选章节的问题 |
-| 页面反馈 | `/cms/page-feedbacks` | 筛选、详情、处理与备注、删除、Excel 导出、通知邮箱设置 |
-| 短链接 | `/cms/url-shorting` | 新增、修改目标、删除及隔离的正则预览 |
-| 联系及反馈设置 | 设置 → CMS Pro | 收件邮箱、自动处理、负反馈必须填写备注 |
+| `/cms/newsletters` | `CmsKitPro.Admin.NewsletterRecordList` | 订阅记录 |
+| `/cms/polls` | `CmsKitPro.Admin.PollList` | 投票 |
+| `/cms/faqs` | `CmsKitPro.Admin.FaqSectionList` | FAQ 章节 |
+| `/cms/faqs/questions?sectionId=<id>` | `CmsKitPro.Admin.FaqQuestionList` | 章节问题 |
+| `/cms/page-feedbacks` | `CmsKitPro.Admin.PageFeedbackList` | 反馈 |
+| `/cms/url-shorting` | `CmsKitPro.Admin.ShortenedUrlList` | URL 转发 |
 
-页面采用统一的标题、主操作和列表面板；FAQ 分组使用可搜索的下拉选择器，选项限高滚动，不随数量增长撑开页面；章节表格占满宽度，操作列在最前面，点击章节名称进入问题管理。反馈的实体与备注筛选可以展开，收起后仍保留已应用条件。
+| 对话框 | 组件 key |
+| --- | --- |
+| 订阅导入 | `CmsKitPro.Admin.NewsletterImport` |
+| 投票编辑器 | `CmsKitPro.Admin.PollModal` |
+| 章节编辑器 | `CmsKitPro.Admin.FaqSectionModal` |
+| 问题编辑器 | `CmsKitPro.Admin.FaqQuestionModal` |
+| URL 编辑器 | `CmsKitPro.Admin.ShortenedUrlModal` |
+| 反馈通知设置 | `CmsKitPro.Admin.PageFeedbackSettings` |
 
-列表、分页和导出使用同一组已应用条件；尚未提交的筛选草稿不改变导出范围。保存失败保留输入和后端字段错误；写入结果未知时先刷新，未知的创建操作返回列表供确认。用户、租户、权限和功能变化会取消过期请求并关闭相应编辑器。
+`/cms` 打开首个可用页面；联系及全局反馈设置位于 Setting Management。
 
-`CmsKitProAdminComponents` 保留官方全部 `CmsKitPro.Admin.*` 替换 key。向 `createCmsKitProAdminRoutes` 传入五类贡献者：`entityActionContributors`、`entityPropContributors`、`toolbarActionContributors`、`createFormPropContributors` 与 `editFormPropContributors`。列表及表单使用对应的生成 DTO，操作可通过 `CMS_KIT_PRO_PAGE` 调用页面命令。对象扩展及未显示的扩展值在编辑后保留。生成代理从 `/proxy` 导入，共享功能状态从 `/common` 或 `/config` 导入。
+## 权限与配置 {#permissions-configuration}
 
-权限沿用 `CmsKit.*`，功能沿用 `CmsKitPro.*Enable`，同时检查对应全局功能。联系设置的实际权限是 `CmsKit.SettingManagement`。反馈全局设置使用 `CmsKit.PageFeedback.SettingManagement`，通知邮箱设置使用 `CmsKit.PageFeedback.Settings`。
+### 权限
 
-FAQ 按需加载 `@toast-ui/editor` 3.2.2（MIT），关闭使用统计；编辑器样式包含于模块样式文件。正则预览在有时间限制的独立任务中运行，浏览器预览不替代后端 .NET 匹配规则。界面使用后端 `CmsKit` 及继承资源的本地化文案，不安装前端翻译字典。
+| 策略 | 界面操作 |
+| --- | --- |
+| `CmsKit.Newsletter` | 读取及导出订阅记录 |
+| `CmsKit.Newsletter.EditPreferences` / `CmsKit.Newsletter.Import` | 偏好 / 导入 |
+| `CmsKit.Poll` | 投票列表/结果，编辑使用 Create、Update、Delete 后缀 |
+| `CmsKit.Faq` | FAQ，分组/章节/问题编辑使用 Create、Update、Delete 后缀 |
+| `CmsKit.PageFeedback` | 反馈列表 |
+| `CmsKit.PageFeedback.Update` / `CmsKit.PageFeedback.Delete` / `CmsKit.PageFeedback.Export` | 处理 / 删除 / 导出反馈 |
+| `CmsKit.PageFeedback.Settings` | 通知邮件设置对话框 |
+| `CmsKit.PageFeedback.SettingManagement` | 全局反馈设置分类 |
+| `CmsKit.SettingManagement` | 联系设置分类 |
+| `CmsKit.UrlShorting` | URL 列表，编辑使用 Create、Update、Delete 后缀 |
 
-CLI 将 `templates/localization/cms-kit-pro` 的 `CmsKitProUi:*` 文案合并到后端应用本地化资源，补齐 FAQ、导入、筛选和状态等显示文字，保留已有翻译。扩展操作的官方 `text` 标识不变，显示标签通过 `displayText` 提供。直接安装时请将这些语言文件合并到 `Domain.Shared/Localization/{ApplicationName}`。订阅分页接口不支持全量排序，因此该页不提供排序按钮。
+### 功能
+
+| 界面 | 租户功能 | 全局功能 |
+| --- | --- | --- |
+| 订阅 | `CmsKitPro.NewsletterEnable` | `CmsKitPro.Newsletter` |
+| 投票 | `CmsKitPro.PollEnable` | `CmsKitPro.Polls` |
+| FAQ | `CmsKitPro.FaqEnable` | `CmsKitPro.Faq` |
+| 反馈 | `CmsKitPro.PageFeedbackEnable` | `CmsKitPro.PageFeedback` |
+| 联系 | `CmsKitPro.ContactEnable` | `CmsKitPro.Contact` |
+| URL 转发 | `CmsKitPro.UrlShortingEnable` | `CmsKitPro.UrlShorting` |
+
+租户功能缺值时允许，不区分大小写的 false 关闭；对应全局功能须在启用集合中。API 使用 `apis.CmsKitAdmin.url`。
+
+### 页面选项
+
+列表及导出使用已应用筛选。新增投票初始包含两个选项、生成的代码与开始时间。
+
+<DocsImage src="/images/modules/cms-poll-editor.png" alt="编辑投票与选项" :width="1440" :height="1000" />
+
+FAQ 问题通过上移/下移排序。通知收件人设置位于 CMS，SMTP 传输设置仍在邮件分类。URL 预览使用浏览器正则语法，保存后的转发由后端执行。
+
+## 常见定制 {#customizations}
+
+| 目标 | 贡献者 / 记录 |
+| --- | --- |
+| NewsletterRecordList | 列/行操作/工具栏，`NewsletterRecordDto` |
+| PollList / PollModal | 列表及新增/编辑字段，`PollDto` |
+| FaqSectionList / FaqSectionModal | 列表及新增/编辑字段，`FaqSectionWithQuestionCountDto` |
+| FaqQuestionList / FaqQuestionModal | 列表及新增/编辑字段，`FaqQuestionDto` |
+| PageFeedbackList | 列/行操作/工具栏，`PageFeedbackDto` |
+| ShortenedUrlList / ShortenedUrlModal | 列表及新增/编辑字段，`ShortenedUrlDto` |
+
+本表 key 使用 `CmsKitPro.Admin.` 前缀，通过 `createCmsKitProAdminRoutes(options)` 传入 `CmsKitProAdminConfigOptions`。
+
+完整例子修改投票结果标签，并通过 `CMS_KIT_PRO_PAGE.execute('results', record)` 打开现有结果视图。将 `InspectPollResults` 加入默认应用资源，把 `cmsPollOptions` 传给路由工厂。
+
+<<< ../../examples/pro-cms-poll-actions.ts

@@ -4,35 +4,27 @@ import Example from "../examples/DatePickerExample.vue";
 
 # AbpDatePicker
 
-`AbpDatePicker` edits a date, time or local date-time using the theme's calendar and input UI.
+Edit a date, time or local date-time using a string/null model.
 
-## Three kinds of values
+## Try it
 
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
 
 <<< ../examples/DatePickerExample.vue
 
-Open the publication calendar, clear a date, and edit the time segments. The output shows the actual model strings.
+Open the calendar, edit the time and clear an optional value. The output shows the model strings.
 
-| Type       | Model example      | Meaning                                |
-| ---------- | ------------------ | -------------------------------------- |
-| `date`     | `2026-10-04`       | Calendar date, without timezone        |
-| `time`     | `09:30`            | Time of day, without a date            |
-| `datetime` | `2026-10-04T09:30` | Local date and time, without an offset |
+## Choose the value type
 
-The model is a string or null, not a `Date`. The displayed form follows the current culture. Localized display and the API representation are separate concerns.
+| Type     | Model example    |
+| -------- | ---------------- |
+| date     | 2026-10-04       |
+| time     | 09:30            |
+| datetime | 2026-10-04T09:30 |
 
-## Limits and editing
+Culture controls display. Choose the type from the business value; keep date-only values unchanged and convert instants from the intended zone when building the DTO. Appending Z to a local datetime labels it UTC without conversion. [Dates and time zones](/utilities/dates) explains the available models.
 
-Use `min` and `max` strings in the same format as the field type. Use `clearable` for an optional value, and a required validator when clearing should prevent save. `readonly` prevents editing; disabled also blocks interaction while loading. Bind the field's id and error attributes as with [AbpInput](/components/input).
-
-The `calendarFooter` slot can add shortcuts inside the calendar. Call its `close` function after applying a shortcut to dismiss the popup.
-
-## Sending an instant to the backend
-
-A date-only birthday or publication date should normally stay a date-only string. An appointment representing an instant needs an explicit timezone rule. Do not append `Z` to a local value: that labels local wall time as UTC without converting it. Convert according to your application's chosen timezone and DTO before saving.
-
-This control does not choose a timezone or perform business date conversion. See [dates and timezone](/utilities/dates) for display and request-header behavior.
+Min/max use the corresponding string format. Clearable permits null, readonly prevents edits and disabled blocks interaction. calendarFooter receives close for shortcuts. Bind field id/description/invalid like Input.
 
 <!-- component-contract:start -->
 

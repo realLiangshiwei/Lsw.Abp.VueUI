@@ -1,68 +1,121 @@
 # CMS Kit Pro
 
-`@lsw-abpvue/cms-kit-pro` implements the ABP 10.7 CMS Kit Pro administration UI. It covers
-newsletters, polls, FAQ, page feedback, contact settings and URL forwarding. Base CMS Kit
-pages, blogs, menus and public website widgets are separate modules and are not included.
+## Purpose and screens {#screens}
 
-Install the matching licensed backend module and enable the required global and tenant
-features. The frontend uses standard ABP endpoints and does not require Vue-specific APIs.
-Your application must already register core, authentication, a theme and Setting Management.
+CMS Kit Pro provides the following administration screens and settings. FAQ navigation follows group → section → question. Poll editors manage ordered options, while newsletter and feedback pages provide query/export workflows.
+
+| UI | Operations |
+| --- | --- |
+| Newsletters | Records, preferences, CSV template/import/export, failed-row download |
+| Polls | Definitions, at least two options, dates, widget choice, results |
+| FAQ | Groups, sections, ordered questions, visual/Markdown editor |
+| Page feedback | Filters, details, processing notes, export and notification recipients |
+| Contact settings | Recipients and supported contact behavior |
+| URL forwarding | Forwarding records and regex preview |
+
+<DocsImage src="/images/cms-kit.png" alt="VueDemo CMS administration with example data" :width="1440" :height="1000" />
+
+## Integration {#integration}
+
+The CLI registers this module when it is selected during project creation. To add it manually, start with the [shared host](./manual-integration), install the following packages, and merge the registration below into that host.
+
+```bash
+pnpm add @lsw-abpvue/cms-kit-pro \
+  @lsw-abpvue/setting-management
+```
 
 ```ts
 import '@lsw-abpvue/cms-kit-pro/style.css';
 import { lazyRoutes } from '@lsw-abpvue/core/router';
+import { provideSettingManagementConfig } from '@lsw-abpvue/setting-management/config';
 import { provideCmsKitProAdminConfig } from '@lsw-abpvue/cms-kit-pro/config';
 
-const providers = [provideCmsKitProAdminConfig()];
+const providers = [provideSettingManagementConfig(), provideCmsKitProAdminConfig()];
 const routes = [
+  lazyRoutes('/setting-management', () =>
+    import('@lsw-abpvue/setting-management').then(module => module.createSettingManagementRoutes()),
+  ),
   lazyRoutes('/cms', () =>
     import('@lsw-abpvue/cms-kit-pro').then(module => module.createCmsKitProAdminRoutes()),
   ),
 ];
 ```
 
-The CLI template selects `cms-kit-pro` when the backend references CMS Kit Pro Application
-or HTTP API packages. Explicit `--modules` selections also require `setting-management`.
+The module uses selected `CmsKitProUi:*` texts. See [module localization](./index#module-localization). Its style entry also supplies the lazy FAQ editor styles.
 
-| Area | Route or entry | Operations |
+## Routes and keys {#routes-keys}
+
+| Route / surface | Component key | Use |
 | --- | --- | --- |
-| Newsletters | `/cms/newsletters` | Search by email, preference and source; details; edit preferences; CSV export; CSV import, template and failed-record downloads |
-| Polls | `/cms/polls` | Create, edit, delete; options and ordering; dates and display settings; counts and result bars |
-| FAQ | `/cms/faqs` | Groups, sections and questions; rich text/Markdown editing; question ordering |
-| Questions | `/cms/faqs/questions?sectionId=…` | Manage a section's questions |
-| Page feedback | `/cms/page-feedbacks` | Filters; details; handling and notes; delete; Excel export; notification email settings |
-| URL forwarding | `/cms/url-shorting` | Create, edit destination, delete; isolated regex preview |
-| Contact and feedback settings | Settings → CMS Pro | Contact receiver, automatic handling and required negative-feedback notes |
+| `/cms/newsletters` | `CmsKitPro.Admin.NewsletterRecordList` | Newsletter records |
+| `/cms/polls` | `CmsKitPro.Admin.PollList` | Polls |
+| `/cms/faqs` | `CmsKitPro.Admin.FaqSectionList` | FAQ sections |
+| `/cms/faqs/questions?sectionId=<id>` | `CmsKitPro.Admin.FaqQuestionList` | Questions in a section |
+| `/cms/page-feedbacks` | `CmsKitPro.Admin.PageFeedbackList` | Feedback |
+| `/cms/url-shorting` | `CmsKitPro.Admin.ShortenedUrlList` | URL forwarding |
 
-Lists, exports and pagination share the applied filters. An unfinished filter draft does not
-change an export. Failed saves retain input and server validation. If a write's result is
-unknown, refresh before retrying; an uncertain create returns to the list for inspection.
-Changes to user, tenant, permissions or features cancel obsolete work and close its dialogs.
+| Dialog | Component key |
+| --- | --- |
+| Newsletter import | `CmsKitPro.Admin.NewsletterImport` |
+| Poll editor | `CmsKitPro.Admin.PollModal` |
+| Section editor | `CmsKitPro.Admin.FaqSectionModal` |
+| Question editor | `CmsKitPro.Admin.FaqQuestionModal` |
+| URL editor | `CmsKitPro.Admin.ShortenedUrlModal` |
+| Feedback notification settings | `CmsKitPro.Admin.PageFeedbackSettings` |
 
-`CmsKitProAdminComponents` preserves all official `CmsKitPro.Admin.*` keys. Pass the five
-contributor maps to `createCmsKitProAdminRoutes`: `entityActionContributors`,
-`entityPropContributors`, `toolbarActionContributors`, `createFormPropContributors` and
-`editFormPropContributors`. Lists and forms use their corresponding generated DTOs.
-`CMS_KIT_PRO_PAGE` exposes commands to actions. Object extensions and undisplayed extra
-properties survive edits. Generated proxies are available from `/proxy`, and shared feature
-state is available from `/common` or `/config`.
+`/cms` opens the first available page. Contact/global feedback settings appear in Setting Management.
 
-Permissions remain `CmsKit.*`; features remain `CmsKitPro.*Enable`. Contact settings use
-`CmsKit.SettingManagement`. Page feedback's global settings use
-`CmsKit.PageFeedback.SettingManagement`; notification email settings use
-`CmsKit.PageFeedback.Settings`. Each entry also checks its global feature.
+## Permissions and configuration {#permissions-configuration}
 
-FAQ uses `@toast-ui/editor` 3.2.2 (MIT), loaded when the answer editor opens, with usage
-statistics disabled. Its styles are included in the module stylesheet. Regex preview runs in
-a worker with a deadline; browser preview does not replace the backend's .NET matching rules.
-No frontend localization dictionary is installed: labels come from the backend `CmsKit`
-resource and its inherited resources.
+### Permissions
 
-The CLI merges UI labels from `templates/localization/cms-kit-pro` into the backend application resource, preserving existing translations. For direct installation, merge these language files into `Domain.Shared/Localization/{ApplicationName}`. The newsletter paging API has no sorting parameter, so its columns do not expose ineffective sort buttons.
+| Policy | UI operation |
+| --- | --- |
+| `CmsKit.Newsletter` | Read and export newsletter records |
+| `CmsKit.Newsletter.EditPreferences` / `CmsKit.Newsletter.Import` | Preferences / import |
+| `CmsKit.Poll` | Poll list/results; Create, Update, Delete suffixes for editing |
+| `CmsKit.Faq` | FAQ; Create, Update, Delete suffixes for group/section/question editing |
+| `CmsKit.PageFeedback` | Feedback list |
+| `CmsKit.PageFeedback.Update` / `CmsKit.PageFeedback.Delete` / `CmsKit.PageFeedback.Export` | Process / delete / export feedback |
+| `CmsKit.PageFeedback.Settings` | Notification-mail settings dialog |
+| `CmsKit.PageFeedback.SettingManagement` | Global feedback settings category |
+| `CmsKit.SettingManagement` | Contact settings category |
+| `CmsKit.UrlShorting` | URL list; Create, Update, Delete suffixes for editing |
 
-The administration pages share a compact header and list panel. FAQ groups use a searchable selector above the full-width section list, with a bounded, scrolling option panel. Row actions appear in the first column; section names open their questions. Less common feedback filters
-can be collapsed without changing the applied query or export.
+### Features
 
-The application backend supplies the `CmsKitProUi:*` labels for FAQ, import, filter
-and status text. Action `text` identifiers remain compatible with Angular; optional
-`displayText` controls the visible label.
+| UI | Tenant feature | Global feature |
+| --- | --- | --- |
+| Newsletters | `CmsKitPro.NewsletterEnable` | `CmsKitPro.Newsletter` |
+| Polls | `CmsKitPro.PollEnable` | `CmsKitPro.Polls` |
+| FAQ | `CmsKitPro.FaqEnable` | `CmsKitPro.Faq` |
+| Feedback | `CmsKitPro.PageFeedbackEnable` | `CmsKitPro.PageFeedback` |
+| Contact | `CmsKitPro.ContactEnable` | `CmsKitPro.Contact` |
+| URL forwarding | `CmsKitPro.UrlShortingEnable` | `CmsKitPro.UrlShorting` |
+
+A tenant feature is allowed when absent and disabled by case-insensitive false. Its global feature must be in the enabled set. API requests use `apis.CmsKitAdmin.url`.
+
+### Page options
+
+Lists and exports use applied filters. New polls start with two options, a generated code and a start time.
+
+<DocsImage src="/images/modules/cms-poll-editor.png" alt="Editing a poll and its options" :width="1440" :height="1000" />
+
+FAQ questions can be reordered with Up/Down. Notification-recipient settings are in CMS; SMTP transport settings remain in the Emailing category. URL preview uses browser regex syntax, with saved forwarding evaluated by the backend.
+
+## Common customizations {#customizations}
+
+| Target | Contributors / record |
+| --- | --- |
+| NewsletterRecordList | Columns/actions/toolbar; `NewsletterRecordDto` |
+| PollList / PollModal | List + create/edit fields; `PollDto` |
+| FaqSectionList / FaqSectionModal | List + create/edit fields; `FaqSectionWithQuestionCountDto` |
+| FaqQuestionList / FaqQuestionModal | List + create/edit fields; `FaqQuestionDto` |
+| PageFeedbackList | Columns/actions/toolbar; `PageFeedbackDto` |
+| ShortenedUrlList / ShortenedUrlModal | List + create/edit fields; `ShortenedUrlDto` |
+
+Keys in this table use the `CmsKitPro.Admin.` prefix. Pass `CmsKitProAdminConfigOptions` to `createCmsKitProAdminRoutes(options)`.
+
+The complete example changes the poll-results label while using `CMS_KIT_PRO_PAGE.execute('results', record)` to open the existing results view. Add `InspectPollResults` to the default application resource and pass `cmsPollOptions` to the route factory.
+
+<<< ../examples/pro-cms-poll-actions.ts

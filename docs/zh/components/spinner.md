@@ -4,21 +4,21 @@ import Example from "../../examples/SpinnerExample.vue";
 
 # AbpSpinner
 
-`AbpSpinner` 显示进行中的操作，并提供屏幕阅读器标签，不阻止输入，也不管理请求。
+在正在加载的内容旁显示不确定进度。
 
-## 仅在操作期间显示
+## 体验组件
 
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
 
 <<< ../../examples/SpinnerExample.vue
 
-放在相关内容附近，给内容绑定 aria-busy，为加载图标设置明确的 label，避免只有视觉动画而没有含义。
+页面控制指示器可见性，并为内容设置 aria-busy。
 
-## 按钮与页面加载
+## 标签与位置
 
-保存按钮直接使用 AbpButton 的 loading，通常不必在内部另加加载图标。初始数据请求需要区分加载、空结果和错误。通过 finally 结束，或根据请求状态计算可见性。
+提供具体 label，size 调整外观。从请求状态派生可见性，完成后展示内容、空状态或错误。
 
-size 只改变尺寸，不提供全屏遮罩、焦点锁定或减少动画的设置。不能重复的操作需要单独禁用。参见[请求生命周期](/zh/utilities/requests)。
+按钮命令使用 AbpButton loading，将进度与禁用组合。[请求生命周期](/zh/utilities/requests)说明取消。
 
 <!-- component-contract:start -->
 

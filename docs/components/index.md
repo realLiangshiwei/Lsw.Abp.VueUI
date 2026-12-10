@@ -1,23 +1,19 @@
 # Components
 
-Import the twelve theme controls from `@lsw-abpvue/theme-shared`. Import page and table components from `@lsw-abpvue/components`. Register a theme before rendering them; Basic Theme implements the contracts with Bootstrap styling.
+Choose explicit controls for an application page or extensible components for a reusable module. Each guide has a live example, complete source and API reference.
 
-## Theme controls
+## Build a page
 
-| Purpose | Components |
-| --- | --- |
-| Actions and input | [Button](./button), [Input](./input), [Select](./select), [Toggle](./toggle) |
-| Forms | [Form field](./form-field), [Date picker](./date-picker), [Typeahead](./typeahead) |
-| Overlays and feedback | [Modal](./modal), [Spinner](./spinner), [Toast host](./toast-host), [Confirmation host](./confirm-host) |
-| Navigation | [Pagination](./pagination) |
+[Page](./page) arranges a heading and toolbar. [DataTable](./data-table), [GridActions](./grid-actions) and [Pagination](./pagination) display query results. [TabList](./tab-list) switches named panels.
 
-## Page components
+Bind [Input](./input), [Select](./select), [Toggle](./toggle), [DatePicker](./date-picker), [Typeahead](./typeahead) and [Tree](./tree) to page state. [FormField](./form-field) adds labels/errors and [Button](./button) presents commands.
 
-| Purpose | Components |
-| --- | --- |
-| Ordinary business pages | [Page](./page), [Data table](./data-table), [Row actions](./grid-actions), [Tabs](./tab-list) |
-| Reusable module extensions | [Page toolbar](./page-toolbar), [Extensible table](./extensible-table), [Extensible form](./extensible-form), [Record modal](./record-modal) |
+## Compose a reusable module
 
-Each reference lists props, default values, events, slots and behavior. Tables are extracted from source. Theme-control defaults describe Basic Theme; another theme must preserve the public contract but can have different visual details.
+[ExtensibleTable](./extensible-table), [ExtensibleForm](./extensible-form), [PageToolbar](./page-toolbar) and [RecordModal](./record-modal) consume a module’s contribution registry. Their shared local example shows the complete composition.
 
-Each page includes a complete typed example. Simple controls have interactive previews using isolated local state; backend workflows state their endpoint and DTO prerequisites. The same files are included in both languages. See [forms](/utilities/forms) and [lists](/utilities/lists) for complete request workflows. Properties documented as already localized need caller-translated text; properties accepting localization parameters can take `Resource::Key`.
+[Extensions](/concepts/extensions) explains host configuration. [Forms](/utilities/forms) and [lists](/utilities/lists) explain state and requests.
+
+## Dialogs and feedback
+
+[Modal](./modal) presents a focused task, [Spinner](./spinner) shows progress, and [ToastHost](./toast-host)/[ConfirmHost](./confirm-host) render feedback services. Basic Theme’s application layout already includes the default feedback hosts.

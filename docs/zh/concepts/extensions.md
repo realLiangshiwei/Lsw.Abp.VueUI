@@ -1,54 +1,35 @@
 # 页面扩展
 
-可复用模块提供五类扩展点，宿主无需编辑包文件即可定制内置页面。普通生成业务页面自行定义列、控件和 CRUD 方法。
+贡献者通过稳定 key 与类型化选项配置可复用模块页面，添加列、字段和命令，同时保留模块流程。
 
-| 扩展点 | 模块选项 | 指南 |
-| --- | --- | --- |
-| 表格列 | `entityPropContributors` | [表格列](/zh/customization/table-columns) |
-| 新增字段 | `createFormPropContributors` | [表单字段](/zh/customization/form-fields) |
-| 编辑字段 | `editFormPropContributors` | [表单字段](/zh/customization/form-fields) |
-| 行操作 | `entityActionContributors` | [实体操作](/zh/customization/entity-actions) |
-| 工具栏 | `toolbarActionContributors` | [工具栏操作](/zh/customization/toolbar-actions) |
+示例使用教程中的 `BookStore` 本地化资源。`BookStore::Details` 对应后端资源 JSON 中的 `Details` 键；在其他应用中使用该应用的资源前缀，参阅[本地化](/zh/concepts/localization)。
 
-## 从一个贡献者开始
+## 创建与编辑流程
+
+<DocsClip src="/media/customization/extension-workflow.webm" poster="/images/customization/extension-workflow.png" label="通过扩展工具栏创建记录，再从行操作编辑" :width="960" :height="620" />
+
+## 选择定制方式
+
+| 任务 | 指南 |
+| --- | --- |
+| 添加表格列 | [列](/zh/customization/table-columns) |
+| 添加创建、编辑字段 | [字段](/zh/customization/form-fields) |
+| 添加行命令 | [实体操作](/zh/customization/entity-actions) |
+| 添加页面命令 | [工具栏](/zh/customization/toolbar-actions) |
+| 改页面结构 | [组件替换](/zh/customization/replacement) |
+
+应用自己的业务页可直接使用 Vue 列与回调；贡献者将这些选择公开给可复用模块的宿主。
+
+## 注册类型化选项
 
 <<< ../../examples/users-extension.ts
 
-映射的 key 是准确的公共组件标识，例如 `Identity.UsersComponent`。贡献者收到可修改的链表并直接修改它，不需要返回新列表。将选项映射传给模块路由工厂，注册过程见[用户教程](/zh/tutorials/extend-users)。
+将 identityOptions 传给已有 createIdentityRoutes。模块按默认项、受支持后端对象扩展、宿主贡献者的顺序组装，每个回调修改收到的有序列表。
 
-定位已有项时，使用稳定的字段名或本地化 key；当前语言显示的文字不是稳定标识。
+五类映射是 entityPropContributors、entityActionContributors、toolbarActionContributors、createFormPropContributors、editFormPropContributors，模块选项类型列出支持的 key。
 
-## 组装顺序与作用域
+## 使用回调上下文
 
-1. 模块加入默认项。
-2. 将受支持的后端对象扩展元数据映射为列与控件。
-3. 宿主贡献者添加、删除或替换条目。
-4. 在模块注入器下渲染页面。
+属性、操作回调接收一行；表单回调接收初始记录；工具栏回调接收当前页数组。data.getInjected 解析当前服务与页面命令，单元格和字段组件各有 Vue props、模型契约。
 
-进入路由时组装新列表。贡献者应描述最终修改，不要在贡献者内部继续注册贡献者。模块启动配置负责菜单，路由工厂负责页面扩展选项。
-
-回调可能在 setup 之外执行。`data.getInjected(Token)` 从扩展所在的注入器解析服务；点击回调中直接调用普通 `inject` 无效。
-
-## 操作链表
-
-~~~ts
-props.addAfter(customProp, prop => prop.name === 'userName');
-props.dropByValue(prop => prop.name === 'email');
-props.addByIndex(customProp, 2);
-~~~
-
-这里的 `props` 和 `customProp` 是贡献者中的类型化列表与属性。相对插入比数字位置更能适应上游变化。`addAfter` 未匹配时追加到末尾，`addBefore` 未匹配时插到开头。`dropByValue` 删除首个匹配，`dropByValueAll` 删除全部匹配。
-
-[扩展行为](/zh/customization/extension-behavior)介绍回调上下文、链表操作与运行时默认值。
-
-## 行与工具栏上下文
-
-`EntityAction<IdentityUserDto>` 的 `data.record` 是单行记录。`ToolbarAction<readonly IdentityUserDto[]>` 收到当前页记录，不是勾选行，也不是数据库全部记录。普通业务页面中的 `RowAction<R>` 直接收到 `R`。
-
-`valueResolver` 支持值、Promise、Ref 和 getter，结果作为文本显示。富单元格使用 Vue 组件，接收 `record`、`index`、`prop`、`value`。表单自定义组件使用另一套模型契约，见[表单字段](/zh/customization/form-fields)。
-
-## 保留后端行为
-
-扩展字段使用 `isExtra: true`，且需要后端真实声明该扩展属性。添加前端字段不会自动创建后端存储。权限和显隐条件只控制 UI，服务端仍须授权 API。
-
-贡献者修改配置项；完整组件替换负责自身 UI 与命令。[组件替换](/zh/customization/replacement)介绍保留内置页面行为的包装方式。
+删除、重排时使用稳定属性名或操作 text key。共用参考见[顺序与默认值](/zh/customization/extension-behavior)，后端附加字段见[对象扩展](/zh/customization/object-extensions)。
