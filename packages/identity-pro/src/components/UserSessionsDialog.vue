@@ -75,8 +75,7 @@
                   size="sm"
                   :disabled="busy"
                   @click="selected = item"
-                  >{{ localization.t('AbpIdentity::Session:Detail') }}</AbpButton
-                ><AbpButton
+                  >{{ localization.t('AbpIdentity::Session:Detail') }}</AbpButton><AbpButton
                   variant="danger"
                   size="sm"
                   :disabled="busy || failed"

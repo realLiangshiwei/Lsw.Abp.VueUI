@@ -102,6 +102,8 @@ export interface PropertyApiDescriptionModel {
   maxLength?: number | null | undefined;
   minimum?: string | null | undefined;
   maximum?: string | null | undefined;
+  minimumIsExclusive?: boolean | null | undefined;
+  maximumIsExclusive?: boolean | null | undefined;
   regex?: string | null | undefined;
   isNullable: boolean;
   summary?: string | null | undefined;
@@ -118,6 +120,7 @@ export interface ReturnValueApiDescriptionModel {
 }
 
 export interface TypeApiDescriptionModel {
+  assemblyName?: string | null | undefined;
   baseType?: string | null | undefined;
   isEnum: boolean;
   enumNames?: string[] | null | undefined;

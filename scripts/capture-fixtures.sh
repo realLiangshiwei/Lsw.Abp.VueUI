@@ -3,9 +3,7 @@
 # Run against a live test backend, then commit the result.
 set -euo pipefail
 
-# `--into <dir>` captures a second ABP version next to the default one: the contract
-# matrix runs against every directory under `e2e/fixtures` that has an api-definition in
-# it, and the directory name is the version it reports.
+# Use `--into <dir>` to inspect a capture without replacing the checked-in fixtures.
 HOST="${ABP_BACKEND_URL:-https://localhost:44384}"
 OUT="$(cd "$(dirname "$0")/.." && pwd)/e2e/fixtures"
 

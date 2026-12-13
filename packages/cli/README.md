@@ -12,7 +12,7 @@ abpv --help
 npx @lsw-abpvue/cli --help
 ```
 
-The CLI itself requires Node 20 or newer; the generated Vite 8 frontend requires Node `^20.19.0 || >=22.12.0`. Backend creation also needs a compatible .NET SDK and the official ABP CLI. `abp` creates the backend; `abpv` adds Vue. Pro modules require an [ABP commercial subscription](https://abp.io/pricing) that includes the corresponding modules.
+The CLI requires Node 20.12 or newer. The generated Vite 8 frontend requires Node `^20.19.0 || >=22.12.0`. Backend creation also needs a compatible .NET SDK and the official ABP CLI. `abp` creates the backend; `abpv` adds Vue. Pro modules require an [ABP commercial subscription](https://abp.io/pricing) that includes the corresponding modules.
 
 Create a solution:
 

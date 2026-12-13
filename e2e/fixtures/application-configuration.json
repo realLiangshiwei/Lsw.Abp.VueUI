@@ -195,16 +195,6 @@
                     "value": "de"
                 }
             ],
-            "jquery.timeago": [
-                {
-                    "name": "zh-Hans",
-                    "value": "zh-CN"
-                },
-                {
-                    "name": "zh-Hant",
-                    "value": "zh-TW"
-                }
-            ],
             "jquery-validation": [
                 {
                     "name": "zh-Hans",

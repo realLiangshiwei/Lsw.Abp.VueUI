@@ -59,8 +59,7 @@
           <li v-for="item in t.cliFeatures" :key="item.title">
             <i :class="item.icon" aria-hidden="true" />
             <div>
-              <strong>{{ item.title }}</strong
-              ><span>{{ item.text }}</span>
+              <strong>{{ item.title }}</strong><span>{{ item.text }}</span>
             </div>
           </li>
         </ul>

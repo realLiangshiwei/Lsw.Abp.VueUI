@@ -12,7 +12,7 @@ abpv --help
 npx @lsw-abpvue/cli --help
 ```
 
-CLI 本身要求 Node 20 或更高版本，生成的 Vite 8 前端要求 Node `^20.19.0 || >=22.12.0`。生成后端还需目标版本的 .NET SDK 和官方 ABP CLI，见[环境要求](/zh/guide/prerequisites)。需要可重现结果时使用明确发布版本或标签；注册表标签可能移动。生成的前端会包含项目自己的 CLI 依赖：
+CLI 要求 Node 20.12 或更高版本，生成的 Vite 8 前端要求 Node `^20.19.0 || >=22.12.0`。生成后端还需目标版本的 .NET SDK 和官方 ABP CLI，见[环境要求](/zh/guide/prerequisites)。需要可重现结果时使用明确发布版本或标签；注册表标签可能移动。生成的前端会包含项目自己的 CLI 依赖：
 
 ```bash
 cd vue
@@ -114,7 +114,7 @@ abpv new Acme.Pro --no-backend --backend https://localhost:44305 --modules accou
 
 纯前端默认选择 `account,identity,tenant-management,setting-management,feature-management`。显式列表必须包含声明的前置模块；缺少时 CLI 报错说明，而不静默添加。Permission Management 是其他模块使用的支撑 UI 依赖，不是独立可选的模板路由块。保留某个 peer / 支撑包，不代表启用了它的管理路由。选择结果记入 `package.json.abpVue.modules`；未使用的条件依赖和模块样式导入会移除，必要运行时 peer 仍会保留。
 
-只有 **Chat、File Management、CMS Kit Pro** 需要补充应用文案：支持的每种文化（`en`、`zh-Hans`、`zh-Hant`、`ar`）分别为 25、12、54 项。CLI 仅将选中模块的资源合并到后端应用的默认本地化资源，保留已有应用覆盖。开源选择不会收到这些词典，其他模块直接消费后端资源。
+只有 **Chat、File Management、CMS Kit Pro** 需要补充应用文案：支持的每种文化（`en`、`zh-Hans`、`zh-Hant`、`ar`）分别为 25、12、81 项。CLI 仅将选中模块的资源合并到后端应用的默认本地化资源，保留已有应用覆盖。开源选择不会收到这些词典，其他模块直接消费后端资源。
 
 使用 `--no-backend` 或 `switch-ui --skip-backend-config` 时，需要的 JSON 与说明会输出到 `.abpvue/backend-localization/`。合并到自己的后端资源并重启或重新加载之后，相关标签才能解析。以后手改 `abpVue.modules` 不会再次执行集成。项目创建后添加模块，请按[模块文档](/zh/modules/)处理后端、包、provider、路由、样式与文案。
 
@@ -226,7 +226,7 @@ abpv doctor --solution ../aspnet-core --token "$ACCESS_TOKEN"
 
 `doctor` 读取项目，报告环境、后端可达性、证书、CORS / 客户端 / 回调配置、版本、代理新鲜度、对象扩展覆盖及已释放源码。`--solution` 指定后端解决方案路径，`--offline` 跳过联网检查，`--token` 补全认证元数据检查；跳过的项目会单独标出。
 
-诊断识别的 ABP 版本为 **10.5、10.6、10.7**；集成验证范围见[兼容性](/zh/release/compatibility)。代理新鲜度使用已记录选项在内存重新生成并比较文件。扩展覆盖报告无法映射的后端属性；出现此报告时检查属性类型与可见性配置。
+诊断识别的 ABP 版本为 **10.7 和 11.0**。开源与商业模块的验证范围见[兼容性](/zh/release/compatibility)。代理新鲜度使用已记录选项在内存重新生成并比较文件。扩展覆盖报告无法映射的后端属性。出现此报告时检查属性类型与可见性配置。
 
 CLI 检查通过但登录仍失败时，按照[问题排查](/zh/guide/troubleshooting)检查浏览器请求与响应。分享认证诊断结果前移除令牌。
 

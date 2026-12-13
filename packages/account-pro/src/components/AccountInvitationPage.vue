@@ -68,8 +68,7 @@
                   ? 'AbpIdentity::RegisterAndAcceptInvitation'
                   : 'AbpIdentity::AcceptInvitation',
               )
-            }}</AbpButton
-            ><AbpButton
+            }}</AbpButton><AbpButton
               variant="danger"
               :disabled="busy || loading || failed || uncertain"
               @click="reject"

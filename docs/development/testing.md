@@ -15,10 +15,20 @@ Start with a behavior that matters: denied actions stay unavailable, rejected sa
 
 ## Configure application unit tests
 
-From the generated frontend directory, install a compatible test stack:
+The generated app has its own lockfile. Add these entries to the
+`overrides` in its `pnpm-workspace.yaml` to use the same patched transitive
+dependencies as this repository for `@vue/test-utils`.
+
+```yaml
+overrides:
+  'js-beautify@2.0.3>glob': '14.0.9'
+  'editorconfig@3.0.2>minimatch': '11.0.12'
+```
+
+Install the test tools from the generated frontend directory.
 
 ```bash
-pnpm add -D vitest@4.1.10 @vue/test-utils@2.4.11 happy-dom@20.11.6 @vitejs/plugin-vue@6.0.8
+pnpm add -D vitest@4.1.12 @vue/test-utils@2.6.0 happy-dom@21.0.4 @vitejs/plugin-vue@6.1.1
 ```
 
 Create vitest.config.ts:

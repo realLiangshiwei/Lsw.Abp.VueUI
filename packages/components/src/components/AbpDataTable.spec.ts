@@ -54,6 +54,17 @@ describe('AbpDataTable', () => {
     expect(cells(render(), 'price')).toEqual(['10 EUR', '12 EUR']);
   });
 
+  it('displays replacement pages in server order and follows column changes', async () => {
+    const wrapper = render({ data: [], sortKey: 'name', sortOrder: 'asc' });
+
+    await wrapper.setProps({ data: [...books].reverse() });
+    expect(cells(wrapper, 'name')).toEqual(['Neuromancer', 'Dune']);
+
+    await wrapper.setProps({ columns: [{ id: 'id', header: 'Identifier' }] });
+    expect(cells(wrapper, 'name')).toEqual([]);
+    expect(cells(wrapper, 'id')).toEqual(['2', '1']);
+  });
+
   it('the headers are column headers, and a caption names the table', () => {
     const wrapper = render({ caption: 'Books' });
 

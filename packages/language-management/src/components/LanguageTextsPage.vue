@@ -79,8 +79,7 @@
       >
       <template v-if="selected">
         <p>
-          <span>{{ $t('LanguageManagement::Key') }}</span
-          ><br /><strong>{{ selected.name }}</strong>
+          <span>{{ $t('LanguageManagement::Key') }}</span><br /><strong>{{ selected.name }}</strong>
         </p>
         <label class="form-label" for="base-value">{{ $t('LanguageManagement::BaseValue') }}</label>
         <textarea

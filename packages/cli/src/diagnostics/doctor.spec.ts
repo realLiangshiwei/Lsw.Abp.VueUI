@@ -134,7 +134,7 @@ describe('abpv doctor', () => {
   it('reads the ABP version from solution metadata containing comments and trailing commas', async () => {
     await writeFile(
       join(root, 'Acme.BookStore.abpsln'),
-      '{ /* ABP solution */ "versions": { "AbpFramework": "10.6.0", }, "languages": ["English",], }',
+      '{ /* ABP solution */ "versions": { "AbpFramework": "11.0.1", }, "languages": ["English",], }',
       'utf8',
     );
 
@@ -146,7 +146,7 @@ describe('abpv doctor', () => {
     });
 
     expect(status(checks, 'versions')).toBe('ok');
-    expect(detail(checks, 'versions')).toContain('ABP 10.6.0');
+    expect(detail(checks, 'versions')).toContain('ABP 11.0.1');
   });
 
   it('reports an unreadable version instead of crashing on malformed solution metadata', async () => {
@@ -174,7 +174,7 @@ describe('abpv doctor', () => {
       await writeFile(join(frontend, 'package.json'), '{}');
       await writeFile(
         join(directory, 'Acme.BookStore.abpsln'),
-        '{ "versions": { "AbpFramework": "10.6.0" } }',
+        '{ "versions": { "AbpFramework": "11.0.1" } }',
       );
       const { checks } = await runDoctor({
         project: frontend,
@@ -183,7 +183,7 @@ describe('abpv doctor', () => {
         environment: false,
       });
       expect(status(checks, 'versions')).toBe('ok');
-      expect(detail(checks, 'versions')).toContain('ABP 10.6.0');
+      expect(detail(checks, 'versions')).toContain('ABP 11.0.1');
       expect(status(checks, 'solution')).toBeUndefined();
     },
   );
@@ -295,9 +295,8 @@ describe('the checks that need no backend', () => {
   });
 
   it('warns about an ABP this release has not been tested against', () => {
-    expect(versionCheck('9.0.0', { '@lsw-abpvue/core': '0.1.0' }).status).toBe('warn');
-    expect(versionCheck('10.5.0', { '@lsw-abpvue/core': '0.1.0' }).status).toBe('ok');
-    expect(versionCheck('10.6.0', { '@lsw-abpvue/core': '0.1.0' }).status).toBe('ok');
     expect(versionCheck('10.7.0', { '@lsw-abpvue/core': '0.1.0' }).status).toBe('ok');
+    expect(versionCheck('11.0.1', { '@lsw-abpvue/core': '0.1.0' }).status).toBe('ok');
+    expect(versionCheck('11.1.0', { '@lsw-abpvue/core': '0.1.0' }).status).toBe('warn');
   });
 });

@@ -16,8 +16,11 @@
       /></AbpFormField>
       <p v-if="invalidRange" role="alert">{{ $t('AbpUi::ValidationErrorMessage') }}</p>
       <div class="d-flex gap-2">
-        <AbpButton type="submit">{{ $t('AbpUi::Search') }}</AbpButton
-        ><AbpButton variant="secondary" @click="clear">{{ $t('AbpUi::Clear') }}</AbpButton>
+        <AbpButton type="submit">{{ $t('AbpUi::Search') }}</AbpButton><AbpButton
+          variant="secondary"
+          @click="clear"
+          >{{ $t('AbpUi::Clear') }}</AbpButton
+        >
       </div>
     </form>
     <p v-if="error" role="alert">{{ $t('AbpUi::DefaultErrorMessage') }}</p>

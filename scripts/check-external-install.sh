@@ -30,9 +30,6 @@ for tarball in "$work"/*.tgz; do
   fi
 done
 
-# `vue-demi` arrives under reka-ui, through @floating-ui/vue, and writes its Vue 2 / Vue 3
-# shim in a postinstall. A consumer has to allow that build, so the check installs the way
-# one that read the README would.
 cd "$work"
 cat > package.json <<'JSON'
 {
@@ -40,18 +37,13 @@ cat > package.json <<'JSON'
   "private": true,
   "type": "module",
   "dependencies": {
-    "vue": "3.5.41",
-    "vue-router": "^4.5.1",
-    "bootstrap": "^5.3.8",
-    "bootstrap-icons": "^1.13.1"
+    "vue": "3.5.47",
+    "vue-router": "^4.6.5",
+    "bootstrap": "^5.3.9",
+    "bootstrap-icons": "^1.13.2"
   }
 }
 JSON
-
-cat > pnpm-workspace.yaml <<'YAML'
-allowBuilds:
-  vue-demi: true
-YAML
 
 cat > app.ts <<'TS'
 import { AbpPermission, createInjector, defineService, inject, InternalStore, MemoryTokenStorage, PermissionService } from '@lsw-abpvue/core';

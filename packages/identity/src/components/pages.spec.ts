@@ -57,6 +57,7 @@ const USERS: IdentityUserDto[] = [
   {
     id: 'user-2',
     userName: 'john.nash',
+    concurrencyStamp: 'john-v1',
     email: 'john@abp.io',
     phoneNumber: '',
     isActive: false,
@@ -309,6 +310,31 @@ describe('UsersPage', () => {
     const rows = wrapper.findAll('tbody tr');
     expect(rows[0]?.text()).not.toContain('AbpUi::Delete');
     expect(rows[1]?.text()).toContain('AbpUi::Delete');
+  });
+
+  it('saves changed role assignments with the user concurrency stamp', async () => {
+    const update = vi.fn(async () => USERS[1]);
+    const injector = injectorWith([userService({ update }), permissionsService]);
+    const wrapper = await render(UsersPage, injector);
+
+    buttonsSaying('AbpUi::Edit')[1]?.click();
+    await new Promise(resolve => setTimeout(resolve));
+    document.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1]?.click();
+    await wrapper.vm.$nextTick();
+
+    const roles = [...document.querySelectorAll<HTMLInputElement>('.abp-identity-roles input')];
+    expect(roles.map(input => input.checked)).toEqual([false, true]);
+    roles[1]?.click();
+    roles[0]?.click();
+    await wrapper.vm.$nextTick();
+    buttonsSaying('AbpUi::Save')[0]?.click();
+    await new Promise(resolve => setTimeout(resolve));
+
+    expect(update).toHaveBeenCalledWith(
+      'user-2',
+      expect.objectContaining({ roleNames: ['admin'], concurrencyStamp: 'john-v1' }),
+    );
+    expect(buttonsSaying('AbpUi::Save')).toHaveLength(0);
   });
 
   it('is accessible with a page of records on it', async () => {

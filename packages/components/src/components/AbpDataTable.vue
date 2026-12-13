@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="R">
 import type { SortOrder } from '@lsw-abpvue/core';
 import { AbpSpinner, AbpToggle } from '@lsw-abpvue/theme-shared';
-import { getCoreRowModel, useVueTable, type ColumnDef, type Row } from '@tanstack/vue-table';
+import { tableFeatures, useTable, type ColumnDef, type Row } from '@tanstack/vue-table';
 import { computed, useId } from 'vue';
 import type { AbpTableColumn, AbpTableRecordKey } from '../models/table.js';
 import { EMPTY_TEXT, LOADING } from '../defaults/texts.js';
@@ -55,36 +55,32 @@ const keyOf = (row: R, index: number): string => {
   return String(index);
 };
 
-const definitions = computed<ColumnDef<R>[]>(() =>
+// The backend pages and sorts, so only the core row model is needed.
+const features = tableFeatures({});
+type TableRecord = R & Record<string, unknown>;
+const definitions = computed<ColumnDef<typeof features, TableRecord>[]>(() =>
   props.columns.map(column => ({
     id: column.id,
     accessorFn: (row, index) =>
-      column.value
-        ? column.value(row, index)
-        : ((row as Record<string, unknown>)[column.id] ?? null),
+      column.value ? column.value(row, index) : (row[column.id] ?? null),
   })),
 );
 
-const table = useVueTable<R>({
+const table = useTable<typeof features, TableRecord>({
+  features,
   get data() {
-    return props.data as R[];
+    return props.data as readonly TableRecord[];
   },
-  get columns() {
-    return definitions.value;
-  },
+  columns: definitions,
   getRowId: keyOf,
-  getCoreRowModel: getCoreRowModel(),
-  // The backend pages and sorts; the table only says what was asked for.
-  manualSorting: true,
-  manualPagination: true,
 });
 
 const rows = computed(() => table.getRowModel().rows);
 const tableId = useId();
 const headerId = (columnId: string): string => `${tableId}-header-${encodeURIComponent(columnId)}`;
 const cellId = (cellKey: string): string => `${tableId}-cell-${encodeURIComponent(cellKey)}`;
-const rowLabel = (row: Row<R>): string | undefined => {
-  const cell = row.getVisibleCells().find(item => {
+const rowLabel = (row: Row<typeof features, TableRecord>): string | undefined => {
+  const cell = row.getAllCells().find(item => {
     const value = item.getValue();
     return value !== undefined && value !== null && value !== '';
   });
@@ -227,7 +223,7 @@ function toggleExpanded(key: string): void {
                 </button>
               </td>
               <td
-                v-for="cell in row.getVisibleCells()"
+                v-for="cell in row.getAllCells()"
                 :id="cellId(cell.id)"
                 :key="cell.id"
                 :data-column="cell.column.id"

@@ -9,13 +9,11 @@ packages:
 allowBuilds:
   # esbuild fetches its platform binary in a postinstall; size-limit needs it.
   esbuild: true
-  # vue-demi (under reka-ui) writes its Vue 2 / Vue 3 shim in a postinstall. Without it
-  # the entry point is a placeholder that throws on import.
-  vue-demi: true
   lefthook: false
 
-peerDependencyRules:
-  allowedVersions:
-    # `tsconfck`, under vite-tsconfig-paths, still names TypeScript 5 as its peer. The
-    # repo is locked to 6.0.3 (M0), and all it does with it is parse a tsconfig.
-    tsconfck>typescript: '6'
+overrides:
+  # VitePress 1.x still requests Vite 5, which no longer gets security fixes.
+  'vitepress@1.6.4>vite': '6.4.6'
+  # @vue/test-utils pulls both outdated matchers through js-beautify.
+  'js-beautify@2.0.3>glob': '14.0.9'
+  'editorconfig@3.0.2>minimatch': '11.0.12'

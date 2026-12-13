@@ -53,8 +53,8 @@
     "@lsw-abpvue/components": "workspace:*",
     "@lsw-abpvue/core": "workspace:*",
     "@lsw-abpvue/theme-shared": "workspace:*",
-    "vue": "3.5.41",
-    "vue-router": "^4.5.1",
+    "vue": "3.5.47",
+    "vue-router": "^4.6.5",
     "@lsw-abpvue/setting-management": "workspace:*"
   },
   "repository": {
@@ -66,6 +66,13 @@
     "access": "public"
   },
   "dependencies": {
-    "@toast-ui/editor": "3.2.2"
+    "@tiptap/core": "3.35.2",
+    "@tiptap/extension-image": "3.35.2",
+    "@tiptap/extension-list": "3.35.2",
+    "@tiptap/extension-table": "3.35.2",
+    "@tiptap/markdown": "3.35.2",
+    "@tiptap/pm": "3.35.2",
+    "@tiptap/starter-kit": "3.35.2",
+    "dompurify": "3.5.1"
   }
 }

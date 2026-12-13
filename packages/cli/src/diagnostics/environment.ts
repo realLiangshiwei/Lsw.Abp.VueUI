@@ -3,7 +3,7 @@ import { versionOf } from '../system/run.js';
 import type { Check } from './checks.js';
 
 /** What the packages are built for; also what the CLI itself declares in `engines`. */
-const MINIMUM_NODE = 20;
+const MINIMUM_NODE = [20, 12] as const;
 
 export interface EnvironmentOptions {
   /** False when `--no-backend` means no .NET is involved. */
@@ -14,14 +14,15 @@ export interface EnvironmentOptions {
 
 function nodeCheck(): Check {
   const version = process.versions.node;
-  const major = Number(version.split('.')[0]);
+  const [major = 0, minor = 0] = version.split('.').map(Number);
+  const [requiredMajor, requiredMinor] = MINIMUM_NODE;
 
-  return major >= MINIMUM_NODE
+  return major > requiredMajor || (major === requiredMajor && minor >= requiredMinor)
     ? { name: 'node', status: 'ok', detail: version }
     : {
         name: 'node',
         status: 'fail',
-        detail: `${version}; the packages are built for ${MINIMUM_NODE} or later`,
+        detail: `${version} detected. The CLI requires Node ${MINIMUM_NODE.join('.')} or later.`,
         fix: 'https://nodejs.org',
       };
 }

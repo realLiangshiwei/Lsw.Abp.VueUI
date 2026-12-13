@@ -26,8 +26,7 @@
         <div class="d-flex flex-wrap gap-2">
           <AbpButton :disabled="busy" @click="confirmHandoff">{{
             localization.t('AbpAccount::LoginAsThisAccount')
-          }}</AbpButton
-          ><AbpButton variant="secondary" :disabled="busy" @click="cancelHandoff">{{
+          }}</AbpButton><AbpButton variant="secondary" :disabled="busy" @click="cancelHandoff">{{
             localization.t('AbpUi::Cancel')
           }}</AbpButton>
         </div>
@@ -114,8 +113,7 @@
                   <div class="d-flex flex-wrap gap-2">
                     <AbpButton :disabled="blocked" @click="loginAs(record)">{{
                       localization.t('AbpAccount::LoginAsThisAccount')
-                    }}</AbpButton
-                    ><AbpButton
+                    }}</AbpButton><AbpButton
                       v-if="record.directlyLinked"
                       variant="danger"
                       :disabled="blocked"
@@ -139,8 +137,7 @@
               delegationDirection = 'outgoing';
               page = 0;
             "
-            >{{ localization.t('AbpIdentity::DelegatedUsers') }}</AbpButton
-          ><AbpButton
+            >{{ localization.t('AbpIdentity::DelegatedUsers') }}</AbpButton><AbpButton
             :disabled="blocked"
             :aria-pressed="delegationDirection === 'incoming'"
             @click="
@@ -225,8 +222,7 @@
                     variant="danger"
                     :disabled="blocked"
                     @click="deleteDelegation(record)"
-                    >{{ localization.t('AbpUi::Delete') }}</AbpButton
-                  ><AbpButton
+                    >{{ localization.t('AbpUi::Delete') }}</AbpButton><AbpButton
                     v-else
                     :disabled="blocked || isImpersonating || !activeDelegationIds.has(record.id)"
                     @click="useDelegation(record)"
@@ -266,8 +262,7 @@
                     <AbpButton
                       :disabled="blocked || isCurrentTenant(record) || isImpersonating"
                       @click="switchTenant(record)"
-                      >{{ localization.t('AbpAccount::SwitchToThisTenant') }}</AbpButton
-                    ><AbpButton
+                      >{{ localization.t('AbpAccount::SwitchToThisTenant') }}</AbpButton><AbpButton
                       variant="danger"
                       :aria-label="
                         localization.t(
@@ -290,8 +285,7 @@
       <div class="d-flex gap-2">
         <AbpButton :disabled="loading || busy || page === 0" @click="page--">{{
           localization.t('AbpUi::PagerPrevious')
-        }}</AbpButton
-        ><AbpButton
+        }}</AbpButton><AbpButton
           :disabled="loading || busy || (page + 1) * pageSize >= resultCount"
           @click="page++"
           >{{ localization.t('AbpUi::PagerNext') }}</AbpButton

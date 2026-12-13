@@ -143,7 +143,7 @@ echo "  the application's own source is untouched"
 
 for entry in packages/cms-kit-pro/src/index.ts packages/cms-kit-pro/config/src/index.ts \
              packages/cms-kit-pro/common/src/index.ts packages/cms-kit-pro/proxy/src/index.ts \
-             packages/cms-kit-pro/src/types/toast-ui-editor.d.ts \
+             packages/cms-kit-pro/src/components/AbpCmsHtmlEditor.vue \
              packages/file-management/src/index.ts packages/file-management/config/src/index.ts \
              packages/file-management/common/src/index.ts packages/file-management/proxy/src/index.ts \
              packages/file-management/src/styles/style.css \

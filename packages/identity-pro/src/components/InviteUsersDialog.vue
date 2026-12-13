@@ -138,8 +138,7 @@
                 <div class="d-flex flex-wrap gap-2">
                   <AbpButton :disabled="confirming || busy || uncertain" @click="resend(row)">{{
                     localization.t('AbpIdentity::ResendInvitation')
-                  }}</AbpButton
-                  ><AbpButton
+                  }}</AbpButton><AbpButton
                     variant="danger"
                     :disabled="confirming || busy || uncertain"
                     @click="cancel(row)"
@@ -159,8 +158,7 @@
             page--;
             loadPending(true);
           "
-          >{{ localization.t('AbpUi::PagerPrevious') }}</AbpButton
-        ><AbpButton
+          >{{ localization.t('AbpUi::PagerPrevious') }}</AbpButton><AbpButton
           :disabled="
             confirming || busy || loading || !pendingReady || (page + 1) * pageSize >= total
           "

@@ -4,7 +4,7 @@ An ABP Vue application consists of a Vue SPA, an ABP API and an authorization se
 
 ## Frontend tools
 
-Use a Node version supported by the generated Vite 8 frontend: `^20.19.0 || >=22.12.0` (20.19+ within Node 20, or Node 22.12+). The CLI executable itself accepts Node 20 or newer. Use pnpm, npm or yarn. Commands in this documentation use pnpm. Keep one package manager and its lockfile for an application.
+Use a Node version supported by the generated Vite 8 frontend: `^20.19.0 || >=22.12.0` (20.19+ within Node 20, or Node 22.12+). The CLI requires Node 20.12 or newer. Use pnpm, npm or yarn. Commands in this documentation use pnpm. Keep one package manager and its lockfile for an application.
 
 ```bash
 node --version
@@ -13,7 +13,7 @@ npm install -g @lsw-abpvue/cli
 abpv --help
 ```
 
-The generated frontend uses Vue 3 and Vue Router 4. Consumers normally use the versions in its manifest. When working on this repository itself, use its pinned TypeScript **6.0.3** and vue-tsc **3.3.9** rather than installing the latest TypeScript: TypeScript 7 is not supported by this toolchain.
+The generated frontend uses Vue 3 and Vue Router 4. Consumers normally use the versions in its manifest. When working on this repository itself, use its pinned TypeScript **6.0.3** and vue-tsc **3.4.1** rather than installing the latest TypeScript: TypeScript 7 is not supported by this toolchain.
 
 A global CLI is convenient for creation; project-local `pnpm abpv` keeps later maintenance aligned with installed packages. To use a published prerelease, explicitly select its version or tag and keep runtime packages on that same release. See [compatibility](/release/compatibility).
 

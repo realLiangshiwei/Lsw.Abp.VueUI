@@ -36,8 +36,9 @@
         <ul class="abp-resource-grants">
           <li v-for="grant in grants" :key="`${grant.providerName}:${grant.providerKey}`">
             <div>
-              <strong>{{ grant.providerDisplayName || grant.providerKey }}</strong
-              ><small>{{ grant.providerNameDisplayName || grant.providerName }}</small>
+              <strong>{{ grant.providerDisplayName || grant.providerKey }}</strong><small>{{
+                grant.providerNameDisplayName || grant.providerName
+              }}</small>
               <p>{{ grant.permissions?.map(item => item.displayName || item.name).join(', ') }}</p>
             </div>
             <AbpButton variant="secondary" :disabled="busy || unknown" @click="edit(grant)">{{
@@ -118,7 +119,7 @@
           type="submit"
           :form="formId"
           :loading="busy"
-          :disabled="!providerKey || !providerName || loading || failed || unknown"
+          :disabled="!canSave"
           >{{ $t('AbpUi::Save') }}</AbpButton
         >
       </template>
@@ -138,6 +139,7 @@ import {
   PermissionsService,
   type ResourcePermissionDefinitionDto,
   type ResourcePermissionGrantInfoDto,
+  type ResourcePermissionWithProdiverGrantInfoDto,
   type ResourceProviderDto,
 } from '@lsw-abpvue/permission-management/proxy';
 import {
@@ -186,7 +188,7 @@ let lifetime = new AbortController();
 const ownSignal = () =>
   props.signal ? AbortSignal.any([lifetime.signal, props.signal]) : lifetime.signal;
 const definitions = shallowRef<ResourcePermissionDefinitionDto[]>([]);
-const editableDefinitions = shallowRef<ResourcePermissionDefinitionDto[]>([]);
+const providerPermissions = shallowRef<ResourcePermissionWithProdiverGrantInfoDto[]>([]);
 const providers = shallowRef<ResourceProviderDto[]>([]);
 const grants = shallowRef<ResourcePermissionGrantInfoDto[]>([]);
 const loading = ref(false);
@@ -199,6 +201,22 @@ const providerName = ref('');
 const providerKey = ref('');
 const providerLabel = ref('');
 const selected = ref<string[]>([]);
+const editableDefinitions = computed(() => {
+  if (existing.value) return providerPermissions.value;
+  return definitions.value.filter(({ allowedProviders }) =>
+    allowedProviders?.length ? allowedProviders.includes(providerName.value) : true,
+  );
+});
+const canSave = computed(
+  () =>
+    !!providerKey.value &&
+    !!providerName.value &&
+    (existing.value || selected.value.length > 0) &&
+    !loading.value &&
+    !failed.value &&
+    !busy.value &&
+    !unknown.value,
+);
 const providerOptions = computed(() =>
   providers.value.flatMap(item =>
     item.name ? [{ value: item.name, label: item.displayName || item.name }] : [],
@@ -206,6 +224,8 @@ const providerOptions = computed(() =>
 );
 watch(providerName, () => {
   if (!existing.value) {
+    const available = new Set(editableDefinitions.value.map(item => item.name));
+    selected.value = selected.value.filter(name => available.has(name));
     providerKey.value = '';
     providerLabel.value = '';
   }
@@ -243,7 +263,6 @@ function add(): void {
   providerKey.value = '';
   providerLabel.value = '';
   selected.value = [];
-  editableDefinitions.value = definitions.value;
   editing.value = true;
 }
 async function edit(grant: ResourcePermissionGrantInfoDto): Promise<void> {
@@ -262,7 +281,7 @@ async function edit(grant: ResourcePermissionGrantInfoDto): Promise<void> {
     providerName.value = grant.providerName ?? '';
     providerKey.value = grant.providerKey ?? '';
     providerLabel.value = grant.providerDisplayName || grant.providerKey || '';
-    editableDefinitions.value = result.permissions ?? [];
+    providerPermissions.value = result.permissions ?? [];
     selected.value =
       result.permissions?.flatMap(item => (item.isGranted && item.name ? [item.name] : [])) ?? [];
     editing.value = true;
@@ -321,15 +340,7 @@ async function mutate(action: (signal: AbortSignal) => Promise<void>): Promise<v
   }
 }
 async function save(): Promise<void> {
-  if (
-    !providerKey.value ||
-    !providerName.value ||
-    loading.value ||
-    failed.value ||
-    busy.value ||
-    unknown.value
-  )
-    return;
+  if (!canSave.value) return;
   const signal = ownSignal();
   if (
     !selected.value.length &&
@@ -381,6 +392,7 @@ watch(
     lifetime = new AbortController();
     grants.value = [];
     definitions.value = [];
+    providerPermissions.value = [];
     providers.value = [];
     selected.value = [];
     providerKey.value = '';

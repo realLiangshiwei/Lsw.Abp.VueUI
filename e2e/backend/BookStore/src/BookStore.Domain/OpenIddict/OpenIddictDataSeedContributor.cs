@@ -64,6 +64,7 @@ public class OpenIddictDataSeedContributor : OpenIddictDataSeedContributorBase, 
         if (!appClientId.IsNullOrWhiteSpace())
         {
             var appClientRootUrl = configurationSection["BookStore_App:RootUrl"]?.TrimEnd('/');
+            ArgumentException.ThrowIfNullOrWhiteSpace(appClientRootUrl, "OpenIddict:Applications:BookStore_App:RootUrl");
             await CreateOrUpdateApplicationAsync(
                 applicationType: OpenIddictConstants.ApplicationTypes.Web,
                 name: appClientId!,
@@ -98,6 +99,7 @@ public class OpenIddictDataSeedContributor : OpenIddictDataSeedContributorBase, 
         if (!swaggerClientId.IsNullOrWhiteSpace())
         {
             var swaggerRootUrl = configurationSection["BookStore_Swagger:RootUrl"]?.TrimEnd('/');
+            ArgumentException.ThrowIfNullOrWhiteSpace(swaggerRootUrl, "OpenIddict:Applications:BookStore_Swagger:RootUrl");
 
             await CreateOrUpdateApplicationAsync(
                 applicationType: OpenIddictConstants.ApplicationTypes.Web,

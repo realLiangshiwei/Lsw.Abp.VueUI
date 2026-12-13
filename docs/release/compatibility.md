@@ -15,7 +15,9 @@ Use these commands to inspect the current registry and installed tree when selec
 
 ## Backend compatibility
 
-The current CLI diagnostic list recognizes ABP **10.5, 10.6 and 10.7**. The commercial module integration documented here targets the ABP 10.7 contract; test your actual module version, endpoint configuration and enabled features before upgrading a production application.
+`abpv doctor` recognizes ABP **10.7 and 11.0**. The open source BookStore test backend uses ABP **11.0.1** on **.NET 11**.
+
+The commercial modules documented here target the ABP **10.7** contract. Test your actual module versions, endpoint configuration and enabled features before upgrading a production application.
 
 Vue uses the framework endpoints and the business endpoints of installed backend modules. Install the corresponding backend module and its prerequisites before integrating its Vue UI. PRO adapters use the commercial module’s existing endpoints.
 
@@ -31,7 +33,7 @@ See the [module catalog](/modules/) for all 17 families and [CLI selection](/cli
 
 ## Toolchain and platform scope
 
-The CLI itself requires Node 20 or newer; the generated Vite 8 frontend requires Node `^20.19.0 || >=22.12.0`. Applications use Vue 3 and Vue Router 4; use the versions supplied by the chosen frontend release. Match the .NET SDK and official ABP tool to the backend solution. This repository locks TypeScript 6.0.3 and vue-tsc 3.3.9; TypeScript 7 is not supported by that toolchain.
+The CLI requires Node 20.12 or newer. The generated Vite 8 frontend requires Node `^20.19.0 || >=22.12.0`. Applications use Vue 3 and Vue Router 4; use the versions supplied by the chosen frontend release. Match the .NET SDK and official ABP tool to the backend solution. Use Node 24.15 or later in the 24.x series to run the repository test suite with jsdom. This repository locks TypeScript 6.0.3 and vue-tsc 3.4.1; TypeScript 7 is not supported by that toolchain.
 
 | Capability | Scope |
 | --- | --- |

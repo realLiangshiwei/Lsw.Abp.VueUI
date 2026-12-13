@@ -1,35 +1,27 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { generateProxy, readApiDefinition, type ApiDefinition } from '@lsw-abpvue/cli';
+import {
+  ApiDefinitionError,
+  generateProxy,
+  readApiDefinition,
+  type ApiDefinition,
+} from '@lsw-abpvue/cli';
 import { describe, expect, it } from 'vitest';
-import { fixtureSets } from './fixtures.js';
 
 const BACKEND = process.env.ABP_BACKEND_URL ?? 'https://localhost:44384';
+const FIXTURE = resolve(import.meta.dirname, '../fixtures/api-definition.json');
 const CORE_PROXY = resolve(import.meta.dirname, '../../packages/core/src/proxy');
 
-const strictTls = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-
-/**
- * What to compare against: the live backend when there is one, and every captured
- * version either way. Two rows of the same version are one row -- a live 10.6 backend
- * says the same thing its own capture does.
- */
-async function subjects(): Promise<{ version: string; definition: ApiDefinition }[]> {
-  const captured = fixtureSets();
-  const rows = await Promise.all(
-    captured.map(async set => ({
-      version: `${set.version} (captured)`,
-      definition: await readApiDefinition({ file: set.apiDefinition }),
-    })),
-  );
+async function bookStoreDefinition(): Promise<ApiDefinition> {
+  const strictTls = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
+  process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 
   try {
-    const live = await readApiDefinition({ url: BACKEND });
-    return [{ version: 'the running backend', definition: live }, ...rows];
-  } catch {
-    console.info(`[core] No ABP backend at ${BACKEND}; comparing against the captures only.`);
-    return rows;
+    return await readApiDefinition({ url: BACKEND });
+  } catch (error) {
+    if (!(error instanceof ApiDefinitionError) || !error.cause) throw error;
+    console.info(`[core] No ABP backend at ${BACKEND}. Using the captured API definition.`);
+    return readApiDefinition({ file: FIXTURE });
   } finally {
     process.env.NODE_TLS_REJECT_UNAUTHORIZED = strictTls ?? '1';
   }
@@ -103,67 +95,48 @@ const shipped = interfacesIn(
     )
   ).join('\n'),
 );
-const matrix = await subjects();
+const generated = generatedFrom(await bookStoreDefinition());
 
-describe('the contract matrix', () => {
-  it('keeps both tested ABP minors in the captured matrix', () => {
-    expect(fixtureSets().map(set => set.version)).toEqual(
-      expect.arrayContaining(['10.5.0', '10.6.0']),
+describe('the generated configuration and tenant DTOs', () => {
+  const shared = [...shipped.keys()].filter(name => generated.has(name));
+
+  it('covers the same types the generator produces for the abp module', () => {
+    expect(shared.length).toBeGreaterThan(30);
+  });
+
+  it.each(shared)('%s requires no property the backend does not have', name => {
+    const ours = shipped.get(name) as Map<string, Property>;
+    const theirs = generated.get(name) as Map<string, Property>;
+
+    expect([...ours].filter(([property, info]) => !info.optional && !theirs.has(property))).toEqual(
+      [],
     );
   });
 
-  it('has a row per captured ABP version, and one for a live backend', () => {
-    for (const set of fixtureSets()) {
-      expect(matrix.map(row => row.version)).toContain(`${set.version} (captured)`);
-    }
-    console.info(`[core] contract matrix: ${matrix.map(row => row.version).join(', ')}`);
+  it.each(shared)('%s declares every property the backend has', name => {
+    const ours = shipped.get(name) as Map<string, Property>;
+    const theirs = generated.get(name) as Map<string, Property>;
+
+    expect([...theirs.keys()].filter(property => !ours.has(property))).toEqual([]);
+  });
+
+  it.each(shared)('%s admits null wherever the backend says the value may be null', name => {
+    const ours = shipped.get(name) as Map<string, Property>;
+    const theirs = generated.get(name) as Map<string, Property>;
+
+    const missing = [...theirs]
+      .filter(([property, { type }]) => {
+        const mine = ours.get(property);
+        // `unknown` already covers null, and saying `unknown | null` says nothing more.
+        return (
+          type.includes('| null') &&
+          mine !== undefined &&
+          !mine.type.includes('| null') &&
+          mine.type !== 'unknown'
+        );
+      })
+      .map(([property]) => property);
+
+    expect(missing).toEqual([]);
   });
 });
-
-describe.each(matrix)(
-  'the generated configuration and tenant DTOs, against $version',
-  ({ definition }) => {
-    const generated = generatedFrom(definition);
-    const shared = [...shipped.keys()].filter(name => generated.has(name));
-
-    it('covers the same types the generator produces for the abp module', () => {
-      expect(shared.length).toBeGreaterThan(30);
-    });
-
-    it.each(shared)('%s requires no property the backend does not have', name => {
-      const ours = shipped.get(name) as Map<string, Property>;
-      const theirs = generated.get(name) as Map<string, Property>;
-
-      expect(
-        [...ours].filter(([property, info]) => !info.optional && !theirs.has(property)),
-      ).toEqual([]);
-    });
-
-    it.each(shared)('%s declares every property the backend has', name => {
-      const ours = shipped.get(name) as Map<string, Property>;
-      const theirs = generated.get(name) as Map<string, Property>;
-
-      expect([...theirs.keys()].filter(property => !ours.has(property))).toEqual([]);
-    });
-
-    it.each(shared)('%s admits null wherever the backend says the value may be null', name => {
-      const ours = shipped.get(name) as Map<string, Property>;
-      const theirs = generated.get(name) as Map<string, Property>;
-
-      const missing = [...theirs]
-        .filter(([property, { type }]) => {
-          const mine = ours.get(property);
-          // `unknown` already covers null, and saying `unknown | null` says nothing more.
-          return (
-            type.includes('| null') &&
-            mine !== undefined &&
-            !mine.type.includes('| null') &&
-            mine.type !== 'unknown'
-          );
-        })
-        .map(([property]) => property);
-
-      expect(missing).toEqual([]);
-    });
-  },
-);

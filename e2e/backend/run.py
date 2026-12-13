@@ -18,10 +18,9 @@ if args.action == 'database':
         '-p', '127.0.0.1:27017:27017', '-v', 'abpvue_mongo_data:/data/db', 'mongo:8',
     ]
     os.execvp('docker', command)
-system_dotnet = '/usr/local/share/dotnet/dotnet'
-dotnet = os.environ.get('ABP_DOTNET') or (system_dotnet if Path(system_dotnet).is_file() else shutil.which('dotnet'))
+dotnet = os.environ.get('ABP_DOTNET') or shutil.which('dotnet')
 if not dotnet:
-    parser.error('Install the .NET SDK or set ABP_DOTNET explicitly.')
+    parser.error('Install the .NET 11 SDK or set ABP_DOTNET explicitly.')
 source = Path(__file__).resolve().parent / 'BookStore/src'
 project = source / ('BookStore.DbMigrator' if args.action == 'migrate' else 'BookStore.HttpApi.Host')
 command = [dotnet, 'run', '--no-launch-profile']

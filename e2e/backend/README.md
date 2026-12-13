@@ -1,6 +1,8 @@
 # Test backend
 
-An open source ABP solution the tests run against. MongoDB, no UI.
+The tests use the open source BookStore solution with ABP 11.0.1, .NET 11 and MongoDB.
+Install the latest patched .NET 11 SDK (11.0.101 or later) and the ABP CLI to run it locally.
+The backend scripts use `dotnet` on `PATH` unless `ABP_DOTNET` is set.
 
 Generated with:
 
@@ -16,7 +18,7 @@ subscription produces the commercial variant. Keep it on any regeneration.
 From the repository root:
 
 ```bash
-docker run -d --name abpvue-mongo -p 27017:27017 --restart unless-stopped mongo:8
+docker run -d --name abpvue-mongo -p 127.0.0.1:27017:27017 --restart unless-stopped mongo:8
 
 cd e2e/backend/BookStore
 abp install-libs
@@ -71,32 +73,20 @@ cache. This was checked against a separate database with an existing admin role.
 
 ## Fixtures
 
-`../fixtures` holds captured responses for the three framework endpoints. Tests use the
-live backend when it is reachable and fall back to these otherwise, which is what CI runs
-on.
+`../fixtures` holds the current BookStore responses from the three framework endpoints.
+The DTO contract tests read the API definition from `ABP_BACKEND_URL` (default
+`https://localhost:44384`). If the backend is unreachable, they use
+`../fixtures/api-definition.json`.
 
-Refresh them after upgrading ABP or changing the object extensions:
+After upgrading ABP or changing object extensions, start the updated backend and
+refresh the fixtures from the repository root.
 
 ```bash
 ./scripts/capture-fixtures.sh
 ```
 
-A scheduled CI job runs the same script against a live backend and fails on a diff, so the
-fixtures cannot drift silently.
-
-### The contract matrix
-
-The contract tests run against every captured backend: `../fixtures` itself, plus any
-subdirectory of it that has an `api-definition.json` in it. The directory name is the
-version that row reports, so a second ABP version is one command:
-
-```bash
-ABP_BACKEND_URL=https://localhost:44385 ./scripts/capture-fixtures.sh --into e2e/fixtures/10.5.0
-```
-
-The matrix covers ABP 10.5.0 and 10.6.0. Both sets were captured from running backends;
-the [10.5.0 capture notes](../fixtures/10.5.0/README.md) explain how to reproduce the older
-host with matching dependencies. `abpv doctor` reports both tested minor versions.
+Pass `--into <directory>` to inspect a fresh capture in a temporary directory before
+replacing the checked-in fixtures.
 
 ## The spec that needs the official CLI
 

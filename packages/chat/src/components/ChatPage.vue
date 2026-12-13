@@ -229,8 +229,10 @@
                       <span>{{ item.error || localization.t('::ChatUi:SendFailed') }}</span>
                       <div>
                         <button type="button" @click="chat.retryMessage(item.id)">
-                          {{ localization.t('::ChatUi:Retry') }}</button
-                        ><button type="button" @click="chat.discardMessage(item.id)">
+                          {{ localization.t('::ChatUi:Retry') }}</button><button
+                          type="button"
+                          @click="chat.discardMessage(item.id)"
+                        >
                           {{ localization.t('AbpUi::Close') }}
                         </button>
                       </div>
@@ -279,8 +281,10 @@
             :aria-label="localization.t('::ChatUi:JumpToLatest')"
             @click="jumpToLatest"
           >
-            <span v-if="hasNewMessages">{{ localization.t('Chat::NewChatMessage') }}</span
-            ><i class="bi bi-arrow-down" aria-hidden="true" />
+            <span v-if="hasNewMessages">{{ localization.t('Chat::NewChatMessage') }}</span><i
+              class="bi bi-arrow-down"
+              aria-hidden="true"
+            />
           </button>
         </div>
         <form class="abp-chat__composer" @submit.prevent="send">

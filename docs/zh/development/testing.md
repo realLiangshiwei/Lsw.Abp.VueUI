@@ -15,10 +15,19 @@
 
 ## 配置应用单元测试
 
-从生成的前端目录安装兼容测试工具：
+生成的应用有独立的锁文件。请把以下两项添加到应用 `pnpm-workspace.yaml` 的
+`overrides` 中，让 `@vue/test-utils` 的间接依赖与本仓库使用相同的安全修复版本。
+
+```yaml
+overrides:
+  'js-beautify@2.0.3>glob': '14.0.9'
+  'editorconfig@3.0.2>minimatch': '11.0.12'
+```
+
+在生成的前端目录中安装测试工具。
 
 ```bash
-pnpm add -D vitest@4.1.10 @vue/test-utils@2.4.11 happy-dom@20.11.6 @vitejs/plugin-vue@6.0.8
+pnpm add -D vitest@4.1.12 @vue/test-utils@2.6.0 happy-dom@21.0.4 @vitejs/plugin-vue@6.1.1
 ```
 
 创建 vitest.config.ts：

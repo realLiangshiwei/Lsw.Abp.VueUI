@@ -63,8 +63,7 @@
         <div class="d-flex gap-2">
           <AbpButton variant="secondary" @click="clear">{{
             localization.t('AbpUi::Clear')
-          }}</AbpButton
-          ><AbpButton variant="primary" type="submit">{{
+          }}</AbpButton><AbpButton variant="primary" type="submit">{{
             localization.t('AbpUi::Search')
           }}</AbpButton>
         </div>
@@ -80,8 +79,10 @@
       <template v-for="column in filterColumns" :key="column" #[`cell-${column}`]="{ value }">
         <template v-if="value !== null && value !== undefined && value !== ''">
           <span class="visually-hidden">{{ localization.t('AbpIdentity::Filters') }}: </span>
-          <span class="abp-security-logs__value" :title="String(value)">{{ value }}</span
-          ><i class="bi bi-funnel ms-1" aria-hidden="true" />
+          <span class="abp-security-logs__value" :title="String(value)">{{ value }}</span><i
+            class="bi bi-funnel ms-1"
+            aria-hidden="true"
+          />
         </template>
         <span v-else class="text-body-secondary">—</span>
       </template>

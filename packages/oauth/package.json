@@ -39,8 +39,8 @@
   "devDependencies": {
     "@lsw-abpvue/core": "workspace:*",
     "@lsw-abpvue/utils": "workspace:*",
-    "vue": "3.5.41",
-    "vue-router": "^4.5.1"
+    "vue": "3.5.47",
+    "vue-router": "^4.6.5"
   },
   "repository": {
     "type": "git",

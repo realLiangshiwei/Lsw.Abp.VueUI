@@ -7,7 +7,7 @@
 从可运行的 Vue 3.5/Vite/TypeScript 应用开始，具备 Vue Vite 插件、HTML `#app` 元素及 `src/` 下浏览器入口。工具版本见[环境要求](/zh/guide/prerequisites)。先安装共用运行时包，再安装模块章节列出的专用包。
 
 ```bash
-pnpm add vue@3.5.41 vue-router@^4.5.0 bootstrap@^5.3.0 bootstrap-icons@^1.13.0 \
+pnpm add vue@3.5.47 vue-router@^4.5.0 bootstrap@^5.3.0 bootstrap-icons@^1.13.0 \
   @lsw-abpvue/utils @lsw-abpvue/core @lsw-abpvue/oauth \
   @lsw-abpvue/account-core @lsw-abpvue/components \
   @lsw-abpvue/theme-shared @lsw-abpvue/theme-basic

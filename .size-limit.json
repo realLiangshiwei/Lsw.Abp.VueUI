@@ -436,7 +436,13 @@
       "@lsw-abpvue/cms-kit-pro",
       "@lsw-abpvue/cms-kit-pro/common",
       "@lsw-abpvue/cms-kit-pro/proxy",
-      "@toast-ui/editor"
+      "@tiptap/core",
+      "@tiptap/extension-image",
+      "@tiptap/extension-list",
+      "@tiptap/extension-table",
+      "@tiptap/markdown",
+      "@tiptap/starter-kit",
+      "dompurify"
     ],
     "limit": "20 kB"
   },
@@ -454,7 +460,13 @@
       "@lsw-abpvue/cms-kit-pro",
       "@lsw-abpvue/cms-kit-pro/common",
       "@lsw-abpvue/cms-kit-pro/proxy",
-      "@toast-ui/editor"
+      "@tiptap/core",
+      "@tiptap/extension-image",
+      "@tiptap/extension-list",
+      "@tiptap/extension-table",
+      "@tiptap/markdown",
+      "@tiptap/starter-kit",
+      "dompurify"
     ],
     "limit": "1.25 kB"
   },

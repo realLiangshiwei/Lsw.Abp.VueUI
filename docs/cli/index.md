@@ -12,7 +12,7 @@ abpv --help
 npx @lsw-abpvue/cli --help
 ```
 
-The CLI itself requires Node 20 or newer. The generated Vite 8 frontend requires Node `^20.19.0 || >=22.12.0`. For backend generation, also install the target .NET SDK and official ABP CLI. See [environment requirements](/guide/prerequisites). Use an explicit published version or tag when reproducibility matters; registry tags can move. The generated frontend includes its own CLI dependency:
+The CLI requires Node 20.12 or newer. The generated Vite 8 frontend requires Node `^20.19.0 || >=22.12.0`. For backend generation, also install the target .NET SDK and official ABP CLI. See [environment requirements](/guide/prerequisites). Use an explicit published version or tag when reproducibility matters; registry tags can move. The generated frontend includes its own CLI dependency:
 
 ```bash
 cd vue
@@ -114,7 +114,7 @@ abpv new Acme.Pro --no-backend --backend https://localhost:44305 --modules accou
 
 Frontend-only defaults are `account,identity,tenant-management,setting-management,feature-management`. Explicit selections must include their declared required blocks; the CLI reports a missing requirement rather than silently adding it. Permission Management is a supporting UI dependency used by other modules, not a selectable template route block. A package retained as a peer/support dependency does not mean its administration routes have been enabled. Selected blocks are recorded in `package.json.abpVue.modules`; unused conditional dependencies and module-specific style imports are removed while required runtime peers remain.
 
-Only **Chat, File Management and CMS Kit Pro** need supplemental application texts: respectively 25, 12 and 54 keys per supported culture (`en`, `zh-Hans`, `zh-Hant`, `ar`). The CLI merges only the selected resources into the backend application's default localization resource, preserving existing application overrides. OSS selections do not receive those dictionaries. Other modules consume their backend resources directly.
+Only **Chat, File Management and CMS Kit Pro** need supplemental application texts: respectively 25, 12 and 81 keys per supported culture (`en`, `zh-Hans`, `zh-Hant`, `ar`). The CLI merges only the selected resources into the backend application's default localization resource, preserving existing application overrides. OSS selections do not receive those dictionaries. Other modules consume their backend resources directly.
 
 With `--no-backend`, or `switch-ui --skip-backend-config`, required JSON files and instructions are emitted under `.abpvue/backend-localization/`. Merge them into your backend resource and restart/reload it before expecting those labels to resolve. Editing `abpVue.modules` later does not run this integration again. For installing a module after project creation, follow its [module guide](/modules/) for backend, packages, providers, routes, styles and text integration.
 
@@ -226,7 +226,7 @@ abpv doctor --solution ../aspnet-core --token "$ACCESS_TOKEN"
 
 `doctor` reads the project and reports environment, backend reachability, certificate, CORS/client/redirect configuration, versions, proxy freshness, object-extension coverage and released source. `--solution` selects the backend solution path; `--offline` skips network-dependent checks; `--token` completes authenticated metadata checks. Skipped checks are reported separately.
 
-Diagnostics recognize ABP **10.5, 10.6 and 10.7**; see [compatibility](/release/compatibility) for integration coverage. Proxy freshness regenerates in memory with recorded options and compares files. Extension coverage reports backend properties that cannot be mapped; inspect their types and visibility configuration when reported.
+Diagnostics recognize ABP **10.7 and 11.0**. See [compatibility](/release/compatibility) for open source and commercial module coverage. Proxy freshness regenerates in memory with recorded options and compares files. Extension coverage reports backend properties that cannot be mapped. Inspect their types and visibility configuration when reported.
 
 If CLI checks pass but sign-in still fails, use [troubleshooting](/guide/troubleshooting) to inspect browser requests and responses. Remove tokens before sharing authenticated diagnostic output.
 

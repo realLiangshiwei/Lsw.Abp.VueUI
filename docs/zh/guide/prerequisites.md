@@ -4,7 +4,7 @@ ABP Vue 应用由 Vue SPA、ABP API 与认证服务组成，后两者可以在�
 
 ## 前端工具
 
-生成的 Vite 8 前端要求 Node `^20.19.0 || >=22.12.0`，即 Node 20 系列的 20.19 及以上，或 Node 22.12 及以上。CLI 可执行程序本身支持 Node 20 或更高版本。包管理器使用 pnpm、npm 或 yarn；本文档命令使用 pnpm，一个应用应保持使用同一包管理器及其锁文件。
+生成的 Vite 8 前端要求 Node `^20.19.0 || >=22.12.0`，即 Node 20 系列的 20.19 及以上，或 Node 22.12 及以上。CLI 支持 Node 20.12 或更高版本。包管理器使用 pnpm、npm 或 yarn；本文档命令使用 pnpm，一个应用应保持使用同一包管理器及其锁文件。
 
 ```bash
 node --version
@@ -13,7 +13,7 @@ npm install -g @lsw-abpvue/cli
 abpv --help
 ```
 
-生成前端使用 Vue 3 与 Vue Router 4，消费应用通常沿用清单中的版本。开发本仓库时，使用锁定的 TypeScript **6.0.3** 与 vue-tsc **3.3.9**，不要直接安装最新 TypeScript；本工具链不支持 TypeScript 7。
+生成前端使用 Vue 3 与 Vue Router 4，消费应用通常沿用清单中的版本。开发本仓库时，使用锁定的 TypeScript **6.0.3** 与 vue-tsc **3.4.1**，不要直接安装最新 TypeScript；本工具链不支持 TypeScript 7。
 
 全局 CLI 便于创建，项目内的 `pnpm abpv` 则使后续维护与已安装包保持一致。使用已发布预发布版本时，明确选择其版本或标签，并将运行时包保持在同一发布版本。见[兼容性](/zh/release/compatibility)。
 

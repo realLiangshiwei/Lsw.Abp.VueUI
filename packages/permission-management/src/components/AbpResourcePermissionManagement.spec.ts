@@ -39,6 +39,14 @@ async function settle() {
   await flushPromises();
   await nextTick();
 }
+async function chooseTarget(view: VueWrapper) {
+  vi.useFakeTimers();
+  await view.get('[role=combobox]').setValue('New');
+  await vi.advanceTimersByTimeAsync(310);
+  await settle();
+  await view.get('[role=option]').trigger('click');
+  vi.useRealTimers();
+}
 async function render(overrides: Partial<PermissionsService> = {}) {
   const permissions: PermissionsService = {
     apiName: 'AbpPermissionManagement',
@@ -114,7 +122,11 @@ describe('resource permissions', () => {
     expect(view.find('[role=dialog]').exists()).toBe(true);
   });
   it('reads and edits one provider without replacing other grants', async () => {
-    const { view, click, permissions } = await render();
+    const { view, click, permissions } = await render({
+      getResourceDefinitions: async () => ({
+        permissions: [{ name: 'View', allowedProviders: ['R'] }],
+      }),
+    });
     await click('AbpUi::Edit');
     const toggles = view.findAll('input[type=checkbox]');
     await toggles[2]?.setValue(true);
@@ -132,12 +144,7 @@ describe('resource permissions', () => {
   it('searches a provider and grants the selected server permission', async () => {
     const { click, view, permissions } = await render();
     await click('AbpPermissionManagement::AddResourcePermission');
-    vi.useFakeTimers();
-    await view.get('[role=combobox]').setValue('New');
-    await vi.advanceTimersByTimeAsync(310);
-    await settle();
-    await view.get('[role=option]').trigger('click');
-    vi.useRealTimers();
+    await chooseTarget(view);
     await view.findAll('input[type=checkbox]')[1]?.setValue(true);
     await view.get('form').trigger('submit');
     await settle();
@@ -155,11 +162,51 @@ describe('resource permissions', () => {
       expect.anything(),
     );
   });
-  it('clears a selected target when its provider changes', async () => {
-    const { click, view } = await render();
+  it('keeps only grants available to the new provider after selecting all', async () => {
+    const { click, view, permissions } = await render({
+      getResourceDefinitions: async () => ({
+        permissions: [
+          { name: 'View' },
+          { name: 'Download', allowedProviders: [] },
+          { name: 'Annotate', allowedProviders: ['U'] },
+          { name: 'Publish', allowedProviders: ['R'] },
+        ],
+      }),
+    });
     await click('AbpPermissionManagement::AddResourcePermission');
+    expect(view.text()).toContain('Annotate');
+    expect(view.text()).not.toContain('Publish');
+    await chooseTarget(view);
+    await view.get('input[type=checkbox]').setValue(true);
+    expect(view.get('button[type=submit]').attributes('disabled')).toBeUndefined();
+
     await view.get('select').setValue('R');
+    expect(view.text()).not.toContain('Annotate');
+    expect(view.text()).toContain('Publish');
     expect(view.get('button[type=submit]').attributes('disabled')).toBeDefined();
+    await chooseTarget(view);
+    await view.get('form').trigger('submit');
+    await settle();
+    expect(permissions.updateResource).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      { providerName: 'R', providerKey: 'new-user', permissions: ['View', 'Download'] },
+      expect.anything(),
+    );
+  });
+  it('does not create an empty grant when no permission is available', async () => {
+    const { click, view, permissions } = await render({
+      getResourceDefinitions: async () => ({
+        permissions: [{ name: 'Publish', allowedProviders: ['R'] }],
+      }),
+    });
+    await click('AbpPermissionManagement::AddResourcePermission');
+    await chooseTarget(view);
+    await view.get('input[type=checkbox]').setValue(true);
+    expect(view.get('button[type=submit]').attributes('disabled')).toBeDefined();
+    await view.get('form').trigger('submit');
+    await settle();
+    expect(permissions.updateResource).not.toHaveBeenCalled();
   });
   it('confirms removal of a provider grant', async () => {
     const { click, permissions, confirm } = await render();

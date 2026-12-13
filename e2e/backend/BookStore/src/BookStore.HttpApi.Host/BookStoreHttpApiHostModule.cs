@@ -122,8 +122,7 @@ public class BookStoreHttpApiHostModule : AbpModule
 
         if (hostingEnvironment.IsDevelopment())
         {
-            context.Services.AddRazorPages()
-                .AddRazorRuntimeCompilation();
+            context.Services.AddRazorPages();
         }
 
         ConfigureStudio(hostingEnvironment);

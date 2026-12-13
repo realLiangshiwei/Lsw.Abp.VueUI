@@ -17,8 +17,9 @@
       </p>
       <div v-for="(item, index) in result.pollResultDetails" :key="index" class="abp-cms-result">
         <div>
-          <span>{{ item.text }}</span
-          ><strong>{{ item.voteCount }} · {{ percentage(item.voteCount) }}%</strong>
+          <span>{{ item.text }}</span><strong
+            >{{ item.voteCount }} · {{ percentage(item.voteCount) }}%</strong
+          >
         </div>
         <progress
           :value="item.voteCount"

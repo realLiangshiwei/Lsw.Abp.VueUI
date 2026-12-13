@@ -76,11 +76,12 @@ export const TenantService = defineService('TenantService', () => {
       defaultConnectionString: string,
       config?: RestConfig,
     ): Promise<void> =>
-      rest.request<never, void>(
+      rest.request<string, void>(
         {
           method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
           url: `/api/multi-tenancy/tenants/${encodeURIComponent(String(id))}/default-connection-string`,
-          params: { defaultConnectionString },
+          body: JSON.stringify(defaultConnectionString),
         },
         { apiName, ...config },
       ),

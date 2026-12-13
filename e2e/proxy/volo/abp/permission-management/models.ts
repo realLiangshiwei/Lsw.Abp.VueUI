@@ -50,6 +50,7 @@ export interface ProviderInfoDto {
 export interface ResourcePermissionDefinitionDto {
   name?: string | undefined;
   displayName?: string | undefined;
+  allowedProviders?: string[] | undefined;
 }
 
 export interface ResourcePermissionGrantInfoDto {

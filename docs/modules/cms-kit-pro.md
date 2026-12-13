@@ -41,7 +41,15 @@ const routes = [
 ];
 ```
 
-The module uses selected `CmsKitProUi:*` texts. See [module localization](./index#module-localization). Its style entry also supplies the lazy FAQ editor styles.
+The module uses `CmsKitProUi:*` texts. Its style entry includes the FAQ editor styles.
+
+### FAQ editor
+
+Opening the answer field loads Tiptap 3.35.2 (MIT) and DOMPurify 3.5.1 (Apache-2.0) on demand. DOMPurify sanitizes the HTML that enters and leaves the editor. Both Visual and Markdown modes save HTML in the question's `text` field.
+
+Markdown cannot represent every HTML detail. Converting an answer to Markdown and back can change custom styles and complex table layouts. For those answers, use Visual mode and review the formatting before saving.
+
+**Upgrading an existing app** requires the new toolbar labels. Merge the missing `CmsKitProUi:Editor*` entries from `templates/localization/cms-kit-pro/` into the backend's default application resource for each supported culture. Keep existing translations and restart the backend. See [module localization](./index#module-localization) for the CLI workflow.
 
 ## Routes and keys {#routes-keys}
 

@@ -1,5 +1,6 @@
 dist/
 coverage/
+**/obj/
 .turbo/
 docs/.vitepress/cache/
 pnpm-lock.yaml

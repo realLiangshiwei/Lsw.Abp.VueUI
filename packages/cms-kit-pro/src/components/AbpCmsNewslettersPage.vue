@@ -23,10 +23,12 @@
               clearable
               searchable /></template
         ></AbpFormField>
-        <AbpButton type="submit">{{ $t('AbpUi::Search') }}</AbpButton
-        ><AbpButton variant="secondary" class="abp-cms-secondary-action" @click="clear">{{
-          $t('AbpUi::Clear')
-        }}</AbpButton>
+        <AbpButton type="submit">{{ $t('AbpUi::Search') }}</AbpButton><AbpButton
+          variant="secondary"
+          class="abp-cms-secondary-action"
+          @click="clear"
+          >{{ $t('AbpUi::Clear') }}</AbpButton
+        >
       </form>
     </template>
   </AbpCmsList>

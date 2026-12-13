@@ -38,8 +38,7 @@
               <div class="d-flex gap-2">
                 <AbpButton :disabled="busy" @click="details(record)">{{
                   $t('AbpIdentity::Details')
-                }}</AbpButton
-                ><AbpButton
+                }}</AbpButton><AbpButton
                   variant="danger"
                   :disabled="busy || needsReload"
                   @click="revoke(record)"

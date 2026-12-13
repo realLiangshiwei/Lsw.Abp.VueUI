@@ -7,7 +7,7 @@ Use this page to add modules to an existing Vue/Vite host. Generated application
 Start with a working Vue 3.5/Vite/TypeScript application, the Vue Vite plugin, an HTML `#app` element and a browser entry under `src/`. Use the tool versions in [environment requirements](/guide/prerequisites). Install the shared runtime packages, then the module-specific packages shown in its chapter.
 
 ```bash
-pnpm add vue@3.5.41 vue-router@^4.5.0 bootstrap@^5.3.0 bootstrap-icons@^1.13.0 \
+pnpm add vue@3.5.47 vue-router@^4.5.0 bootstrap@^5.3.0 bootstrap-icons@^1.13.0 \
   @lsw-abpvue/utils @lsw-abpvue/core @lsw-abpvue/oauth \
   @lsw-abpvue/account-core @lsw-abpvue/components \
   @lsw-abpvue/theme-shared @lsw-abpvue/theme-basic

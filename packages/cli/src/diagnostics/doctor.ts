@@ -17,7 +17,7 @@ import type { Check } from './checks.js';
 /**
  * The ABP versions covered by OSS fixtures and commercial integration checks.
  */
-const SUPPORTED_ABP = ['10.5', '10.6', '10.7'];
+const SUPPORTED_ABP = ['10.7', '11.0'];
 
 export interface DoctorOptions {
   /** The application root. */
@@ -231,7 +231,7 @@ export function versionCheck(
 
   return SUPPORTED_ABP.includes(minor)
     ? ok('versions', detail)
-    : warn('versions', `${detail}; this release is tested against ${SUPPORTED_ABP.join(' and ')}`);
+    : warn('versions', `${detail}. Tested ABP versions are ${SUPPORTED_ABP.join(' and ')}.`);
 }
 
 async function abpVersionOf(solution: Solution): Promise<string | undefined> {

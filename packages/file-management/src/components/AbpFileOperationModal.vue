@@ -33,8 +33,10 @@
           {{ $t('FileManagement::MovePermissionWarning') }}
         </p>
         <nav class="abp-file-destination" :aria-label="$t('FileManagement::MoveToUnder')">
-          <button type="button" @click="browse(null)">{{ $t('FileManagement::Root') }}</button
-          ><template v-for="folder in destinationPath" :key="folder.id"
+          <button type="button" @click="browse(null)">
+            {{ $t('FileManagement::Root') }}</button><template
+            v-for="folder in destinationPath"
+            :key="folder.id"
             ><span aria-hidden="true">/</span
             ><button type="button" @click="browse(folder.id)">{{ folder.name }}</button></template
           >

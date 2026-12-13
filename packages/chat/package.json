@@ -36,7 +36,7 @@
     "clean": "rm -rf dist .turbo *.tsbuildinfo"
   },
   "dependencies": {
-    "@microsoft/signalr": "^7.0.0"
+    "@microsoft/signalr": "^11.0.0"
   },
   "peerDependencies": {
     "@lsw-abpvue/core": "workspace:^",
@@ -49,8 +49,8 @@
     "@lsw-abpvue/core": "workspace:*",
     "@lsw-abpvue/setting-management": "workspace:*",
     "@lsw-abpvue/theme-shared": "workspace:*",
-    "vue": "3.5.41",
-    "vue-router": "^4.5.1"
+    "vue": "3.5.47",
+    "vue-router": "^4.6.5"
   },
   "repository": {
     "type": "git",

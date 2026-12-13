@@ -3,7 +3,7 @@ import { defineAbpLibConfig } from '../../scripts/vite-lib-preset.ts';
 export default defineAbpLibConfig({
   packageUrl: import.meta.url,
   cssFileName: 'style',
-  external: [/^@toast-ui\/editor(?:\/dist\/i18n\/[^/]+)?$/],
+  external: [/^@tiptap\//, 'dompurify'],
   entries: {
     index: 'src/index.ts',
     'common/index': 'common/src/index.ts',

@@ -41,7 +41,15 @@ const routes = [
 ];
 ```
 
-模块使用按需添加的 `CmsKitProUi:*` 文案，见[模块本地化](./index#module-localization)；模块样式入口也提供延迟 FAQ 编辑器样式。
+模块使用 `CmsKitProUi:*` 文案，模块样式入口包含 FAQ 编辑器样式。
+
+### FAQ 编辑器
+
+打开回答输入框时，页面按需加载 Tiptap 3.35.2（MIT）和 DOMPurify 3.5.1（Apache-2.0）。DOMPurify 会清理编辑器输入和输出的 HTML。可视化和 Markdown 两种模式都将回答以 HTML 格式保存到问题的 `text` 字段。
+
+Markdown 无法表达所有 HTML 格式。切换到 Markdown 再转回 HTML 时，自定义样式和复杂表格的布局可能会变化。这类回答建议使用可视化模式编辑，保存前检查格式。
+
+**升级已有应用时**，请按语言将 `templates/localization/cms-kit-pro/` 中新增的 `CmsKitProUi:Editor*` 工具栏文案合入后端默认应用资源，保留已有翻译并重启后端。CLI 的处理方式见[模块本地化](./index#module-localization)。
 
 ## 路由与 key {#routes-keys}
 

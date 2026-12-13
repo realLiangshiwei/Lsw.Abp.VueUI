@@ -12,11 +12,10 @@ const revealed = ref(false);
 const generatedId = useId();
 const controlId = computed(() => props.id ?? generatedId);
 const revealLabel = computed(() => {
-  const key = localization.findKey(
-    ['AbpAccount'],
-    [revealed.value ? 'HidePassword' : 'ShowPassword'],
-  );
-  return key ? localization.t(key) : props.ariaLabel || localization.t('AbpAccount::Password');
+  const show = localization.findKey(['AbpAccount'], ['ShowPassword']);
+  const hide = localization.findKey(['AbpAccount'], ['HidePassword']);
+  if (show && hide) return localization.t(revealed.value ? hide : show);
+  return props.ariaLabel || localization.t('AbpAccount::Password');
 });
 const textarea = computed(() => props.type === 'textarea');
 const nativeType = computed(() =>

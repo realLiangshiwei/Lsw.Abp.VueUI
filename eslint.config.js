@@ -98,7 +98,18 @@ const ALLOWED_IMPORTS = {
         ...BUSINESS_MODULES,
         ...(name === '@lsw-abpvue/account-pro' ? ['qrcode'] : []),
         ...(name === '@lsw-abpvue/chat' ? ['@microsoft/signalr'] : []),
-        ...(name === '@lsw-abpvue/cms-kit-pro' ? ['@toast-ui/editor'] : []),
+        ...(name === '@lsw-abpvue/cms-kit-pro'
+          ? [
+              '@tiptap/core',
+              '@tiptap/extension-image',
+              '@tiptap/extension-list',
+              '@tiptap/extension-table',
+              '@tiptap/markdown',
+              '@tiptap/pm',
+              '@tiptap/starter-kit',
+              'dompurify',
+            ]
+          : []),
       ],
     ]),
   ),

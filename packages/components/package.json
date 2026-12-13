@@ -28,7 +28,7 @@
     "clean": "rm -rf dist .turbo *.tsbuildinfo"
   },
   "dependencies": {
-    "@tanstack/vue-table": "^8.21.3"
+    "@tanstack/vue-table": "^9.3.1"
   },
   "peerDependencies": {
     "@lsw-abpvue/core": "workspace:^",
@@ -40,7 +40,7 @@
     "@lsw-abpvue/core": "workspace:*",
     "@lsw-abpvue/theme-shared": "workspace:*",
     "@lsw-abpvue/utils": "workspace:*",
-    "vue": "3.5.41"
+    "vue": "3.5.47"
   },
   "repository": {
     "type": "git",

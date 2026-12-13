@@ -57,8 +57,7 @@
           </div>
           <i class="header-menu bi bi-list" />
           <nav class="top-navigation">
-            <span>{{ t.books }}</span
-            ><span class="is-selected">{{ t.users }}</span
+            <span>{{ t.books }}</span><span class="is-selected">{{ t.users }}</span
             ><span>{{ t.roles }}</span
             ><span>{{ t.settings }}</span>
           </nav>
@@ -70,8 +69,9 @@
         </header>
         <div class="app-main">
           <div class="app-breadcrumbs">
-            <span>{{ t.administration }}</span
-            ><i class="bi bi-chevron-right" /><span>{{ t.identity }}</span
+            <span>{{ t.administration }}</span><i class="bi bi-chevron-right" /><span>{{
+              t.identity
+            }}</span
             ><i class="bi bi-chevron-right" /><b>{{ t.users }}</b>
           </div>
           <div class="app-title">
