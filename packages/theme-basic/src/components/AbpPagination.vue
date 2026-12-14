@@ -42,8 +42,8 @@ const oneBased = computed(() => props.page + 1);
     class="abp-pagination"
     @update:page="emit('update:page', $event - 1)"
   >
-    <div class="d-flex align-items-center gap-3">
-      <PaginationList v-slot="{ items }" class="pagination mb-0">
+    <div class="d-flex flex-wrap align-items-center gap-3">
+      <PaginationList v-slot="{ items }" class="pagination flex-wrap mb-0">
         <PaginationPrev class="page-link" :aria-label="$t('AbpUi::PagerPrevious')">
           <i class="bi bi-chevron-left" aria-hidden="true" />
         </PaginationPrev>

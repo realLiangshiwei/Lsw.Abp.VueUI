@@ -161,12 +161,42 @@
   font-size: 0.8125rem;
 }
 
+.abp-pagination {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.abp-pagination .page-link {
+  white-space: nowrap;
+}
+
 .abp-pagination .page-link,
 .abp-pagination .form-select {
   height: 2.125rem;
   min-height: 2.125rem;
   font-size: 0.8125rem;
   line-height: 1.5;
+}
+
+@media (max-width: 575.98px) {
+  .abp-pagination .pagination {
+    gap: 0.125rem;
+  }
+
+  .abp-pagination .page-link {
+    flex: 1 1 1.625rem;
+    min-width: min-content;
+    width: 2.125rem;
+    padding-inline: 0.125rem;
+  }
+
+  .abp-pagination [data-type='ellipsis'] {
+    flex: none;
+    width: auto;
+    padding-inline: 0;
+    border-color: transparent;
+    background: transparent;
+  }
 }
 
 .form-control,
