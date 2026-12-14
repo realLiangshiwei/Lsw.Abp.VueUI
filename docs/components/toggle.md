@@ -4,21 +4,27 @@ import Example from "../examples/ToggleExample.vue";
 
 # AbpToggle
 
-Use a checkbox for inclusion, a switch for a setting and radios for a small set of exclusive choices.
+Use a checkbox, switch or radio group to capture a choice.
 
 ## Try it
 
+Toggle **Allow borrowing** and **Accept the terms**, then change **Delivery**. The first two controls return booleans and the radio group returns the selected option’s value.
+
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/ToggleExample.vue
 
-Checkbox and switch update booleans; radio updates the selected option value.
+:::
 
-## Values and labels
+## Options and labels
 
-The default variant is checkbox. Supply label or aria-label, and give a radio group a meaningful name. Labels are already localized text. Indeterminate displays partial checkbox selection while the page holds the actual selected ids.
+`variant` defaults to `checkbox` and also accepts `switch` or `radio`. Supply a localized `label` or an `aria-label`. Give radio groups a meaningful group name.
 
-Bind disabled/readonly for editing state and invalid for a field error. A mandatory acceptance checkbox uses a validator requiring true; Validators.required accepts a defined false value. See [validation](/utilities/forms).
+`indeterminate` displays partial selection. The page tracks the selected record IDs. Use `disabled` and `readonly` for editing state and `invalid` to mark errors.
+
+For mandatory acceptance, use a validator that explicitly checks for `true`. `Validators.required` accepts the boolean value `false`. See [form validation](/utilities/forms).
 
 <!-- component-contract:start -->
 

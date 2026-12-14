@@ -4,21 +4,25 @@ import Example from "../examples/SpinnerExample.vue";
 
 # AbpSpinner
 
-Show indeterminate progress beside the content being loaded.
+Show a loading indicator while a request is in progress.
 
 ## Try it
 
+Click **Toggle loading** and watch the indicator and status text change.
+
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/SpinnerExample.vue
 
-The page controls spinner visibility and sets aria-busy on its content.
+:::
 
-## Label and placement
+## Show loading state
 
-Give the spinner a specific label. Size changes its appearance. Derive visibility from request state and show the resulting content, empty state or error when complete.
+Describe what is loading with `label` and set the indicator size with `size`. Use the request state to control visibility and set `aria-busy` on the content region. When the request finishes, show the content, an empty state or an error.
 
-For a button command, use AbpButton loading to combine progress and disabled state. [Request lifecycle](/utilities/requests) covers cancellation.
+For button actions, use [AbpButton](./button) with `loading` to show progress and disable clicks. For cancellation, see [request lifecycle](/utilities/requests).
 
 <!-- component-contract:start -->
 

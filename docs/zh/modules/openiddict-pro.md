@@ -2,7 +2,7 @@
 
 ## 用途与界面 {#screens}
 
-OpenIddict Pro 提供 Applications 与 Scopes 管理。应用表单维护客户端类型、授权流程、权限、登录/退出回调 URI；Scope 表单维护客户端可用的命名资源。
+OpenIddict Pro 用于管理客户端应用和作用域。你可以为应用设置客户端类型、授权流程、权限以及登录和退出回调地址，并为作用域指定可访问的资源。
 
 | 界面 / 对话框 | 操作 |
 | --- | --- |
@@ -13,7 +13,7 @@ OpenIddict Pro 提供 Applications 与 Scopes 管理。应用表单维护客户�
 
 ## 接入 {#integration}
 
-CLI 创建项目时会接入选中的模块。手工新增时，先准备[共用宿主](./manual-integration)，安装下面的包，再把模块注册合入宿主。
+CLI 会自动注册所选模块。[手动接入](./manual-integration)时，安装以下依赖，再按示例注册模块。
 
 ```bash
 pnpm add @lsw-abpvue/openiddict-pro \
@@ -22,7 +22,7 @@ pnpm add @lsw-abpvue/openiddict-pro \
   @lsw-abpvue/setting-management
 ```
 
-历史操作使用可选[审计日志 host](./audit-logging#integration)。
+要查看实体历史，请[接入审计日志](./audit-logging#integration)并挂载 `EntityHistoryHost`。
 
 ```ts
 import '@lsw-abpvue/openiddict-pro/style.css';
@@ -37,9 +37,9 @@ const routes = [
 ];
 ```
 
-## 路由与 key {#routes-keys}
+## 路由与组件键 {#routes-keys}
 
-| 路由 / 区域 | 组件 key | 用途 |
+| 路由 / 区域 | 组件键 | 用途 |
 | --- | --- | --- |
 | `/openiddict/Applications` | `OpenIddictPro.Applications` | 应用，路径中 A 大写 |
 | `/openiddict/Scopes` | `OpenIddictPro.Scopes` | Scope，路径中 S 大写 |
@@ -63,11 +63,11 @@ const routes = [
 | --- | --- | --- |
 | API 地址 | `apis.OpenIddictPro.url` | OpenIddict 管理 API |
 
-URI 与流程控件随所选客户端类型变化。这里维护服务端客户端记录，Vue SPA 使用环境配置指定的客户端。
+可配置的回调地址和授权流程取决于客户端类型。此处管理的是服务端的客户端记录。Vue 应用使用哪个客户端由环境配置决定。
 
 ## 常见定制 {#customizations}
 
-`OpenIddictProConfigOptions` 为 Applications（`ApplicationDto`）、Scopes（`ScopeDto`）支持五类贡献映射，通过 `createOpenIddictProRoutes(options)` 传入。
+将 `OpenIddictProConfigOptions` 传给 `createOpenIddictProRoutes(options)`，即可定制应用和作用域页面。两个页面都支持五类扩展，记录类型分别为 `ApplicationDto` 和 `ScopeDto`。
 
 | 公开辅助项 | 用途 |
 | --- | --- |
@@ -75,4 +75,4 @@ URI 与流程控件随所选客户端类型变化。这里维护服务端客户�
 | `defaultUriPattern` / `UrisValidator` | 兼容的 URI 字段 |
 | `allowFlow` / `hashSetParser` | 流程依赖字段与集合输入 |
 
-把选项传给模块路由工厂。[列](/zh/customization/table-columns)、[行操作](/zh/customization/entity-actions)、[工具栏](/zh/customization/toolbar-actions)和[表单字段](/zh/customization/form-fields)说明贡献者写法；整页调整使用[组件替换](/zh/customization/replacement)。
+定制示例见[表格列](/zh/customization/table-columns)、[行操作](/zh/customization/entity-actions)、[工具栏](/zh/customization/toolbar-actions)和[表单字段](/zh/customization/form-fields)。要替换整个页面，请使用[组件替换](/zh/customization/replacement)。

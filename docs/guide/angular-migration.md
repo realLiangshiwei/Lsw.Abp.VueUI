@@ -1,51 +1,72 @@
+---
+prev:
+  text: Use an existing solution
+  link: /guide/existing-solution
+next:
+  text: Routing and navigation
+  link: /concepts/routes-and-menu
+---
+
 # Migrate from Angular
 
-Migration preserves the ABP backend contract while replacing the frontend implementation. Backend DTOs, policy expressions, localization keys and public replacement keys can be reused. Angular components, injectables, RxJS pipelines and templates need a deliberate Vue implementation; `switch-ui` does not translate them.
+Connect Angular and Vue to the same ABP backend and start with one read-only list. Keep your endpoints, DTOs, permissions and localization resources. Reimplement components, templates, services and RxJS pipelines in Vue.
 
-## Keep both frontends during migration
+## Run Angular and Vue side by side {#keep-both-frontends-during-migration}
 
-```bash
-abpv switch-ui --mode keep --port 5173 --dry-run
-abpv switch-ui --mode keep --port 5173
+Follow [Use an existing solution](./existing-solution) to add Vue. If Angular runs on port 4200, include `--mode keep --port 5173` when you preview and run `switch-ui`. Skip generation if your Vue frontend already exists.
+
+1. [Check the backend settings](./existing-solution#synchronize-the-backend-and-client-database) and verify that both origins and their callbacks are registered.
+2. [Start Vue](./existing-solution#start-and-verify-vue) and sign in to both frontends with the same tenant and account.
+3. Open **Users** (`/identity/users`) and compare the user lists and available actions. If Identity is disabled, choose a module you can access in both applications.
+
+## Reuse backend conventions {#preserve-the-backend-vocabulary}
+
+Keep endpoint paths, DTO field names, localization resource names and keys. Use the proxies shipped with built-in modules and [regenerate application proxies](./backend) with the Vue UI CLI. Preserve the exact spelling of public component replacement keys such as `Identity.UsersComponent`.
+
+For example, opening the user list requires `AbpIdentity.Users`. Creating a user also requires `AbpIdentity.Users.Create`. Check the create permission in your Vue component's `<script setup>` block.
+
+```ts
+import { usePermission } from '@lsw-abpvue/core';
+
+const permission = usePermission();
+const canCreate = permission.isGrantedRef('AbpIdentity.Users.Create');
 ```
 
-Review the preview, reseed the OpenIddict client with DbMigrator and allow both origins. Verify Vue sign-in and one built-in module before moving business pages. Keep the old frontend available until the corresponding Vue flows pass the same backend scenarios. See [existing solutions](./existing-solution).
+Add `v-if="canCreate"` to the create button so its visibility follows the user's permissions. The backend still authorizes each request. [Policy expressions](/concepts/permissions) such as `A || B` and `A && B` keep their meaning.
 
-## Preserve the backend vocabulary
+## Angular and Vue API equivalents {#translate-programming-patterns}
 
-Use the same endpoint paths, DTO fields, localization resource/key names and authorization policies. Expressions such as `A || B` and `A && B` retain their policy meaning. Replaceable component values such as `Identity.UsersComponent` are interoperability contracts, not class names to rename for Vue.
+### Data and services
 
-Regenerate business proxies with the Vue CLI instead of copying Angular generated services. The DTO shape comes from the backend, but calls return promises and accept Vue client's request options. Do not add a second set of built-in module proxies when the module package already exports them.
-
-## Translate programming patterns
-
-| Angular pattern | Vue UI pattern and consequence |
+| Angular | Vue UI |
 | --- | --- |
-| Injectable class/decorator | `defineService` factory and exported service token; registration through providers. |
-| `getOne` / `getOne$` | One `ComputedRef` API; `.value` reads the current snapshot. |
-| Observable request | Promise with an `AbortSignal`; arrange request cancellation and stale-result protection. |
-| Structural permission directive | `AbpPermission` or `usePermission`; authorization also remains on the server. |
-| Localization pipe | Reactive `$t()` / localization service. |
-| `TemplateRef` for cell rendering | Scoped slots or a typed Vue component. |
-| HTML-returning cell resolver | Plain text by default; rich cells use a component. |
-| Component-level ListService | `useListService()` scoped to the component. |
-| SubscriptionService | Vue effect scope and `useSubscriptions` cleanup. |
-| `loadChildren` | `lazyRoutes()` with a module route factory. |
-| Router resolve | Guard/resolver integration such as `withResolvers()`. |
-| UI-library-specific theme contracts | `theme-shared` public contracts; actual control implementation belongs to a theme. |
+| Root `@Injectable` service | Define the service with `defineService()` and get the instance with `inject()` from Core. |
+| `getOne` / `getOne$` | `useConfigState().getOne('currentUser')` returns a `ComputedRef`. Read `.value` in scripts. |
+| HTTP Observable | Proxies return promises. Use an `AbortSignal` to cancel requests and guard against stale results. |
+| `SubscriptionService` | Pass unsubscribe functions to `useSubscriptions().add()` to run them when the scope ends. |
+| Component-level `ListService` | Call `useListService()` in the component and bind the paged query with `hookToQuery()`. |
 
-A token is a JavaScript Symbol/object identity. All shared packages must resolve to one instance; duplicate installed copies can break injection even when their printed token names match. Do not reproduce the same token locally by name.
+[Dependency injection](/concepts/dependency-injection) identifies services by Symbol. Import the token exported by the package and keep one instance of each shared package. Creating another token with the same name produces a different Symbol.
 
-## Migrate one business slice
+### Templates and routing
 
-Pick a read-only page first. Generate its business proxy, add a route with the original permission/localization metadata, then implement query, loading and empty states. Add editing only after list behavior matches. For writes, preserve validation messages, concurrency stamps, extra properties and tenant context.
+| Angular | Vue UI |
+| --- | --- |
+| Permission directive | Wrap content in `AbpPermission` or check the policy with `usePermission()`. |
+| Localization pipe | Call `$t()` in templates and use the [localization service](/concepts/localization) in scripts. |
+| Cell template | Cells display plain text by default. Use scoped slots or components for richer content. |
+| `loadChildren` | Use `lazyRoutes()` to load module routes. |
+| Route `resolve` | Use `withResolvers()` to run resolvers before entering the route. |
+| Theme controls | Modules consume `theme-shared` contracts. The active theme implements the controls. |
 
-Application-owned Vue pages can directly define their columns and controls. An Angular extensible page does not imply that every new application page needs a contributor system. Use contributors when extending a reusable or built-in module; compare the actual module option type before moving configuration. PRO module extension maps are not uniformly identical.
+## Move one page at a time {#migrate-one-business-slice}
 
-For a complete page replacement, explicitly decide which default command handlers, modals and extension context the new page will reuse. A replacement key alone does not re-create the original page's behavior. See [replacement](/customization/replacement).
+1. [Register the route and menu item](/concepts/routes-and-menu) for the read-only list. Assign permissions and localization keys to each.
+2. Connect the query and handle loading, empty results and errors. Compare filtering, sorting and pagination with the original page.
+3. Once the lists match, add editing. Preserve validation messages, send concurrency stamps and extra properties when saving, and check the current tenant.
 
-## Verify equivalent behavior
+You can define columns and controls directly on application pages. To extend a built-in module, check its option types and configure [contributors](/concepts/extensions). If you [replace an entire component](/customization/replacement), implement the actions, dialogs and extension behavior you want to keep in the new component.
 
-Test the same account/tenant against both frontends: visible menus, denied routes, list filters/sorting/paging, create/update validation, conflicts, cancellation, refresh and logout. Check a narrow viewport, RTL and language changes. Match business outcomes rather than DOM markup or CSS classes.
+## Verify the migration {#verify-equivalent-behavior}
 
-Read [dependency injection](/concepts/dependency-injection), [routing and navigation](/concepts/routes-and-menu), [localization](/concepts/localization) and [API proxies](/guide/backend) for the complete Vue contracts. [Module guides](/modules/) document module-specific differences and integration requirements.
+Use accounts with different permissions in the same tenant to check menus, restricted routes and write operations. Test validation, edit conflicts, cancellation, refresh and sign-out. Check narrow screens, right-to-left layouts (RTL) and language changes. Retire the Angular page once the corresponding Vue workflows pass.

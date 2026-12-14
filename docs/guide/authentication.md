@@ -2,7 +2,7 @@
 
 Authentication establishes who the visitor is; authorization decides what that visitor may do. Core exposes the `AuthService` contract, and `@lsw-abpvue/oauth` supplies the implementation through `provideAbpOAuth()`. Generated applications already register it.
 
-The default browser application uses an authorization code flow with PKCE. Account module screens and authentication protocol configuration are related but separate: choosing a PRO account UI does not change the configured grant flow.
+The browser application uses the authorization code flow with PKCE by default. Choosing the Account Pro UI leaves the configured grant flow unchanged.
 
 ## The default code flow
 
@@ -43,7 +43,7 @@ const logout = () => auth.logout();
 
 Resolve the service during setup; keep it for event handlers. `isAuthenticated` is computed state, not a Promise. `navigateToLogin(returnUrl?, queryParams?)` starts the active strategy, while `login(LoginParams)` submits credentials for the local strategy. `getAccessToken()` is available for integrations that explicitly need it; ordinary generated/RestService calls use the authentication interceptor, so they do not need token plumbing in every page.
 
-Return destinations should be application-owned routes. Account PRO grant workflows have additional verified tenant/origin handling; use the module's supported workflow instead of persisting a token response and inventing a redirect yourself.
+Return users to a route owned by the application. Account Pro also verifies the tenant and origin. Use the module’s grant workflow and avoid storing token responses or constructing redirects yourself.
 
 ## Supported local credential mode
 
@@ -91,7 +91,7 @@ Add this provider to root startup only when the backend deliberately returns tha
 
 ## Verified session transitions and custom grants
 
-`loginUsingGrant(grantType, parameters, options?)` exchanges a backend-supported custom grant while already authenticated. Account PRO uses this capability for supported account workflows; it is not an unrestricted frontend user/tenant switch. The integration validates the replacement token and reads candidate configuration before committing the new session.
+`loginUsingGrant(grantType, parameters, options?)` exchanges a custom grant supported by the backend for a signed-in user. Account Pro uses it in specific workflows. Switching users or tenants still requires backend authorization. The application validates the replacement token and reads the corresponding configuration before activating the new session.
 
 AuthGrantOptions can supply the expected tenant, an application-local redirectUrl and explicit allowedTenantOrigins. A response naming a new tenant origin must pass that allowlist; local return paths must stay inside the application. Concurrent session transitions/revision changes are rejected. The Promise returns an AuthGrantResult, including tenantDomain when supplied. The caller owns any required cross-origin continuation; this method does not promise that a redirect to that origin already occurred.
 

@@ -2,19 +2,19 @@
 
 ## Purpose and screens {#screens}
 
-Account provides login, registration, password recovery and My account for OSS ABP backends. My account contains personal-information and password tabs. In the default Code + PKCE flow, Login opens the authorization server; applications using local credential mode display the Vue login form.
+The Account module lets users sign in, register and recover a forgotten password. In **My account**, users can edit their profile and change their password.
 
 <DocsImage src="/images/modules/account-profile.png" alt="My account personal information" :width="1440" :height="1000" />
 
 ## Integration {#integration}
 
-The CLI registers this module when it is selected during project creation. To add it manually, start with the [shared host](./manual-integration), install the following packages, and merge the registration below into that host.
+The CLI registers the modules you select. For [manual setup](./manual-integration), install the dependencies and register the module as shown below.
 
 ```bash
 pnpm add @lsw-abpvue/account
 ```
 
-`provideManageProfileTabs()` adds the two default profile tabs. Register the account config after OAuth so My account opens the local profile page.
+Register Account after OAuth so **My account** opens the Vue profile page. `provideManageProfileTabs()` adds the **Personal info** and **Change password** tabs.
 
 ```ts
 import { lazyRoutes } from '@lsw-abpvue/core/router';
@@ -29,9 +29,9 @@ const routes = [
 ];
 ```
 
-## Routes and keys {#routes-keys}
+## Routes and component keys {#routes-keys}
 
-| Route / surface | Component key | Use |
+| Route or location | Component key | Use |
 | --- | --- | --- |
 | `/account/login` | `Account.LoginComponent` | Login |
 | `/account/register` | `Account.RegisterComponent` | Registration |
@@ -43,7 +43,9 @@ const routes = [
 
 ## Permissions and configuration {#permissions-configuration}
 
-Public pages follow the backend account settings. My account requires sign-in.
+Backend account settings determine which public pages are available. **My account** requires sign-in.
+
+The default authorization code flow with PKCE redirects users to the authorization server. In local credential mode, the application displays a Vue sign-in form.
 
 ### Settings, features and UI options
 
@@ -60,4 +62,4 @@ Public pages follow the backend account settings. My account requires sign-in.
 
 Use `createAccountRoutes(options)` with `editFormPropContributors` for `Account.PersonalSettingsComponent` and `ProfileDto` from `account-core/proxy`. Add an independent preference through `ManageProfileTabsService`; see [profile panels](/customization/profile-settings) for a complete example.
 
-For commercial profile security, use [Account Pro](./account-pro).
+For two-factor authentication or session management, see [Account Pro](./account-pro).

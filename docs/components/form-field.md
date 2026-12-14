@@ -4,21 +4,25 @@ import Example from "../examples/ValidationExample.vue";
 
 # AbpFormField
 
-Connect a control to its label, hint and validation messages.
+Connect an input to its label, hint and validation messages.
 
 ## Try it
 
+Submit an empty email, correct it and click **Reset**. Watch when the error appears and disappears.
+
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/ValidationExample.vue
 
-Submit an empty email, correct it and Reset. The form owns values/validation; the field displays its messages.
+:::
 
-## Wire the default slot
+## Bind the input
 
-Forward id, describedBy and invalid from the default slot to the input. Set for for a fixed id, or use the generated id. Required displays the marker and errors accepts localized strings. The caller chooses when to pass touched/submitted errors.
+Pass `id`, `describedBy` and `invalid` from the default slot to the input’s `id`, `aria-describedby` and `invalid` respectively. Use `for` to specify a fixed ID or keep the generated ID. Bind `disabled` directly on the input.
 
-Label, hint and errors slots customize those regions. Explicitly bind disabled on the child control. Use [server validation](/utilities/forms) to map backend member errors and display unmatched errors at form level.
+`required` displays a marker. The form validates the value and decides when to pass localized messages to `errors`, such as after a field is touched or the form is submitted. Customize each region with the `label`, `hint` and `errors` slots. See [server validation](/utilities/forms) to map errors to fields and show unmatched errors on the form.
 
 <!-- component-contract:start -->
 

@@ -28,7 +28,7 @@ The user's fields describe framework identity, not a complete business profile. 
 
 Role names are useful as identity metadata; they are not a permission algorithm. The backend can grant/deny policies through mechanisms beyond a role label. Use [PermissionService](/concepts/permissions) for actual UI policy conditions.
 
-`isImpersonating` indicates an impersonator user id in the current description. It does not grant impersonation rights or start/stop impersonation. Those operations belong to supported Account PRO/backend workflows, which validate the candidate session and refresh framework state. Never imitate them by changing the current-user object locally.
+`isImpersonating` indicates that the current user information includes the impersonator’s user ID. Use the Account Pro and backend workflows to start or end impersonation, validate the session and refresh application state. Changing the local user object cannot grant impersonation rights.
 
 ## Refresh after user changes
 

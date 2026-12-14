@@ -1,51 +1,72 @@
+---
+prev:
+  text: 接入已有解决方案
+  link: /zh/guide/existing-solution
+next:
+  text: 路由与导航
+  link: /zh/concepts/routes-and-menu
+---
+
 # 从 Angular 迁移
 
-迁移保留 ABP 后端契约，更换前端实现。后端 DTO、权限表达式、本地化 key 和公开替换 key 可以复用；Angular 组件、injectable、RxJS 管道和模板需要有意识地改写为 Vue，`switch-ui` 不会自动翻译。
+让 Angular 和 Vue 连接同一个 ABP 后端，从一张只读列表开始迁移。可以沿用后端接口、DTO、权限和本地化资源。组件、模板、服务和 RxJS 管道需要用 Vue 重新实现。
 
-## 迁移期间保留两套前端
+## 并行运行 Angular 和 Vue {#迁移期间保留两套前端}
 
-```bash
-abpv switch-ui --mode keep --port 5173 --dry-run
-abpv switch-ui --mode keep --port 5173
+按[接入已有解决方案](./existing-solution)添加 Vue。假设 Angular 使用 4200 端口，预览和执行 `switch-ui` 时都带上 `--mode keep --port 5173`。如果已有 Vue 前端，跳过生成步骤。
+
+1. [核对后端配置](./existing-solution#同步后端与客户端数据库)，确认两套前端的来源和回调地址都已登记。
+2. [启动 Vue](./existing-solution#启动并验证-vue)，在同一租户下用同一个账号分别登录两套前端。
+3. 打开 **Users**（`/identity/users`），对比用户列表和可用操作。未启用身份管理时，选择两边都能访问的模块。
+
+## 复用后端约定 {#保留后端术语}
+
+保留端点路径、DTO 字段、本地化资源名和键名。内置模块可直接使用包自带的代理，应用自己的服务用 Vue UI CLI [重新生成代理](./backend)。替换组件时，沿用 `Identity.UsersComponent` 等公开键名的原始拼写。
+
+例如，用户列表需要 `AbpIdentity.Users` 权限，创建用户还需要 `AbpIdentity.Users.Create`。在 Vue 组件的 `<script setup>` 中可以这样检查创建权限。
+
+```ts
+import { usePermission } from '@lsw-abpvue/core';
+
+const permission = usePermission();
+const canCreate = permission.isGrantedRef('AbpIdentity.Users.Create');
 ```
 
-检查预览，使用 DbMigrator 更新 OpenIddict 客户端，允许两套来源。在迁移业务页前，先验证 Vue 登录与一个内置模块。对应 Vue 流程通过相同后端场景前，保留原前端可用。见[接入已有解决方案](./existing-solution)。
+给创建按钮加上 `v-if="canCreate"`，权限变化时按钮会随之显示或隐藏。后端仍会对请求独立授权。`A || B` 和 `A && B` 等[权限表达式](/zh/concepts/permissions)的含义不变。
 
-## 保留后端术语
+## Angular 与 Vue API 对照 {#转换编程方式}
 
-沿用端点路径、DTO 字段、本地化资源与 key、授权策略。`A || B`、`A && B` 保留策略语义。`Identity.UsersComponent` 等可替换组件值是互操作契约，不是需要按 Vue 风格重命名的类名。
+### 数据和服务
 
-使用 Vue CLI 重新生成业务代理，不要复制 Angular 生成的服务。DTO 形状来自后端，但调用返回 Promise，使用 Vue 客户端请求选项。模块包已经导出代理时，不额外生成第二套内置模块代理。
-
-## 转换编程方式
-
-| Angular 方式 | Vue UI 对应方式与影响 |
+| Angular | Vue UI |
 | --- | --- |
-| Injectable 类与装饰器 | `defineService` 工厂与导出的服务 token，通过 provider 注册。 |
-| `getOne` / `getOne$` | 一套 `ComputedRef` API，`.value` 读取当前快照。 |
-| Observable 请求 | Promise 与 `AbortSignal`，安排请求取消和旧结果保护。 |
-| 权限结构指令 | `AbpPermission` 或 `usePermission`，服务端仍验证授权。 |
-| 本地化管道 | 响应式 `$t()` / 本地化服务。 |
-| 单元格渲染的 `TemplateRef` | 作用域插槽或类型化 Vue 组件。 |
-| 返回 HTML 的单元格解析器 | 默认纯文本，富单元格使用组件。 |
-| 组件级 ListService | 组件作用域内的 `useListService()`。 |
-| SubscriptionService | Vue effect scope 与 `useSubscriptions` 清理。 |
-| `loadChildren` | `lazyRoutes()` 配合模块路由工厂。 |
-| 路由 resolve | `withResolvers()` 等守卫与解析器集成。 |
-| 绑定特定 UI 库的主题契约 | `theme-shared` 公共契约，具体控件实现属于主题。 |
+| 根级 `@Injectable` 服务 | 用 `defineService()` 定义服务，通过 Core 的 `inject()` 获取实例。 |
+| `getOne` / `getOne$` | `useConfigState().getOne('currentUser')` 返回 `ComputedRef`，脚本中用 `.value` 读取。 |
+| HTTP Observable | 代理返回 Promise。用 `AbortSignal` 取消请求，避免旧结果覆盖新结果。 |
+| `SubscriptionService` | 通过 `useSubscriptions().add()` 注册取消订阅的函数，作用域销毁时自动执行。 |
+| 组件级 `ListService` | 在组件中调用 `useListService()`，用 `hookToQuery()` 绑定分页查询。 |
 
-Token 依赖 JavaScript Symbol / 对象身份。共享包必须只有一份实例；重复安装的副本即使打印名称一样，也可能导致注入失败。不要按名称在本地重新定义同一个 token。
+[依赖注入](/zh/concepts/dependency-injection)按 Symbol 识别服务。请导入包导出的 token，并确保共享包只有一份实例。重新创建同名 token 会得到不同的 Symbol。
 
-## 每次迁移一个业务切片
+### 模板和路由
 
-先选择只读页面，生成业务代理，添加保留原权限与本地化元数据的路由，完成查询、加载和空状态。列表行为一致后再添加编辑。写操作要保留验证消息、并发戳、扩展属性与租户上下文。
+| Angular | Vue UI |
+| --- | --- |
+| 权限指令 | 用 `AbpPermission` 组件包裹内容，或用 `usePermission()` 检查权限。 |
+| 本地化管道 | 在模板中调用 `$t()`，在脚本中使用[本地化服务](/zh/concepts/localization)。 |
+| 单元格模板 | 默认显示纯文本。复杂内容使用作用域插槽或组件。 |
+| `loadChildren` | 用 `lazyRoutes()` 加载模块路由。 |
+| 路由 `resolve` | 用 `withResolvers()` 在进入路由前执行解析器。 |
+| 主题控件 | 模块依赖 `theme-shared` 契约，由当前主题实现控件。 |
 
-应用自己的 Vue 页面可以直接定义列与控件。原 Angular 页面可扩展，不代表新应用的每一页都必须引入贡献者系统。扩展可复用或内置模块时再用贡献者，迁移配置前核对实际模块选项类型；PRO 模块的扩展 map 并不全部相同。
+## 逐页迁移业务功能 {#每次迁移一个业务切片}
 
-完整替换页面时，明确新页复用哪些默认命令、模态框与扩展上下文。仅注册替换 key 不会重建原页面全部行为。见[组件替换](/zh/customization/replacement)。
+1. 为只读列表[注册路由和菜单](/zh/concepts/routes-and-menu)，分别设置权限和本地化键。
+2. 接入查询，处理加载中、空列表和请求失败三种状态。对照原页面检查筛选、排序和分页。
+3. 列表结果一致后，再加入编辑功能。保留表单校验消息，提交时带上并发戳和扩展属性，并核对当前租户。
 
-## 验证行为一致性
+自己的业务页面可以直接定义列和控件。扩展内置模块时，先按模块的选项类型配置[贡献者](/zh/concepts/extensions)。如果需要[替换整个组件](/zh/customization/replacement)，请在新组件中实现仍需保留的操作、弹窗和扩展行为。
 
-使用相同账号与租户检查两套前端：菜单、拒绝访问的路由、筛选排序分页、创建更新验证、冲突、取消、刷新与退出；再检查窄屏、RTL 和语言切换。比较业务结果，而不是 DOM 标记或 CSS 类名。
+## 验证迁移结果 {#验证行为一致性}
 
-阅读[依赖注入](/zh/concepts/dependency-injection)、[路由与菜单](/zh/concepts/routes-and-menu)、[本地化](/zh/concepts/localization)、[API 代理](/zh/guide/backend)理解完整 Vue 契约。[模块文档](/zh/modules/)说明各模块差异与接入要求。
+用同一租户下权限不同的账号核对菜单、受限路由和写操作。检查表单校验、编辑冲突、取消、刷新和退出登录，再测试窄屏、从右到左的布局（RTL）和语言切换。对应流程验证通过后，再停用 Angular 页面。

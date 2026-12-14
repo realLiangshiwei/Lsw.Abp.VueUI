@@ -1,19 +1,25 @@
 # Components
 
-Choose explicit controls for an application page or extensible components for a reusable module. Each guide has a live example, complete source and API reference.
+Each guide includes a live example, its source code and an API reference. Try the component, then expand the source to see the bindings.
 
-## Build a page
+## Pages and forms
 
-[Page](./page) arranges a heading and toolbar. [DataTable](./data-table), [GridActions](./grid-actions) and [Pagination](./pagination) display query results. [TabList](./tab-list) switches named panels.
+| Purpose | Components |
+| --- | --- |
+| Page structure and tabs | [Page](./page), [TabList](./tab-list) |
+| Tables, row actions and paging | [DataTable](./data-table), [GridActions](./grid-actions), [Pagination](./pagination) |
+| Fields, input and submission | [FormField](./form-field), [Input](./input), [Button](./button) |
+| Options and switches | [Select](./select), [Toggle](./toggle) |
+| Dates and times | [DatePicker](./date-picker) |
+| Search suggestions | [Typeahead](./typeahead) |
+| Hierarchical data | [Tree](./tree) |
 
-Bind [Input](./input), [Select](./select), [Toggle](./toggle), [DatePicker](./date-picker), [Typeahead](./typeahead) and [Tree](./tree) to page state. [FormField](./form-field) adds labels/errors and [Button](./button) presents commands.
-
-## Compose a reusable module
-
-[ExtensibleTable](./extensible-table), [ExtensibleForm](./extensible-form), [PageToolbar](./page-toolbar) and [RecordModal](./record-modal) consume a module’s contribution registry. Their shared local example shows the complete composition.
-
-[Extensions](/concepts/extensions) explains host configuration. [Forms](/utilities/forms) and [lists](/utilities/lists) explain state and requests.
+To connect these components to your backend, see [list queries](/utilities/lists) and [forms and validation](/utilities/forms).
 
 ## Dialogs and feedback
 
-[Modal](./modal) presents a focused task, [Spinner](./spinner) shows progress, and [ToastHost](./toast-host)/[ConfirmHost](./confirm-host) render feedback services. Basic Theme’s application layout already includes the default feedback hosts.
+Use [Modal](./modal) for dialogs and [Spinner](./spinner) for loading states. Basic Theme’s application layout already includes [ToastHost](./toast-host) for notifications and [ConfirmHost](./confirm-host) for confirmations.
+
+## Extensible module pages
+
+To let other applications customize a module page, use [ExtensibleTable](./extensible-table) and [PageToolbar](./page-toolbar) for lists and actions. Use [ExtensibleForm](./extensible-form) and [RecordModal](./record-modal) to create and edit records. See [page extensions](/concepts/extensions) to add columns, fields and actions.

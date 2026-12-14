@@ -1,6 +1,6 @@
 # 版本与兼容性
 
-本文档跟随 `main`，描述该分支源码，不是每个历史发布包的冻结手册。使用配置或复制 API 前，对照已安装前端发布版本、后端模块版本与所述能力。
+本文档对应 `main` 分支。使用示例前，请确认已安装的前端包和后端模块支持示例中的 API。
 
 ## 前端发布版本
 
@@ -19,17 +19,9 @@ npm list @lsw-abpvue/core @lsw-abpvue/cli
 
 本文档中的商业模块以 ABP **10.7** 契约为目标。生产升级前应验证自己的实际模块版本、端点配置与启用功能。
 
-Vue 消费框架端点与已安装后端模块的业务端点。接入 Vue UI 前，先安装对应后端模块及其前置依赖。PRO 适配使用商业模块已有的端点。
+按[模块目录](/zh/modules/)核对后端模块及其依赖。请检查后端项目是否已引用相应的应用服务和 HTTP API 包，并确认设置、功能和权限已启用。Pro 模块调用相应商业模块提供的端点。
 
-| 关系 | 要求 |
-| --- | --- |
-| Account 与 Account Pro | 公开账户路由与 provider 选择一套。 |
-| Identity 与 Identity Pro | 身份管理 UI 选择一套。 |
-| Tenant Management 与 SaaS | 租户管理选择一套。 |
-| 可选模块 | 后端 Application / HTTP 引用、设置与功能、权限需可用。 |
-| 补充本地化 | 仅选中 Chat、File Management、CMS Kit Pro 时需要模板额外应用文案。 |
-
-[模块目录](/zh/modules/)列出全部 17 类，[CLI 选择](/zh/cli/#module-selection)解释模板块、共享依赖和手工本地化输出。Account Pro 公开端与管理端是一类模块的两个注册块；支撑包依赖不意味着重复管理菜单。
+[CLI 模块选择](/zh/cli/#module-selection)列出了互斥的界面和共享依赖。账户 Pro 的公开页面和管理页面分别注册。手动接入时，请检查是否需要[补充模块文案](/zh/modules/manual-integration#module-localization)。
 
 ## 工具链与平台范围
 
@@ -41,7 +33,7 @@ CLI 要求 Node 20.12 或更高，生成的 Vite 8 前端要求 Node `^20.19.0 |
 | SSR | 平台抽象支持服务端安全访问，但没有完整生成的 SSR 应用模板。 |
 | PWA / 离线 | 没有预配 service worker 或离线模板。 |
 | 主题 | Basic Theme 实现共享契约，其他主题提供自己的控件与样式。 |
-| 本地源码 | 复制实现跨 npm 更新仍由应用维护。 |
+| 本地源码 | 升级 npm 包后，已复制到项目中的源码仍需自行维护。 |
 
 ## 验证一个版本组合
 

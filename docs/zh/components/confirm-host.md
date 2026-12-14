@@ -4,21 +4,31 @@ import Example from "../../examples/NotificationHostsExample.vue";
 
 # AbpConfirmHost
 
-显示 ConfirmationService 问题并返回用户决策。
+显示 `ConfirmationService` 发出的确认对话框，并将用户的选择返回给调用方。
 
 ## 体验组件
 
+点击 **Ask for confirmation**，分别尝试确认、取消和关闭对话框，观察返回结果。
+
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
+
+::: details 查看示例源码
 
 <<< ../../examples/NotificationHostsExample.vue
 
-比较确认、取消与关闭，示例显示对应状态。
+:::
 
-## 等待决策
+## 处理确认结果
 
-仅在 ConfirmationStatus.confirm 时继续命令。取消返回 reject，允许的 Escape、背景关闭返回 dismiss。各级别方法接受本地化标题、消息及按钮、图标、关闭选项。
+| 操作                        | 返回值                       |
+| --------------------------- | ---------------------------- |
+| 确认                        | `ConfirmationStatus.confirm` |
+| 取消                        | `ConfirmationStatus.reject`  |
+| 按 Esc 或点击遮罩（允许时） | `ConfirmationStatus.dismiss` |
 
-Basic Theme 应用布局已提供宿主，自定义外壳、隔离视图在调用者服务作用域提供一个。服务保存一个当前问题，新问题结束旧问题，见[确认用法](/zh/utilities/notifications)。
+仅在返回 `confirm` 时继续执行操作。可以按提示级别选择服务方法，并配置本地化标题、正文、按钮文字、图标和关闭方式。
+
+Basic Theme 的应用布局已包含此组件。自定义布局应将它放在与调用方相同的服务作用域内。服务一次只处理一个确认请求，新请求会结束上一个请求。详见[通知与确认](/zh/utilities/notifications)。
 
 <!-- component-contract:start -->
 

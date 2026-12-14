@@ -54,7 +54,7 @@ const identityRoute = lazyRoutes('/identity', () =>
 
 Keep the module's config provider in startup while loading its pages lazily. `lazyRoutes` creates a wildcard placeholder so cold deep links such as `/identity/users` can load the module, add real records, remove the placeholder and resolve the same URL again.
 
-Register a module prefix once. Installing both OSS and PRO factories for the same domain or adding a second placeholder can make options and route ownership ambiguous. The CLI selects compatible module registrations; manually integrated applications must preserve that exclusivity.
+Register each module prefix once. For example, Identity and Identity Pro share a prefix, so register only one of their route factories. The CLI handles this selection. For manual setup, check the [module registration rules](/modules/manual-integration#registration).
 
 ## Navigation tree identity and changes
 

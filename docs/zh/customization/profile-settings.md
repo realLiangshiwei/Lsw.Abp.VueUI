@@ -1,6 +1,6 @@
 # 添加资料与设置页签
 
-在“我的账户”添加 Contact 面板，在“设置”添加 Printing 分类。每个面板都是注册到宿主的普通 Vue 组件。
+在 **My account** 中添加 **Contact** 面板，在 **Settings** 中添加 **Printing** 分类。每个面板都是注册到宿主的普通 Vue 组件。
 
 ## 效果
 
@@ -20,7 +20,7 @@
 
 ## 3. 注册两个面板
 
-保存为 src/custom-tabs.ts，调整组件导入，将 customTabs 放在模块和默认页签提供者之后。保留已有账户、设置路由；OSS Account 保留 provideManageProfileTabs，Account Pro 注册自身默认项。增加 BookStore::Contact、Printing。
+将下方代码保存为 `src/custom-tabs.ts`，按组件位置调整导入路径。将 `customTabs` 放在模块和默认页签注册项之后，保留现有账户和设置路由。使用开源账户模块时保留 `provideManageProfileTabs`，账户 Pro 会注册自己的默认页签。最后添加 `BookStore::Contact` 和 `BookStore::Printing` 两个本地化键。
 
 <<< ../../examples/custom-tabs.ts
 
@@ -39,4 +39,4 @@ useSettingTabRefresh(() => {
 });
 ```
 
-ManageProfileTabsService 服务 `/account/manage`，SettingTabsService 服务 `/setting-management`，Account config 提供者决定本地“我的账户”目的地。
+`ManageProfileTabsService` 管理 `/account/manage` 的页签，`SettingTabsService` 管理 `/setting-management` 的分类。账户模块的配置决定 **My account** 打开的页面。

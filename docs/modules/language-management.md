@@ -2,15 +2,15 @@
 
 ## Purpose and screens {#screens}
 
-Language Management maintains available backend languages and localized text overrides. Languages has culture/UI culture, display name, enabled state and default-language actions. Language texts displays source and target values for the selected language/resource.
+Administrators can enable languages, choose a default language and edit translations for a resource. Compare each translation with the source text as you edit.
 
-Select the target culture and resource before editing a text. Saved overrides are read by the application localization service after its texts refresh.
+The example below uses **English** as the source language. Select a target language and resource, then translate each English entry. The localization service picks up saved overrides when it refreshes the texts.
 
 <DocsImage src="/images/modules/language-texts.png" alt="Source and translated language texts" :width="1440" :height="1000" />
 
 ## Integration {#integration}
 
-The CLI registers this module when it is selected during project creation. To add it manually, start with the [shared host](./manual-integration), install the following packages, and merge the registration below into that host.
+The CLI registers the modules you select. For [manual setup](./manual-integration), install the dependencies and register the module as shown below.
 
 ```bash
 pnpm add @lsw-abpvue/language-management
@@ -28,9 +28,9 @@ const routes = [
 ];
 ```
 
-## Routes and keys {#routes-keys}
+## Routes and component keys {#routes-keys}
 
-| Route / surface | Component key | Use |
+| Route or location | Component key | Use |
 | --- | --- | --- |
 | `/language-management/languages` | `LanguageManagement.LanguagesComponent` | Languages |
 | `/language-management/texts` | `LanguageManagement.LanguageTextsComponent` | Text overrides |
@@ -54,7 +54,7 @@ const routes = [
 | Feature | `LanguageManagement.Enable` | Absent allowed; case-insensitive false disables |
 | API address | `apis.LanguageManagement.url` | Language API host |
 
-Keep culture identifiers such as `zh-Hans` identical to the backend language list. Display names can be translated independently.
+The Languages page lets you set the culture, UI culture and display name. Keep identifiers such as `en` and `zh-Hans` identical to those in the backend language list. You can translate the display name independently.
 
 ## Common customizations {#customizations}
 
@@ -62,4 +62,4 @@ Keep culture identifiers such as `zh-Hans` identical to the backend language lis
 
 The [localization guide](/concepts/localization) covers resource inheritance and runtime refresh. Use a contributor to change a displayed column or label, and the module service to save an override.
 
-Pass options to the module route factory. [Columns](/customization/table-columns), [row actions](/customization/entity-actions), [toolbars](/customization/toolbar-actions) and [form fields](/customization/form-fields) explain contributor syntax. Whole-page changes use [component replacement](/customization/replacement).
+See the examples for [table columns](/customization/table-columns), [row actions](/customization/entity-actions), [toolbars](/customization/toolbar-actions) and [form fields](/customization/form-fields). To replace the entire page, see [component replacement](/customization/replacement).

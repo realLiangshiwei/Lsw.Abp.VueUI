@@ -2,13 +2,13 @@
 
 ## Purpose and screens {#screens}
 
-Feature Management supplies the feature-value dialog used by tenants, editions and host settings. Backend definitions choose toggles, selection lists or text/number inputs. Turning a toggle on also turns on its toggle ancestors; turning it off turns off its toggle descendants.
+Use the Feature Management dialog to configure features for a tenant, an edition or the host. The backend defines which features use switches, dropdowns, text fields or number inputs.
 
 <DocsImage src="/images/modules/tenant-features.png" alt="Feature values for a selected tenant" :width="1440" :height="1000" />
 
 ## Integration {#integration}
 
-Install the package in the [shared host](./manual-integration), import `AbpFeatureManagement`, and bind visibility. The example edits the selected tenant.
+Install the dependencies in the [host application](./manual-integration), import `AbpFeatureManagement` and bind `v-model:visible` to control the dialog. This example edits features for the selected tenant.
 
 ```bash
 pnpm add @lsw-abpvue/feature-management \
@@ -19,11 +19,11 @@ pnpm add @lsw-abpvue/feature-management \
 <AbpFeatureManagement v-model:visible="open" provider-name="T" :provider-key="tenant.id" />
 ```
 
-For the host settings category, register `provideFeatureManagementConfig()` after `provideSettingManagementConfig()` and keep the settings route.
+To add a category to the host settings, keep the settings route and register `provideFeatureManagementConfig()` after `provideSettingManagementConfig()`.
 
-## Routes and keys {#routes-keys}
+## Routes and component keys {#routes-keys}
 
-| Route / surface | Component key | Use |
+| Route or location | Component key | Use |
 | --- | --- | --- |
 | Tenant / edition dialog | `FeatureManagement.FeatureManagementComponent` | Opened by its module page |
 | `/setting-management` | — | Contributed host-feature category |
@@ -34,7 +34,7 @@ For the host settings category, register `provideFeatureManagementConfig()` afte
 
 | Policy | UI operation |
 | --- | --- |
-| `AbpTenantManagement.Tenants.ManageFeatures` | OSS tenant features |
+| `AbpTenantManagement.Tenants.ManageFeatures` | Tenant features in the open-source Tenant Management module |
 | `Saas.Tenants.ManageFeatures` | SaaS tenant features |
 | `Saas.Editions.ManageFeatures` | Edition features |
 | `FeatureManagement.ManageHostFeatures` | Host settings category |
@@ -45,6 +45,10 @@ For the host settings category, register `provideFeatureManagementConfig()` afte
 | Edition | `E` | Edition ID |
 | Host setting category | `T` | Omitted; current host context |
 
+Enabling a child switch enables its ancestors. Disabling a parent switch disables its descendants. The editor submits only changed values and keeps the input if validation fails.
+
 ## Common customizations {#customizations}
 
-Customize the calling page to choose the provider and title. Use the component key for a complete dialog replacement. The editor submits changed values and keeps input after validation errors. For current-session feature reads use [settings and features](/core/settings-features).
+Set the provider and title on the page that opens the dialog. To replace the entire dialog, use its component key.
+
+To read feature values for the current session, see [settings and features](/core/settings-features).

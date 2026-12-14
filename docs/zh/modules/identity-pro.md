@@ -2,7 +2,7 @@
 
 ## 用途与界面 {#screens}
 
-身份管理 Pro 提供商业用户、角色、声明类型、组织单元、安全日志及用户会话，在 OSS 用户/角色界面上加入导入导出、邀请及账户管理操作。
+身份管理 Pro 在用户和角色管理的基础上，增加了用户邀请、批量导入导出和账户管理操作。管理员还可以管理组织单元、声明类型和用户会话，查看安全日志。
 
 | 界面 | 界面行为 |
 | --- | --- |
@@ -14,7 +14,7 @@
 
 ## 接入 {#integration}
 
-CLI 创建项目时会接入选中的模块。手工新增时，先准备[共用宿主](./manual-integration)，安装下面的包，再把模块注册合入宿主。
+CLI 会自动注册所选模块。[手动接入](./manual-integration)时，安装以下依赖，再按示例注册模块。
 
 ```bash
 pnpm add @lsw-abpvue/identity-pro \
@@ -27,7 +27,7 @@ pnpm add @lsw-abpvue/identity-pro \
   qrcode@1.5.4
 ```
 
-示例包含身份设置分类所需的 Setting Management；实体历史操作另需[审计日志 host](./audit-logging#integration)。
+示例已注册设置管理模块，用于显示身份设置。要查看实体历史，还需[接入审计日志](./audit-logging#integration)并挂载 `EntityHistoryHost`。
 
 ```ts
 import '@lsw-abpvue/identity-pro/style.css';
@@ -46,9 +46,9 @@ const routes = [
 ];
 ```
 
-## 路由与 key {#routes-keys}
+## 路由与组件键 {#routes-keys}
 
-| 路由 / 区域 | 组件 key | 用途 |
+| 路由 / 区域 | 组件键 | 用途 |
 | --- | --- | --- |
 | `/identity/users` | `Identity.UsersComponent` | 用户 |
 | `/identity/roles` | `Identity.RolesComponent` | 角色 |
@@ -86,7 +86,9 @@ const routes = [
 
 ### 操作条件
 
-锁定排除当前用户并要求允许锁定；解锁要求账户当前已锁定；删除排除当前用户。组织“移动”改变树父级，“移动全部用户”打开成员重分配对话框。用户导出使用已应用列表筛选，导入展示服务端处理结果及失败行。
+- 当前用户不能锁定或删除自己的账户。只有允许锁定的账户才能锁定，只有已锁定的账户才能解锁。
+- 在组织树中，选择 **Move** 更改上级组织，选择 **Move all users** 打开成员重新分配对话框。
+- 导出沿用用户列表的筛选条件。导入完成后，页面显示服务端处理结果和失败的行。
 
 ## 常见定制 {#customizations}
 
@@ -97,10 +99,10 @@ const routes = [
 | Organization Members / Roles | 列及行操作 |
 | Security Logs | 列、行操作及工具栏 |
 
-完整列示例使用 Pro 代理的 `IdentityUserDto`。在默认应用资源添加 `FullName`，通过 `createIdentityProRoutes(proUserColumns)` 传入。
+以下示例使用 Pro 代理的 `IdentityUserDto` 添加姓名列。在默认应用资源中添加 `FullName` 文案，再调用 `createIdentityProRoutes(proUserColumns)` 注册列配置。
 
 <<< ../../examples/pro-user-columns.ts
 
-贡献操作通过 `data.getInjected(...)` 解析 `IDENTITY_PRO_USERS_PAGE`、`IDENTITY_PRO_ROLES_PAGE`、`ORGANIZATION_UNITS_PAGE` 或 `IDENTITY_PRO_SECURITY_LOGS_PAGE`。组织命令包含 `move(unit)`、`moveAllUsers(unit)`；安全日志命令包含 `filter(field, value)`、`viewDetails(record)`。
+在自定义操作中，用 `data.getInjected(...)` 获取 `IDENTITY_PRO_USERS_PAGE`、`IDENTITY_PRO_ROLES_PAGE`、`ORGANIZATION_UNITS_PAGE` 或 `IDENTITY_PRO_SECURITY_LOGS_PAGE`。组织单元页面提供 `move(unit)` 和 `moveAllUsers(unit)`，安全日志页面提供 `filter(field, value)` 和 `viewDetails(record)`。
 
-把选项传给模块路由工厂。[列](/zh/customization/table-columns)、[行操作](/zh/customization/entity-actions)、[工具栏](/zh/customization/toolbar-actions)和[表单字段](/zh/customization/form-fields)说明贡献者写法；整页调整使用[组件替换](/zh/customization/replacement)。
+定制示例见[表格列](/zh/customization/table-columns)、[行操作](/zh/customization/entity-actions)、[工具栏](/zh/customization/toolbar-actions)和[表单字段](/zh/customization/form-fields)。要替换整个页面，请使用[组件替换](/zh/customization/replacement)。

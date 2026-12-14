@@ -4,25 +4,31 @@ import Example from '../examples/TreeExample.vue';
 
 # AbpTree
 
-Select and expand hierarchical nodes with keyboard support and optional move actions.
+Display hierarchical data with selection, expansion, keyboard navigation and optional drag and drop.
 
 ## Try it
 
+Click **Expand teams**, select a team and drag it onto another node. Check the reported source and target.
+
 <ClientOnly><DocsDemo :example="Example" note="Local data only. Dragging reports a move request; this example deliberately leaves the sample hierarchy unchanged." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/TreeExample.vue
 
-Choose a team, expand branches and try the actions. The local example reports move events while keeping its sample hierarchy unchanged.
+:::
 
-## Nodes, selection and expansion
+## Selection and expansion
 
-Each AbpTreeNode has a unique string id, label and optional children. ModelValue is the selected id. Bind expanded for controlled expansion; when omitted, Basic Theme stores it internally. Labels are already localized text.
+Give each `AbpTreeNode` a unique string `id` and a localized `label`. Nest child nodes under `children`. The model `modelValue` holds the selected ID. Bind `expanded` to control expansion or omit it to let Basic Theme manage it.
 
-The icon slot receives node/expanded/level and actions receives node. Give the tree ariaLabel and label custom commands. Arrow keys navigate and expand with direction awareness.
+The `icon` slot receives `node`, `expanded` and `level`. The `actions` slot receives `node`. Set `ariaLabel` on the tree and label custom actions. Arrow keys follow the text direction when navigating and expanding nodes.
 
 ## Move a node
 
-Draggable emits move(sourceId,targetId), and the page applies the operation to its data/service. Basic Theme rejects self/descendant drops. The example displays the requested source and target. A business page can call its move endpoint and reload items. Disabled blocks selection and drag; apply it to custom slot commands too.
+Enable `draggable` to receive `move(sourceId, targetId)`. Update the tree on the page or reload `items` after a successful move request. Basic Theme prevents dropping a node on itself or a descendant.
+
+`disabled` prevents selection and dragging. Apply the same disabled state to custom actions.
 
 <!-- component-contract:start -->
 

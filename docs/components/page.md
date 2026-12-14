@@ -4,21 +4,25 @@ import Example from "../examples/PageExample.vue";
 
 # AbpPage
 
-Place a localized page heading, toolbar and content inside the application layout.
+Arrange the heading, toolbar and content of a page inside the application layout.
 
 ## Try it
 
+Click **New book** to update the counter. In your application, the same button could open a creation form.
+
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/PageExample.vue
 
-The toolbar command changes local state. Replace it with your page’s create command.
+:::
 
 ## Heading and slots
 
-Title is a localization parameter. The title slot supplies a richer heading, toolbar accepts explicit buttons or AbpPageToolbar, and default contains page content.
+The `title` prop accepts a localization parameter. Use the `title` slot for a custom heading. Place buttons or [AbpPageToolbar](./page-toolbar) in the `toolbar` slot and page content in the default slot.
 
-The surrounding layout renders navigation, breadcrumbs and global feedback. Use route metadata to select application/account/empty layout. [Lists](/utilities/lists) shows a complete business page.
+The surrounding layout displays navigation, breadcrumbs and global feedback. Choose `application`, `account` or `empty` in the [route layout](/concepts/themes#route-layout). See [list queries](/utilities/lists) for a complete example.
 
 <!-- component-contract:start -->
 

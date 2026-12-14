@@ -4,27 +4,37 @@ import Example from "../../examples/TypeaheadExample.vue";
 
 # AbpTypeahead
 
-按需搜索候选项，将选择标识与标签分别绑定。
+输入关键词搜索候选项，分别绑定提交给 API 的值和显示给用户的文字。
 
 ## 体验组件
 
+清空作者，输入 `Or` 并选择 **George Orwell**。观察下方的作者 ID 和姓名。
+
 <ClientOnly><DocsDemo :example="Example" note="示例使用本地数据，不请求业务服务器。" /></ClientOnly>
+
+::: details 查看示例源码
 
 <<< ../../examples/TypeaheadExample.vue
 
-搜索、选择、清空作者，本地示例同时显示 value 与 displayValue。
+:::
 
-## 搜索与选择模型
+## 搜索与选择
 
-modelValue 保存标识，displayValue 保存可见文字；编辑时从详情 DTO 初始化两者。search 接收 term、signal 并返回候选项，minLength 默认 1，debounce 默认 300 ms。将 signal 传给服务，在回调捕获请求失败、返回空数组并保留错误状态。
+`modelValue` 保存选中项的 ID，`displayValue` 保存显示文字。编辑记录时，从详情 DTO 初始化这两个值。
 
-item 插槽接收 item、active，empty 显示查询反馈，select 接收所选项或 null。
+- `minLength` 默认为 1，示例设为 2。`debounce` 默认等待 300 毫秒再搜索。
+- `search(term, signal)` 返回候选项。将 `signal` 传给请求方法，以便取消过期请求。请求失败时，在回调中记录错误状态并返回空数组。
+- `item` 插槽接收 `item` 和 `active`，`empty` 插槽显示空结果提示。`select` 事件传出选中的对象，清空时传出 `null`。
 
-## 使用 Identity 用户 API
+## 搜索身份管理模块中的用户
 
-将页面复制到已安装 Identity 的应用，注册要求认证的 `/user-assignment` 路由。调用者需要 AbpIdentity.Users，将当前用户预选改为详情 DTO 的用户 id、label。
+将下方组件放入已接入身份管理模块的应用，为 `/user-assignment` 注册需要登录的路由。调用者需要 `AbpIdentity.Users` 权限。示例预选当前用户，编辑已有记录时请改用详情 DTO 中的用户 ID 和姓名。
+
+::: details 查看 RemoteUserLookup.vue
 
 <<< ../../examples/RemoteUserLookup.vue
+
+:::
 
 <!-- component-contract:start -->
 

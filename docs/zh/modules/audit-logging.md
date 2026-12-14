@@ -2,7 +2,7 @@
 
 ## 用途与界面 {#screens}
 
-审计日志提供请求审计列表、请求详情和实体变更历史，可按用户、时间、HTTP 方法/状态、执行时长筛选。详情展示请求操作及受影响实体，实体历史展示属性变更。
+审计日志记录每次请求执行的操作和涉及的实体。按用户、时间、HTTP 方法、状态码或执行时长筛选请求，再打开实体历史查看哪些属性发生了变化。
 
 | 界面 | 入口 |
 | --- | --- |
@@ -14,7 +14,7 @@
 
 ## 接入 {#integration}
 
-CLI 创建项目时会接入选中的模块。手工新增时，先准备[共用宿主](./manual-integration)，安装下面的包，再把模块注册合入宿主。
+CLI 会自动注册所选模块。[手动接入](./manual-integration)时，安装以下依赖，再按示例注册模块。
 
 ```bash
 pnpm add @lsw-abpvue/audit-logging \
@@ -38,7 +38,7 @@ const routes = [
 ];
 ```
 
-在已有应用外壳挂载一个 `EntityHistoryHost`，生成的应用会自动包含其延迟 host。
+手动接入时，请在应用外壳中挂载一个 `EntityHistoryHost`。CLI 生成的应用已经按需加载该组件，无需重复挂载。
 
 ```vue
 <template>
@@ -51,9 +51,9 @@ import { EntityHistoryHost } from '@lsw-abpvue/audit-logging';
 </script>
 ```
 
-## 路由与 key {#routes-keys}
+## 路由与组件键 {#routes-keys}
 
-| 路由 / 区域 | 组件 key | 用途 |
+| 路由 / 区域 | 组件键 | 用途 |
 | --- | --- | --- |
 | `/audit-logs` | `AuditLogging.AuditLogsComponent` | 审计列表 |
 | 实体变更区域 | `AuditLogging.EntityChangesComponent` | 变更记录及详情 |
@@ -83,11 +83,11 @@ import { EntityHistoryHost } from '@lsw-abpvue/audit-logging';
 
 | API | 用途 |
 | --- | --- |
-| `AUDIT_LOGS_PAGE` | 审计页面作用域命令 |
+| `AUDIT_LOGS_PAGE` | 当前审计页面的操作 |
 | `SHOW_ENTITY_HISTORY` / `EntityHistoryService` (`/config`) | 从业务或模块操作打开历史 |
 | `SHOW_ENTITY_DETAILS` (`/config`) | 实体详情接入 |
 | `ErrorRateWidget` / `AverageExecutionDurationWidget` | 仪表盘组件 |
 
 实体类型与 ID 使用调用后端实体的实际值，Identity Pro、SaaS、OpenIddict Pro 已提供各自的实体历史操作。
 
-贡献者写法见[列](/zh/customization/table-columns)、[行操作](/zh/customization/entity-actions)、[工具栏](/zh/customization/toolbar-actions)；编辑器结构使用[组件替换](/zh/customization/replacement)。
+定制示例见[表格列](/zh/customization/table-columns)、[行操作](/zh/customization/entity-actions)、[工具栏](/zh/customization/toolbar-actions)。要更改编辑器结构，请按相应的组件键进行[组件替换](/zh/customization/replacement)。

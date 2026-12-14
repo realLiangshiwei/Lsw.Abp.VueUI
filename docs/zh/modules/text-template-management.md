@@ -2,11 +2,11 @@
 
 ## 用途与界面 {#screens}
 
-文本模板管理列出后端模板定义并打开内容编辑器。定义展示渲染引擎、布局及本地化模式。普通模板与内联本地化模板使用不同编辑路由，均支持保存覆盖值及恢复默认内容。
+管理员可以查看后端定义的文本模板，修改内容或恢复默认值。模板列表显示每个模板的渲染引擎、布局和本地化方式。
 
 ## 接入 {#integration}
 
-CLI 创建项目时会接入选中的模块。手工新增时，先准备[共用宿主](./manual-integration)，安装下面的包，再把模块注册合入宿主。
+CLI 会自动注册所选模块。[手动接入](./manual-integration)时，安装以下依赖，再按示例注册模块。
 
 ```bash
 pnpm add @lsw-abpvue/text-template-management
@@ -24,9 +24,9 @@ const routes = [
 ];
 ```
 
-## 路由与 key {#routes-keys}
+## 路由与组件键 {#routes-keys}
 
-| 路由 / 区域 | 组件 key | 用途 |
+| 路由 / 区域 | 组件键 | 用途 |
 | --- | --- | --- |
 | `/text-template-management/text-templates` | `TextTemplateManagement.TextTemplates` | 定义 |
 | `/text-template-management/text-templates/contents/:name` | `TextTemplateManagement.TemplateContents` | 内容编辑器 |
@@ -46,15 +46,15 @@ const routes = [
 
 | 类别 | 名称 / 选项 | 作用 / 默认值 |
 | --- | --- | --- |
-| 功能 | `TextManagement.Enable` | 缺值允许，不区分大小写的 false 关闭 |
+| 功能 | `TextManagement.Enable` | 未配置时默认启用，设为 `false` 时关闭（不区分大小写） |
 | API 地址 | `apis.TextTemplateManagement.url` | 模板 API 宿主 |
 
-普通模板加载内容前先选择文化；内联本地化模板直接编辑共用内容，没有文化选择器。模板名称作为路由参数传递，自定义链接应编码该名称。
+普通模板和内联本地化模板使用不同的编辑路由。编辑普通模板时，先选择语言再加载内容。内联本地化模板直接编辑共用内容，无需选择语言。自定义链接时，请对路由参数中的模板名称进行 URL 编码。
 
 <DocsImage src="/images/modules/template-content.png" alt="编辑已有文本模板的内容" :width="1440" :height="1000" />
 
 ## 常见定制 {#customizations}
 
-`TextTemplateManagementConfigOptions` 为 `TextTemplateManagement.TextTemplates` 与 `TemplateDefinitionDto` 提供列、行操作和工具栏，通过 `createTextTemplateManagementRoutes(options)` 传入。改变编辑器结构时使用对应 key 替换。
+将 `TextTemplateManagementConfigOptions` 传给 `createTextTemplateManagementRoutes(options)`，即可为 `TextTemplateManagement.TextTemplates` 定制列、行操作和工具栏。记录类型为 `TemplateDefinitionDto`。
 
-贡献者写法见[列](/zh/customization/table-columns)、[行操作](/zh/customization/entity-actions)、[工具栏](/zh/customization/toolbar-actions)；编辑器结构使用[组件替换](/zh/customization/replacement)。
+定制示例见[表格列](/zh/customization/table-columns)、[行操作](/zh/customization/entity-actions)、[工具栏](/zh/customization/toolbar-actions)。要更改编辑器结构，请按相应的组件键进行[组件替换](/zh/customization/replacement)。

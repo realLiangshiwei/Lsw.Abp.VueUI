@@ -1,58 +1,74 @@
-# 6. 本地化并完成应用
+---
+next:
+  text: 框架概览
+  link: /zh/framework/
+---
 
-CRUD 流程已经完整可用。本章添加自己的中英文文案，并按当前语言格式化价格与出版日期，完成页面。
+# 6. 应用本地化
 
-## 在后端添加应用文案
+在[图书页](./permissions)上添加两条英文文案，一条介绍列表，一条显示图书总数。接下来会用当前语言格式化日期和价格。完成英文界面后，可以再用简体中文验证语言切换。
 
-生成后端已经提供 `BookStore` 资源，包括名称、操作与 `Enum:BookType` 标签。前面页面从一开始就使用这些 key，因此现有控件已经能随语言切换。
+## 添加英文文案
 
-打开 `aspnet-core/src/Acme.BookStore.Domain.Shared/Localization/BookStore/en.json`，在**已有 `Texts` 对象内部**加入下面两项，保留其他内容：
+示例已经在 `BookStore` 资源中定义了图书字段、操作和类型的英文名称。打开 `aspnet-core/src` 下的 `Acme.BookStore.Domain.Shared` 项目，找到 `Localization/BookStore/en.json`。
+
+将下面两项加入现有的 `Texts` 对象。只复制大括号内的属性，保留已有的语言标识和其他文案。
 
 <<< ../../../examples/book-store/localization/en.json
 
-生成模板的 `zh-Hans.json` 尚未包含图书示例文案。在它现有的 `texts` 对象中合并以下内容，既补齐图书标签，也加入本章的新文案：
+重启 API 宿主，让嵌入的资源生效。只修改文案时无需重新生成代理。
+
+## 完成图书页面
+
+用下面的代码更新[上一章](./permissions)创建的 `vue/src/components/BookWorkspace.vue`。`BooksPage.vue` 和 `BookEditor.vue` 保持不变。
+
+::: details 展开 BookWorkspace.vue 完整代码
+<<< ../../../examples/book-store/components/BookWorkspaceFinal.vue
+:::
+
+在模板中找到两处新增的 `t` 调用。
+
+- 表格上方的 `t('BookStore::BookListIntroduction')` 显示列表说明。
+- 分页器旁的 `t('BookStore::BookCount', list.totalCount.value)` 用 API 返回的总数替换 `{0}`。即使当前页只有一行，页脚也会显示全部图书的数量。
+
+编辑器中的 **Save** 和 **Cancel**仍然使用共享的 `AbpUi` 资源。客户端如何查找文案，详见[本地化](/zh/concepts/localization)。
+
+## 按语言显示数据
+
+表头和 `#cell-type` 插槽通过 `t` 翻译文字。日期和价格插槽从 `useLocalization()` 获取当前语言 `currentLang`，按语言设置显示格式。
+
+- `#cell-price` 使用 `Intl.NumberFormat` 格式化价格。金额始终以美元（USD）显示。
+- `#cell-publishDate` 取出出版日期中的 `YYYY-MM-DD` 部分，按 UTC 格式化，让不同时区的读者看到同一天。事件时间戳的处理方式见[日期与时区](/zh/utilities/dates)。
+
+排序时，发给后端的字段名仍然是 `name`、`publishDate` 和 `price`。
+
+## 验证英文界面
+
+1. 用管理员账号打开 `/books`，在语言菜单中选择 **English**。表格上方应显示 **Manage the books in your catalogue.**
+2. 将每页条数设为 1。假设 API 返回的 `totalCount` 是 2，页脚应显示 **2 books in the catalogue**，即使当前页只显示一本书。
+3. 检查 **Publish date** 和 **Price** 两列。例如，下图中《1984》的出版日期为 **Jun 8, 1949**，价格为 **$19.84**。
+
+<DocsImage src="/images/tutorials/book-store/localization-en.png" alt="英文 Books 页面显示列表说明、出版日期、美元价格和书目总数" :width="1440" :height="1000" />
+
+::: details 可选练习 · 添加简体中文翻译
+
+在同一目录打开 `zh-Hans.json`，将下面的属性合并到现有的 `texts` 对象。除了刚添加的两条文案，这里还提供了图书字段、权限和类型的译文。
 
 <<< ../../../examples/book-store/localization/zh-Hans.json
 
-这里展示的是要合并的文案片段，不是替换整个本地化文件。保留各文件原有的 `culture` 与 `texts`/`Texts` 结构。修改嵌入式资源后重启 API 宿主，文案变化不需要重新生成 TypeScript 代理。
+重启 API 宿主，刷新页面后选择 **Chinese (Simplified)**。确认标题和图书类型已切换成中文，日期和价格的显示格式发生变化，金额和出版日期保持不变。完成后切回 **English**。
 
-## 完成工作区
+<DocsImage src="/images/tutorials/book-store/localization.png" alt="切换到简体中文后，同一本书的出版日期显示为 1949 年 6 月 8 日" :width="1440" :height="1000" />
 
-创建 `vue/src/components/BookWorkspaceFinal.vue`：
+:::
 
-<<< ../../../examples/book-store/components/BookWorkspaceFinal.vue
+## 构建应用
 
-然后将 `vue/src/pages/BooksPage.vue` 替换为：
-
-<<< ../../../examples/book-store/pages/BooksPageFinal.vue
-
-保留 `BookEditor.vue` 与生成代理。`BookWorkspaceFinal.vue` 已替代之前的工作区，确认没有其他地方引用后，可以删除 `src/components/BookWorkspace.vue`。
-
-新增简介调用 `t('BookStore::BookListIntroduction')`。页脚将后端总数传给 `t('BookStore::BookCount', list.totalCount.value)`，用数字替换 `{0}`。资源前缀用于选择应用文案，共用的保存、取消等命令继续使用 `AbpUi`。
-
-## 只格式化显示，不改变数据
-
-单元格插槽在 Vue 渲染时翻译图书类型、格式化价格与日期，切换语言后已有行会随之更新。价格 formatter 使用 `Intl.NumberFormat`，根据 `currentLang` 计算。`USD` 是教程采用的显示货币，格式化不会将已保存的金额换算为另一种货币。
-
-本应用将出版日期视为日历日期。编辑器提交 `YYYY-MM-DD`，表格读取日期部分，并仅用 UTC 格式化来保留所选的那一天，不会将午夜当作事件时间换算到访问者时区。事件时间与日历日期的区别见[日期处理](/zh/utilities/dates)。
-
-列定义使用 computed，语言切换后表头会随之更新。排序仍然采用原始 `name`、`publishDate` 与 `price` 属性，不会按格式化字符串排序。[本地化专题](/zh/concepts/localization)说明了资源继承、语言加载和客户端补充文案的完整支持。
-
-## 查看最终应用
-
-重启后端、刷新 Vue，从语言菜单选择 **Chinese (Simplified)**（简体中文）。页面标题、字段标签、图书类型、简介与总数应显示为中文；切换回 English，它们会直接更新，不需要重载整个应用页面。用任一语言打开编辑器并保存图书。
-
-<DocsImage src="/images/tutorials/book-store/localization.png" alt="完成后的中文 BookStore 应用" :width="1440" :height="1000" />
-
-在 `Acme.BookStore/vue` 运行：
+最后，在 `Acme.BookStore/vue` 目录中运行类型检查和构建命令。
 
 ```bash
 pnpm typecheck
 pnpm build
 ```
 
-现在，你已经完成一个调用真实 ABP 后端的 Vue 业务页面：生成的 DTO 与服务、服务端分页、可复用编辑器、按权限显示的操作，以及后端本地化都已贯通。教程源码与上述阶段一一对应，最终页面由 `BookWorkspaceFinal.vue`、`BookEditor.vue` 和生成的 `src/proxy` 组成。
-
-开发下一个业务页面时，可以从应用服务与代理开始，再沿用同样的页面、列表、编辑器结构。需要更快的起点时，阅读[业务页面指南](/zh/guide/crud-page)了解页面生成器；想深入理解本系列之外的机制，可继续阅读[框架专题](/zh/framework/)。
-
-[← 删除与权限](./permissions) · [教程概览](../)
+两条命令都成功后，你就完成了 [BookStore 教程](../)。开发下一个业务页面时，可以先找到对应的应用服务，生成代理，再按[业务页面指南](/zh/guide/crud-page)生成初始页面。如果想深入了解各部分如何协作，可以继续阅读[框架专题](/zh/framework/)。

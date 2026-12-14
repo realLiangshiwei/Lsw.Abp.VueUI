@@ -29,7 +29,7 @@ Core 提供框架服务，路由提供导航集成，OAuth 实现认证，主题
 
 有顺序的服务工作使用 `provideAppInitializer`，需要 Vue 应用对象的集成使用 `provideAppSetup`。两者都可以返回 Promise，但要在 await 前同步取得依赖。`setup(app, injector)` 选项在初始化器之前执行，只用于该阶段已经必须存在的前置集成；`provideAppSetup` 则在初始化之后执行。
 
-提供者顺序有两种含义：普通 Token 后项覆盖前项，多值 Token（例如初始化器）按顺序追加。导航或服务覆盖项放在默认项之后。Setting Management 必须先于依赖其页签注册表的贡献者，包括 Feature Management 与所选 PRO 设置。
+普通提供者按注册顺序覆盖同一个令牌上的旧值，初始化器等多值提供者则依次追加。自定义导航或服务时，将覆盖项放在默认项之后。功能管理和部分 Pro 模块需要使用设置管理的页签注册表，因此要先注册设置管理。
 
 ## 跳过内置初始化
 

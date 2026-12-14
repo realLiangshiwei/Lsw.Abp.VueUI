@@ -2,7 +2,7 @@
 
 ## Purpose and screens {#screens}
 
-Identity manages OSS users and roles. The user editor loads role choices and user details, then saves profile fields and role membership. User and role rows open their own permission dialogs.
+Use Identity Management to manage users and roles, assign roles to users and grant permissions from either list.
 
 <DocsImage src="/images/modules/identity-users.png" alt="The Identity Users page" :width="1440" :height="1000" />
 
@@ -15,7 +15,7 @@ Identity manages OSS users and roles. The user editor loads role choices and use
 
 ## Integration {#integration}
 
-The CLI registers this module when it is selected during project creation. To add it manually, start with the [shared host](./manual-integration), install the following packages, and merge the registration below into that host.
+The CLI registers the modules you select. For [manual setup](./manual-integration), install the dependencies and register the module as shown below.
 
 ```bash
 pnpm add @lsw-abpvue/identity \
@@ -34,9 +34,9 @@ const routes = [
 ];
 ```
 
-## Routes and keys {#routes-keys}
+## Routes and component keys {#routes-keys}
 
-| Route / surface | Component key | Use |
+| Route or location | Component key | Use |
 | --- | --- | --- |
 | `/identity/users` | `Identity.UsersComponent` | User directory |
 | `/identity/roles` | `Identity.RolesComponent` | Role directory |
@@ -48,10 +48,10 @@ const routes = [
 | Policy | UI operation |
 | --- | --- |
 | `AbpIdentity.Users` | Open Users |
-| `AbpIdentity.Users.Create` / `AbpIdentity.Users.Update` / `AbpIdentity.Users.Delete` | Corresponding user command |
+| `AbpIdentity.Users.Create` / `AbpIdentity.Users.Update` / `AbpIdentity.Users.Delete` | Create, update or delete a user |
 | `AbpIdentity.Users.ManagePermissions` | User permission dialog |
 | `AbpIdentity.Roles` | Open Roles |
-| `AbpIdentity.Roles.Create` / `AbpIdentity.Roles.Update` / `AbpIdentity.Roles.Delete` | Corresponding role command |
+| `AbpIdentity.Roles.Create` / `AbpIdentity.Roles.Update` / `AbpIdentity.Roles.Delete` | Create, update or delete a role |
 | `AbpIdentity.Roles.ManagePermissions` | Role permission dialog |
 
 ### Settings, features and UI options
@@ -60,12 +60,12 @@ const routes = [
 | --- | --- | --- |
 | API address | `apis.AbpIdentity.url` | Identity API host |
 
-Permission dialogs use provider `U` with the user ID or provider `R` with the role name. [Identity Pro](./identity-pro) adds commercial operations and replaces this page registration.
+The permission dialog uses provider `U` with the user ID or `R` with the role name. For the commercial Identity module, register [Identity Pro](./identity-pro) instead.
 
 ## Common customizations {#customizations}
 
-`IdentityConfigOptions` supports columns, row actions, toolbar actions and create/edit fields for Users and Roles. The complete example adds a derived user column and a row command. Pass `identityOptions` to `createIdentityRoutes(identityOptions)`.
+Use `IdentityConfigOptions` to customize columns, row actions, toolbars and form fields for users and roles. This example adds a display name column and a row action that shows the username. Pass the options to `createIdentityRoutes(identityOptions)`.
 
 <<< ../examples/users-extension.ts
 
-Pass options to the module route factory. [Columns](/customization/table-columns), [row actions](/customization/entity-actions), [toolbars](/customization/toolbar-actions) and [form fields](/customization/form-fields) explain contributor syntax. Whole-page changes use [component replacement](/customization/replacement).
+See the examples for [table columns](/customization/table-columns), [row actions](/customization/entity-actions), [toolbars](/customization/toolbar-actions) and [form fields](/customization/form-fields). To replace the entire page, see [component replacement](/customization/replacement).

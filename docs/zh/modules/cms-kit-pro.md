@@ -2,7 +2,7 @@
 
 ## 用途与界面 {#screens}
 
-CMS Kit Pro 提供下列管理界面及设置。FAQ 按分组 → 章节 → 问题导航；投票编辑器维护有序选项，订阅和反馈页面提供查询/导出流程。
+CMS Kit Pro 用于管理常见问题、投票、订阅和用户反馈。常见问题按分组、章节和问题组织。管理员可以调整投票选项顺序，查询和导出订阅与反馈记录。
 
 | 界面 | 操作 |
 | --- | --- |
@@ -17,7 +17,7 @@ CMS Kit Pro 提供下列管理界面及设置。FAQ 按分组 → 章节 → 问
 
 ## 接入 {#integration}
 
-CLI 创建项目时会接入选中的模块。手工新增时，先准备[共用宿主](./manual-integration)，安装下面的包，再把模块注册合入宿主。
+CLI 会自动注册所选模块。[手动接入](./manual-integration)时，安装以下依赖，再按示例注册模块。
 
 ```bash
 pnpm add @lsw-abpvue/cms-kit-pro \
@@ -49,11 +49,11 @@ const routes = [
 
 Markdown 无法表达所有 HTML 格式。切换到 Markdown 再转回 HTML 时，自定义样式和复杂表格的布局可能会变化。这类回答建议使用可视化模式编辑，保存前检查格式。
 
-**升级已有应用时**，请按语言将 `templates/localization/cms-kit-pro/` 中新增的 `CmsKitProUi:Editor*` 工具栏文案合入后端默认应用资源，保留已有翻译并重启后端。CLI 的处理方式见[模块本地化](./index#module-localization)。
+**升级已有应用时**，请按语言将 `templates/localization/cms-kit-pro/` 中新增的 `CmsKitProUi:Editor*` 工具栏文案合入后端默认应用资源，保留已有翻译并重启后端。CLI 的处理方式见[模块本地化](./manual-integration#module-localization)。
 
-## 路由与 key {#routes-keys}
+## 路由与组件键 {#routes-keys}
 
-| 路由 / 区域 | 组件 key | 用途 |
+| 路由 / 区域 | 组件键 | 用途 |
 | --- | --- | --- |
 | `/cms/newsletters` | `CmsKitPro.Admin.NewsletterRecordList` | 订阅记录 |
 | `/cms/polls` | `CmsKitPro.Admin.PollList` | 投票 |
@@ -62,7 +62,7 @@ Markdown 无法表达所有 HTML 格式。切换到 Markdown 再转回 HTML 时�
 | `/cms/page-feedbacks` | `CmsKitPro.Admin.PageFeedbackList` | 反馈 |
 | `/cms/url-shorting` | `CmsKitPro.Admin.ShortenedUrlList` | URL 转发 |
 
-| 对话框 | 组件 key |
+| 对话框 | 组件键 |
 | --- | --- |
 | 订阅导入 | `CmsKitPro.Admin.NewsletterImport` |
 | 投票编辑器 | `CmsKitPro.Admin.PollModal` |
@@ -101,7 +101,7 @@ Markdown 无法表达所有 HTML 格式。切换到 Markdown 再转回 HTML 时�
 | 联系 | `CmsKitPro.ContactEnable` | `CmsKitPro.Contact` |
 | URL 转发 | `CmsKitPro.UrlShortingEnable` | `CmsKitPro.UrlShorting` |
 
-租户功能缺值时允许，不区分大小写的 false 关闭；对应全局功能须在启用集合中。API 使用 `apis.CmsKitAdmin.url`。
+租户功能未配置时默认允许，值为 `false` 时关闭（不区分大小写）。对应的全局功能也必须启用。API 地址由 `apis.CmsKitAdmin.url` 指定。
 
 ### 页面选项
 
@@ -122,7 +122,7 @@ FAQ 问题通过上移/下移排序。通知收件人设置位于 CMS，SMTP 传
 | PageFeedbackList | 列/行操作/工具栏，`PageFeedbackDto` |
 | ShortenedUrlList / ShortenedUrlModal | 列表及新增/编辑字段，`ShortenedUrlDto` |
 
-本表 key 使用 `CmsKitPro.Admin.` 前缀，通过 `createCmsKitProAdminRoutes(options)` 传入 `CmsKitProAdminConfigOptions`。
+表中的组件键都带有 `CmsKitPro.Admin.` 前缀。将 `CmsKitProAdminConfigOptions` 传给 `createCmsKitProAdminRoutes(options)`。
 
 完整例子修改投票结果标签，并通过 `CMS_KIT_PRO_PAGE.execute('results', record)` 打开现有结果视图。将 `InspectPollResults` 加入默认应用资源，把 `cmsPollOptions` 传给路由工厂。
 

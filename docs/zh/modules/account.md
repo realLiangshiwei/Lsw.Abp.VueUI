@@ -2,19 +2,19 @@
 
 ## 用途与界面 {#screens}
 
-账户模块为 OSS ABP 后端提供登录、注册、找回密码和“我的账户”。资料页包含个人信息和修改密码页签。默认 Code + PKCE 流程中，登录会打开认证服务器；使用本地凭据模式的应用显示 Vue 登录表单。
+账户模块支持登录、注册和找回密码。用户可以在 **My account** 中编辑个人信息、修改密码。
 
 <DocsImage src="/images/modules/account-profile.png" alt="我的账户个人信息页" :width="1440" :height="1000" />
 
 ## 接入 {#integration}
 
-CLI 创建项目时会接入选中的模块。手工新增时，先准备[共用宿主](./manual-integration)，安装下面的包，再把模块注册合入宿主。
+CLI 会自动注册所选模块。[手动接入](./manual-integration)时，安装以下依赖，再按示例注册模块。
 
 ```bash
 pnpm add @lsw-abpvue/account
 ```
 
-`provideManageProfileTabs()` 加入两个默认资料页签，账户配置放在 OAuth 之后，使“我的账户”打开本地资料页。
+在 OAuth 之后注册账户模块，让 **My account** 打开 Vue 资料页。`provideManageProfileTabs()` 添加**Personal info** 和 **Change password** 两个页签。
 
 ```ts
 import { lazyRoutes } from '@lsw-abpvue/core/router';
@@ -29,9 +29,9 @@ const routes = [
 ];
 ```
 
-## 路由与 key {#routes-keys}
+## 路由与组件键 {#routes-keys}
 
-| 路由 / 区域 | 组件 key | 用途 |
+| 路由 / 区域 | 组件键 | 用途 |
 | --- | --- | --- |
 | `/account/login` | `Account.LoginComponent` | 登录 |
 | `/account/register` | `Account.RegisterComponent` | 注册 |
@@ -43,7 +43,9 @@ const routes = [
 
 ## 权限与配置 {#permissions-configuration}
 
-公共页面按后端账户设置开放，“我的账户”要求登录。
+后端账户设置决定哪些公共页面可用。访问 **My account** 需要登录。
+
+默认的授权码流程（Code + PKCE）会将用户重定向到认证服务器。使用本地凭据时，应用会显示 Vue 登录表单。
 
 ### 设置、功能与 UI 选项
 
@@ -60,4 +62,4 @@ const routes = [
 
 使用 `createAccountRoutes(options)` 的 `editFormPropContributors` 定制 `Account.PersonalSettingsComponent`，记录类型为 `account-core/proxy` 的 `ProfileDto`。独立偏好可通过 `ManageProfileTabsService` 增加页签，完整例子见[资料面板](/zh/customization/profile-settings)。
 
-商业账户的资料安全功能使用[账户 Pro](./account-pro)。
+需要双重验证或会话管理时，请使用[账户 Pro](./account-pro)。

@@ -1,52 +1,94 @@
+---
+prev:
+  text: 环境要求
+  link: /zh/guide/prerequisites
+next:
+  text: API 代理与远程服务
+  link: /zh/guide/backend
+---
+
 # 接入已有解决方案
 
-`switch-ui` 为已有 ABP 后端添加 Vue，可以保留原 UI 逐步迁移，也可以把原 UI 改名备份。它不会迁移 Angular / React 业务组件，也不会安装缺少的后端模块。
+有 ABP 后端源码时，用 `abpv switch-ui` 添加 Vue 前端。下面保留原前端，让 Vue 使用 5173 端口。只有 API 地址时，请直接[连接远程后端](#remote-backend)。
 
-## 检查转换内容
+## 预览变更 {#检查转换内容}
 
-先提交或用其他方式保存已有工作。在解决方案根目录运行：
+安装 [Vue UI CLI](./prerequisites) 后，在解决方案根目录运行以下命令。`--dry-run` 只预览，不写入文件。
 
 ```bash
-abpv switch-ui --dry-run
+abpv switch-ui --mode keep --port 5173 --dry-run
+```
+
+核对目标目录、模块列表和后端配置差异，确认 5173 端口可用。
+
+::: warning 先保存现有工作
+`keep` 保留 `angular/` 和 `react/`，默认的 `replace` 会将它们改名备份。**两种模式都会备份已有的目标 Vue 目录并重新生成前端。** Git 工作区有未提交的改动时，CLI 默认拒绝写入。仅在已保存改动后考虑使用 `--force`。
+:::
+
+确认预览结果后，去掉 `--dry-run` 执行。
+
+```bash
 abpv switch-ui --mode keep --port 5173
 ```
 
-第一个命令只显示拟执行文本变化与改名，第二个保留 `angular/`、`react/` 并在另一个端口创建 Vue。希望把这两个旧 UI 目录改名留存时，使用默认 `replace` 模式。目标 Vue 目录已存在时，两种模式都会先备份它，已有备份名称会保留。Git 脏工作区会被拒绝，除非传入 `--force`；只在已明确保存工作时使用它。
+## 项目目录 {#理解目录发现}
 
-## 理解目录发现
+以 Angular 项目为例，新的 `vue/` 目录与 `angular/` 同级。
 
 ```text
-Acme.BookStore/
+Acme.MyApp/
 ├── aspnet-core/
 ├── angular/
 └── vue/
 ```
 
-可以从此根目录、后端或前端目录及其子目录运行。`--solution` 接受根目录或后端路径，平铺后端也能识别并保持原位。`--dir` 相对项目根，不能逃出项目或与独立的 `aspnet-core/` 目录重叠；平铺布局中，Vue 位于根目录下自己的子目录。转换根据实际后端 Application / HTTP 引用选择 UI，包括 PRO 变体与被排除的可选模块。
+CLI 根据后端的包引用[选择模块 UI](/zh/cli/#module-selection)。原有业务页面需要自行迁移，缺少的后端模块也需另行安装。
 
-[CLI 手册](/zh/cli/#switch-ui)列出全部生成选项。只有远程后端、没有本地源码时，改用 `new --no-backend`，再手工配置服务端。
+目录结构不同时，可用 `--solution` 指定解决方案根目录或后端目录，用 `--dir` 指定根目录下的前端子目录。详见 [switch-ui](/zh/cli/#switch-ui)。
 
-## 同步后端与客户端数据库
+## 更新后端配置 {#同步后端与客户端数据库}
 
-CLI 更新前端来源、客户端 RootUrl、CORS、重定向白名单及已有 AngularUrl 等相关配置。JSON 编辑保留注释，不改变 C# 实现代码；修改前备份，失败时回滚自己的文件修改。
+**使用 `keep` 时，CLI 仍会修改后端配置。** 它会先备份 JSON 文件，再更新 CORS 来源、OpenIddict 客户端的 `RootUrl`、已有的重定向白名单和 `AngularUrl`，并保留注释。
 
-这些配置与**持久化的 OpenIddict 客户端**是两件事。转换后在 DbMigrator 项目目录重新运行初始化。保留两套 UI 时，分别允许来源与回调 URL，并使用不同端口。配置变化后重新启动 API 与认证宿主。
+1. 两套前端并行运行时，确认两个来源和各自的登录、退出回调 URL 都已登记。
+2. 在后端 DbMigrator 项目目录中执行 `dotnet run`，核对数据库中 OpenIddict 客户端的实际配置。
+3. 重启 API 和单独部署的认证服务，确认它们的地址与 `vue/public/dynamic-env.json` 一致。
 
-使用 `--skip-backend-config` 时自行同步这些值。选中 Chat / File / CMS 所需的补充文案会输出到前端 `.abpvue/backend-localization/`，供手工合并；仅 OSS 应用不需要这些词典。添加 UI 块不能创建后端尚未提供的权限或功能。
+如果使用了 `--skip-backend-config`，请手动配置这些地址，并按需合并[模块本地化资源](/zh/modules/manual-integration#module-localization)。
 
 ## 启动并验证 Vue
 
+进入前端目录（默认为 `vue/`）。如果跳过了依赖安装或安装失败，先执行 `pnpm install`。
+
 ```bash
-cd vue
-pnpm install
 pnpm abpv doctor
 pnpm dev
 ```
 
-打开输出地址，登录、刷新、访问有权限模块、检查 My account 并退出。登录失败时检查浏览器发往 API 与认证服务的请求。独立认证服务解决方案要保留 API 地址与 issuer 的区别。
+1. 打开 Vite 输出的地址，用已有账号登录。
+2. 如果已启用身份管理且账号拥有 `AbpIdentity.Users` 权限，打开 **Users**（`/identity/users`），确认能看到原后端的用户。否则，打开一个有权访问的模块核对数据。
+3. 刷新页面，打开个人资料并退出登录。若保留了原前端，也验证它的登录和退出。遇到问题时，先[检查请求和回调地址](./troubleshooting)。
 
-生成前端包含模块 UI，不包含原业务页面的翻译。逐步迁移业务页面：生成应用代理、编写 Vue 路由，保留后端 DTO、权限与本地化名称。[Angular 迁移](./angular-migration)解释差异。
+## 连接远程后端 {#remote-backend}
 
-## 继续或撤销集成
+没有后端源码时，用 [Vue UI CLI](./prerequisites) 单独生成前端。请将示例 URL 换成实际 API 地址。CLI 无法读取远程项目的包引用，需要调整默认模块时，请在生成前[指定模块列表](/zh/cli/#module-selection)。
 
-某个生成阶段失败后，先检查报告阶段与文件变化，再决定重试。备份帮助恢复文件，依赖安装和数据库初始化则是独立动作。恢复原 UI 时，还原已审核配置变化与前端目录，必要时重新初始化或配置客户端 URL。替换方案通过自己的应用验证前，保留原源码与数据。
+```bash
+abpv new Acme.Frontend --no-backend --backend https://api.example.com
+```
+
+前端文件直接位于 `Acme.Frontend/`。
+
+1. 在 `public/dynamic-env.json` 核对 API 地址、issuer、客户端 ID、scope 和回调地址。若认证服务单独部署，还要在 `.env.development` 中设置开发代理的 `VITE_AUTH_URL`。详见[运行时配置](./configuration)。
+2. 与后端团队确认浏览器客户端、允许的来源和回调 URL，按需合并[模块本地化资源](/zh/modules/manual-integration#module-localization)。
+3. 在 `Acme.Frontend/` 中执行 `pnpm dev`，按上面的步骤[验证登录](#启动并验证-vue)。
+
+`pnpm abpv doctor` 仍会检查本机的 .NET 和官方 ABP CLI。只连接远程后端时，可忽略这两项工具缺失的提示。
+
+## 后续操作 {#继续或撤销集成}
+
+接入成功后，可以[生成应用代理](./backend)，再[添加路由和菜单](/zh/concepts/routes-and-menu)。保留了 Angular 时，可以[逐页迁移](./angular-migration)。
+
+::: details 如何恢复原前端？
+如果接入中断，CLI 会尝试回滚本次文件改动。请按报错阶段检查文件变化，必要时从备份恢复目录和配置。依赖安装和数据库初始化需单独处理，并核对是否要恢复原有的客户端记录。
+:::

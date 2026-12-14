@@ -2,7 +2,7 @@
 
 ## Purpose and screens {#screens}
 
-Identity Pro manages commercial users, roles, claim types, organization units, security logs and user sessions. It adds import/export, invitations and privileged account operations to the OSS user/role UI.
+Identity Management Pro extends user and role management with invitations, bulk import and export, and account actions. Administrators can also manage organization units, claim types and sessions, and review security logs.
 
 | Screen | UI behavior |
 | --- | --- |
@@ -14,7 +14,7 @@ Identity Pro manages commercial users, roles, claim types, organization units, s
 
 ## Integration {#integration}
 
-The CLI registers this module when it is selected during project creation. To add it manually, start with the [shared host](./manual-integration), install the following packages, and merge the registration below into that host.
+The CLI registers the modules you select. For [manual setup](./manual-integration), install the dependencies and register the module as shown below.
 
 ```bash
 pnpm add @lsw-abpvue/identity-pro \
@@ -27,7 +27,7 @@ pnpm add @lsw-abpvue/identity-pro \
   qrcode@1.5.4
 ```
 
-The example includes Setting Management for the Identity settings category. Entity-history actions additionally use the [Audit Logging host](./audit-logging#integration).
+This example registers Setting Management for the Identity settings. To view entity history, [configure Audit Logging](./audit-logging#integration) and mount `EntityHistoryHost`.
 
 ```ts
 import '@lsw-abpvue/identity-pro/style.css';
@@ -46,9 +46,9 @@ const routes = [
 ];
 ```
 
-## Routes and keys {#routes-keys}
+## Routes and component keys {#routes-keys}
 
-| Route / surface | Component key | Use |
+| Route or location | Component key | Use |
 | --- | --- | --- |
 | `/identity/users` | `Identity.UsersComponent` | Users |
 | `/identity/roles` | `Identity.RolesComponent` | Roles |
@@ -86,7 +86,9 @@ const routes = [
 
 ### Operation details
 
-Lock excludes the current user and requires lockout enabled; Unlock requires a currently locked account. Delete excludes the current user. Organization Move changes the tree parent, while Move all users opens the member reassignment dialog. User exports use applied list filters; imports retain the server processing result and failed rows.
+- You cannot lock or delete your own account. You can lock an account only if lockout is enabled, and unlock it only if it is locked.
+- In the organization tree, **Move** changes the parent unit. **Move all users** opens the member reassignment dialog.
+- Exports use the current user list filters. Imports show the server’s processing result and any failed rows.
 
 ## Common customizations {#customizations}
 
@@ -101,6 +103,6 @@ The complete column example uses `IdentityUserDto` from the Pro proxy. Add `Full
 
 <<< ../examples/pro-user-columns.ts
 
-Contributed actions resolve `IDENTITY_PRO_USERS_PAGE`, `IDENTITY_PRO_ROLES_PAGE`, `ORGANIZATION_UNITS_PAGE` or `IDENTITY_PRO_SECURITY_LOGS_PAGE` through `data.getInjected(...)`. The organization commands include `move(unit)` and `moveAllUsers(unit)`; security-log commands include `filter(field, value)` and `viewDetails(record)`.
+In a custom action, use `data.getInjected(...)` to access `IDENTITY_PRO_USERS_PAGE`, `IDENTITY_PRO_ROLES_PAGE`, `ORGANIZATION_UNITS_PAGE` or `IDENTITY_PRO_SECURITY_LOGS_PAGE`. Organization Units offers `move(unit)` and `moveAllUsers(unit)`. Security Logs offers `filter(field, value)` and `viewDetails(record)`.
 
-Pass options to the module route factory. [Columns](/customization/table-columns), [row actions](/customization/entity-actions), [toolbars](/customization/toolbar-actions) and [form fields](/customization/form-fields) explain contributor syntax. Whole-page changes use [component replacement](/customization/replacement).
+See the examples for [table columns](/customization/table-columns), [row actions](/customization/entity-actions), [toolbars](/customization/toolbar-actions) and [form fields](/customization/form-fields). To replace the entire page, see [component replacement](/customization/replacement).

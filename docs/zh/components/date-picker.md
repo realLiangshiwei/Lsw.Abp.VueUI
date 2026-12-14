@@ -4,27 +4,31 @@ import Example from "../../examples/DatePickerExample.vue";
 
 # AbpDatePicker
 
-使用字符串、null 模型编辑日期、时间或本地日期时间。
+选择日期、时间或本地日期时间。绑定值为字符串，清空后为 `null`。
 
 ## 体验组件
 
+修改日期和时间，再清空日期。对比控件中的显示格式与下方的绑定值。
+
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
+
+::: details 查看示例源码
 
 <<< ../../examples/DatePickerExample.vue
 
-打开日历、编辑时间、清空可选值，输出展示模型字符串。
+:::
 
 ## 选择值类型
 
-| 类型     | 模型示例         |
-| -------- | ---------------- |
-| date     | 2026-10-04       |
-| time     | 09:30            |
-| datetime | 2026-10-04T09:30 |
+| `type`     | 含义         | 绑定值示例         |
+| ---------- | ------------ | ------------------ |
+| `date`     | 日期         | `2026-10-04`       |
+| `time`     | 时间         | `09:30`            |
+| `datetime` | 本地日期时间 | `2026-10-04T09:30` |
 
-文化控制显示方式。按业务值选择类型，纯日期保持原值，时间点在构造 DTO 时从目标时区转换。给本地 datetime 拼接 Z 只会标记为 UTC，不进行转换，模型选择见[日期与时区](/zh/utilities/dates)。
+显示格式取决于当前语言和地区。只有日期时保留原值。如果后端需要 UTC 时间，构造 DTO 时应按实际时区转换。直接追加 `Z` 会把原值标记成 UTC，无法完成时区转换。详见[日期与时区](/zh/utilities/dates)。
 
-min、max 使用对应字符串格式。clearable 允许 null，readonly 阻止编辑，disabled 阻止交互。calendarFooter 提供 close 供快捷操作使用。和 Input 一样绑定字段 id、描述与 invalid。
+`min` 和 `max` 使用与绑定值相同的格式。`clearable` 允许清空，`readonly` 阻止编辑，`disabled` 禁用交互。`calendarFooter` 插槽提供 `close`，可在快捷操作后关闭日历。字段的 ID、描述和错误状态绑定方式见 [Input](./input)。
 
 <!-- component-contract:start -->
 

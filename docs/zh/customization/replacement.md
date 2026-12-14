@@ -52,7 +52,7 @@ import MyDatePicker from './components/MyDatePicker.vue';
 const datePickerOverride = provideThemeComponents({ AbpDatePicker: MyDatePicker });
 ```
 
-覆盖放在所选主题提供者之后，MyDatePicker 实现公开 DatePicker props、events、slots。页面与外壳使用 ReplaceableComponentsService，共享控件使用 provideThemeComponents。
+将 `datePickerOverride` 放在主题提供者之后。`MyDatePicker` 应实现 [DatePicker](/zh/components/date-picker) 约定的属性、事件和插槽。共享控件通过 `provideThemeComponents` 注册，页面和布局组件通过 `ReplaceableComponentsService` 注册。
 
 ## 选择扩展方式
 
@@ -62,7 +62,7 @@ const datePickerOverride = provideThemeComponents({ AbpDatePicker: MyDatePicker 
 | 单页单元格、控件 | 插槽 |
 | 页面周围附加内容 | 包装 |
 | 不同页面流程 | 完整替换 |
-| 应用持有实现 | 源码释放 |
+| 在应用中自行维护包的实现 | [复制包源码](/zh/guide/source-code) |
 
 贡献注册见[扩展](/zh/concepts/extensions)，控件注册表见[主题](/zh/concepts/themes)。
 

@@ -4,21 +4,29 @@ import Example from "../../examples/TableExample.vue";
 
 # AbpDataTable
 
-通过显式列呈现页面持有的记录，支持排序、选择与详情行。
+用 `columns` 定义列，把页面加载的记录传给 `data`。表格支持排序、勾选和展开详情。
 
 ## 体验组件
 
+勾选并展开一本书，再点击 **Name** 或 **Price** 排序。检查选中和展开的行是否仍是同一本书。窄屏上可在表格内左右滑动查看价格。
+
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
+
+::: details 查看示例源码
 
 <<< ../../examples/TableExample.vue
 
-选择、展开行，再排序 Name 或 Price，示例排序本地数组。
+:::
 
 ## 列与查询模型
 
-列 id 是标识、默认记录字段和排序 key。header 是本地化文本，value(row,index) 派生内容；cell-{id} 接收 row、value、index，用于链接等呈现。caption 为表格命名。
+列的 `id` 同时用作排序键和默认取值字段。需要计算单元格的值时，提供 `value(row, index)`。`header` 接收已本地化的列标题，`caption` 为表格提供可访问名称。
 
-可排序标题更新 sortKey、sortOrder，服务端数据将其连接[查询状态](/zh/utilities/lists)。recordKey 为 selected、expanded 字符串 id 提供稳定身份，全选更新当前页 id 并保留其他已选 id。loading 与 empty 插槽用于请求呈现。
+要自定义单元格内容，使用 `cell-{id}` 插槽。它接收 `row`、`value` 和 `index`。上例用 `cell-price` 给价格保留两位小数并加上货币单位。
+
+点击可排序的列标题会更新 `sortKey` 和 `sortOrder`。示例在页面内对数组排序。使用服务端排序时，把这两个值绑定到[查询状态](/zh/utilities/lists)。
+
+用 `recordKey` 指定稳定的记录标识。`selected` 和 `expanded` 保存字符串 ID，全选或取消全选只影响当前页。请求期间设置 `loading`，没有数据时用 `empty` 插槽显示提示。
 
 <!-- component-contract:start -->
 

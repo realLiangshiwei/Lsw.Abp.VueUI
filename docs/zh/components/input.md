@@ -4,21 +4,32 @@ import Example from "../../examples/InputExample.vue";
 
 # AbpInput
 
-将 AbpInput 绑定到文本、数字、密码或多行值。
+输入文本、数字、密码或多行内容。
 
 ## 体验组件
 
+修改并清空 **Copies**，观察数字绑定值的变化。其他字段展示了长度限制、密码显示和多行输入。
+
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
+
+::: details 查看示例源码
 
 <<< ../../examples/InputExample.vue
 
-修改、清空 Copies 可查看数字模型，其他字段演示长度限制、密码显示与多行输入。
+:::
 
-## 模型与字段绑定
+## 输入类型与绑定值
 
-文本和 textarea 发出字符串，number 发出数字，清空时为 null。type 默认 text，rows 控制多行高度，password 配合 revealable 增加显示操作。
+| `type`         | 绑定值                | 常用选项                            |
+| -------------- | --------------------- | ----------------------------------- |
+| `text`（默认） | 字符串                | `maxlength` 限制长度                |
+| `number`       | 数字，清空后为 `null` | `min`、`max`、`step` 控制范围和步长 |
+| `password`     | 字符串                | `revealable` 允许显示密码           |
+| `textarea`     | 字符串                | `rows` 设置可见行数                 |
 
-配合 AbpFormField 时转发插槽的 id、describedBy、invalid；绑定 control.value，需要时在 blur 标记 touched。min、max、step、maxlength 配置原生编辑，[表单校验器](/zh/utilities/forms)表达提交规则。readonly 用于可查看值，disabled 用于暂不可用交互。
+配合 [FormField](./form-field) 使用时，将插槽中的 `id`、`describedBy` 和 `invalid` 传给输入框。将值绑定到 `control.value`，按需在 `blur` 时标记字段已被访问。提交规则见[表单校验](/zh/utilities/forms)。
+
+`readonly` 允许查看和复制，`disabled` 禁用交互。
 
 <!-- component-contract:start -->
 

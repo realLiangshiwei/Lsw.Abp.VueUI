@@ -4,6 +4,7 @@ import { searchOptions } from './search';
 import { fileURLToPath } from 'node:url';
 import { workspaceAliases } from '../../scripts/workspace-aliases';
 import { workspaceTypeScript } from './workspace';
+import { labelTables } from './tables';
 
 const repository = 'https://github.com/realLiangshiwei/Lsw.Abp.VueUI';
 type Locale = 'en' | 'zh';
@@ -29,7 +30,8 @@ function theme(locale: Locale): DefaultTheme.Config {
 export default defineConfig({
   title: 'ABP Vue UI',
   description: 'Vue 3 UI for ABP Framework',
-  appearance: 'dark',
+  appearance: true,
+  markdown: { config: labelTables },
   base: '/',
   cleanUrls: true,
   vite: {
@@ -56,9 +58,12 @@ export default defineConfig({
       options: {
         miniSearch: { options: searchOptions },
         locales: {
+          root: {
+            translations: { button: { buttonText: 'Search docs', buttonAriaLabel: 'Search docs' } },
+          },
           zh: {
             translations: {
-              button: { buttonText: '搜索', buttonAriaLabel: '搜索文档' },
+              button: { buttonText: '搜索文档', buttonAriaLabel: '搜索文档' },
               modal: {
                 displayDetails: '显示详细列表',
                 resetButtonTitle: '清除搜索',

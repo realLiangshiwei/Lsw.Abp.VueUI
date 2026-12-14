@@ -4,21 +4,31 @@ import Example from "../examples/NotificationHostsExample.vue";
 
 # AbpConfirmHost
 
-Display a ConfirmationService question and return the user’s decision.
+Display a dialog from `ConfirmationService` and return the user’s decision to the caller.
 
 ## Try it
 
+Click **Ask for confirmation**. Try confirming, cancelling and closing the dialog and compare the results.
+
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/NotificationHostsExample.vue
 
-Compare Confirm, Cancel and dismissal. The example reports the resulting status.
+:::
 
-## Await the decision
+## Handle the result
 
-Continue the command for ConfirmationStatus.confirm. Cancel returns reject and allowed Escape/backdrop closure returns dismiss. Severity methods accept localized title/message and options for labels, icons and dismissal.
+| Action                                      | Result                       |
+| ------------------------------------------- | ---------------------------- |
+| Confirm                                     | `ConfirmationStatus.confirm` |
+| Cancel                                      | `ConfirmationStatus.reject`  |
+| Press Esc or click the backdrop, if allowed | `ConfirmationStatus.dismiss` |
 
-Basic Theme application layout provides a host. Custom shells or isolated views provide one in the caller’s service scope. The service holds one current question; a new question settles the previous one. See [confirmation usage](/utilities/notifications).
+Continue the operation only for `confirm`. Choose a service method by severity and configure the localized title, message, button labels, icons and dismissal options.
+
+Basic Theme includes this component in the application layout. In a custom layout, mount it in the caller’s service scope. The service handles one question at a time. A new question settles the previous one. See [notifications and confirmations](/utilities/notifications).
 
 <!-- component-contract:start -->
 

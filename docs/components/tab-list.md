@@ -4,21 +4,27 @@ import Example from "../examples/TabListExample.vue";
 
 # AbpTabList
 
-Select a named panel with vertical or horizontal tabs.
+Switch between panels using horizontal or vertical tabs.
 
 ## Try it
 
+Click **Details** and **History** or use the arrow keys to switch panels.
+
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/TabListExample.vue
 
-Switch panels by pointer or keyboard. The page renders the selected content.
+:::
 
-## Names, orientation and panels
+## Tabs and panels
 
-The model holds a stable tab name. Text is a localization parameter and the label slot receives item. Orientation defaults vertical; arrow keys follow orientation/direction and Home/End select the ends.
+The model stores the selected tab’s `name`. Give each tab a stable, unique name. `text` accepts a localization parameter and the `label` slot receives `item`.
 
-The page supplies panel components and keeps a valid selected name when items change. Use v-if for fresh state or KeepAlive for cached panels. [Profile/settings tabs](/customization/profile-settings) shows host registration and refresh.
+`orientation` defaults to `vertical`. Arrow keys follow the orientation and text direction. Home and End select the first and last tabs.
+
+Render the panel that matches the selected name and keep that name valid when the tabs change. Use `v-if` to recreate the panel or `KeepAlive` to preserve its state. See [profile and settings tabs](/customization/profile-settings) for registration and refresh.
 
 <!-- component-contract:start -->
 

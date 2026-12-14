@@ -2,13 +2,13 @@
 
 ## Purpose and screens {#screens}
 
-GDPR provides a personal-data request page and a cookie-consent banner. The page shows request preparation/download state and supports the backend deletion request. It is opened from the signed-in user menu.
+Signed-in users can open the personal data page from the user menu to request an export, check its progress, download the file or request deletion. The GDPR module also provides a cookie consent banner.
 
 <DocsImage src="/images/modules/gdpr-request.png" alt="A personal-data export request being prepared" :width="1440" :height="1000" />
 
 ## Integration {#integration}
 
-The CLI registers this module when it is selected during project creation. To add it manually, start with the [shared host](./manual-integration), install the following packages, and merge the registration below into that host.
+The CLI registers the modules you select. For [manual setup](./manual-integration), install the dependencies and register the module as shown below.
 
 ```bash
 pnpm add @lsw-abpvue/gdpr
@@ -31,9 +31,9 @@ Mount `AbpGdprCookieConsent` from `/config` in the application shell.
 
 <<< ../examples/pro-gdpr-shell.vue
 
-## Routes and keys {#routes-keys}
+## Routes and component keys {#routes-keys}
 
-| Route / surface | Component key | Use |
+| Route or location | Component key | Use |
 | --- | --- | --- |
 | `/gdpr` | `Gdpr.GdprComponent` | Personal-data requests |
 | Shell banner | `Gdpr.CookieConsentComponent` | Cookie consent |
@@ -66,4 +66,4 @@ const gdprConfig = provideGdprConfig(
 
 ## Common customizations {#customizations}
 
-`createGdprRoutes(options)` accepts toolbar contributions and columns with `GdprRequestDto`. The column map retains the API name `createFormPropContributors`. `GDPR_PAGE` supplies the personal-data commands to contributions. Use the component keys above to replace the page or banner.
+Use `createGdprRoutes(options)` to customize the toolbar and columns for `GdprRequestDto`. The API calls the column map `createFormPropContributors`. Contributors can access personal data actions through `GDPR_PAGE`. Use the component keys above to replace the page or banner.

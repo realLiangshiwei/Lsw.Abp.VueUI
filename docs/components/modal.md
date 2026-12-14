@@ -4,30 +4,38 @@ import Example from "../examples/ModalExample.vue";
 
 # AbpModal
 
-Present a focused editing task with controlled visibility and guarded cancellation.
+Control the dialog with `v-model:visible`. When a user cancels an edit, the dialog can ask for confirmation before discarding changes.
 
 ## Try it
 
+Click **Edit title**, change the title and try **Cancel** or `Escape`. Then try **Save**. The example uses `AbpConfirmHost` to show the confirmation prompt.
+
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/ModalExample.vue
 
-Edit a value, then try Cancel, Escape and Save. This isolated example provides its own confirmation host.
+:::
 
-## Close and complete the task
+## Cancel and save
 
-| Path                                       | Behavior                      |
-| ------------------------------------------ | ----------------------------- |
-| Header, Escape, backdrop or footer close() | Requests guarded cancellation |
-| Busy user close                            | Blocked                       |
-| Dirty user close                           | Asks to discard               |
-| Assign visible false                       | Application-controlled close  |
+For Cancel, call `close()` from the `footer` slot. After a successful save, set `visible` directly to `false`.
 
-Use the footer close function for Cancel and direct visibility after a successful save. Bind dirty for custom/outside state and busy while saving. Native input/change is tracked too.
+| Action or state                                                             | Dialog behavior                                            |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Click the header close button or backdrop, press `Escape` or call `close()` | Checks whether the user can cancel                         |
+| `busy` is `true`                                                            | Blocks user attempts to close the dialog                   |
+| Unsaved changes                                                             | Asks for confirmation before discarding changes by default |
+| The app sets `visible` to `false`                                           | Closes without prompting                                   |
+
+Set `busy` to `true` during a save. The dialog tracks native `input` and `change` events in its body. Bind `dirty` to include changes from custom controls or external state.
 
 ## Layout and events
 
-Size defaults md; sm/lg/xl and centered adjust layout. Header names the dialog, or supply ariaLabel. Init fires before insertion each opening; appear/disappear report visibility. The theme manages focus. [Modal forms](/utilities/modals) shows a complete request.
+The default `size` is `md`. Other sizes are `sm`, `lg` and `xl`. Use `centered` for vertical centering. Supply a title through the `header` slot, or set `ariaLabel` when there is no title.
+
+On each opening, the dialog emits `init` before insertion. The `appear` and `disappear` events report opening and closing. The theme manages focus. See [modal forms](/utilities/modals) for a complete save request.
 
 <!-- component-contract:start -->
 

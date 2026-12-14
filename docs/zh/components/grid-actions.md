@@ -4,21 +4,26 @@ import Example from "../../examples/GridActionsExample.vue";
 
 # AbpGridActions
 
-以按钮或紧凑菜单展示一条记录的命令。
+为每条记录显示可用操作。只有一个操作时显示按钮，有多个操作时显示菜单。
 
 ## 体验组件
 
+比较示例中三种操作数量的显示效果。选择 **Edit** 或 **Archive**，查看回调收到的记录信息。
+
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
+
+::: details 查看示例源码
 
 <<< ../../examples/GridActionsExample.vue
 
-回调显示本地反馈，业务操作可连接页面命令。
+:::
 
-## 显式操作与贡献操作
+## 配置行操作
 
-提供 actions 时，RowAction 直接接收记录，调用者提供可用列表；省略时，扩展标识解析 EntityAction，使用 PropData.record、getInjected。一个可见操作显示按钮，多个显示菜单。
+- 传入 `actions` 时，由页面决定可用操作。`RowAction` 的回调直接接收当前记录。
+- 省略 `actions` 时，组件按扩展标识查找已注册的 `EntityAction`。回调可以通过 `PropData.record` 读取记录，通过 `getInjected` 获取服务。
 
-disabled 控制整个区域，显式 action 可以仅禁用一项。trigger 插槽定制菜单按钮，确认、busy、刷新由命令负责，见[行操作定制](/zh/customization/entity-actions)。
+`disabled` 禁用全部操作，也可以在 `actions` 中单独禁用某一项。用 `trigger` 插槽定制菜单按钮。确认、等待和列表刷新由操作回调处理。详见[定制行操作](/zh/customization/entity-actions)。
 
 <!-- component-contract:start -->
 

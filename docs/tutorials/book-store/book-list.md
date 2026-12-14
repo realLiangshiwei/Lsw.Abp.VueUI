@@ -1,18 +1,22 @@
-# 3. Build the book list
+# 3. Display the book list
 
-In this chapter the empty card becomes a table backed by the real Books API. The page will show book names, authors, types, publication dates and prices, with server-side sorting and paging.
+The [first request](./api) always returned the first book. Now let readers turn the page, change the page size and sort by name, publication date or price. The backend will do the sorting and paging.
 
 ## Replace the page
 
-Replace `vue/src/pages/BooksPage.vue` with the following complete file:
+Replace `vue/src/pages/BooksPage.vue` with the complete file below. It keeps `BookService` and replaces the one-off `onMounted` call with `useListService`.
 
+::: details Complete source for BooksPage.vue
 <<< ../../examples/book-store/pages/BooksPageList.vue
+:::
 
-All components and services are explicitly imported. The generated application supports auto-imports too; explicit imports make each dependency visible while learning.
+Refresh `/books`. You should see the first book again, this time with its author, type, publication date and price. Starting with one book per page makes it easy to test paging with just the seed data.
+
+<DocsImage src="/images/tutorials/book-store/book-list.png" alt="A page of books with sortable columns, page numbers and a page size selector" :width="1440" :height="1000" />
 
 ## Connect query state to the API
 
-These lines connect the list state to the generated proxy:
+Find the following lines in the file you just added. They control when the table loads data.
 
 ```ts
 const list = useListService({ maxResultCount: 1, sortKey: 'name', sortOrder: 'asc' });
@@ -24,26 +28,30 @@ const { items } = list.hookToQuery((query, signal) =>
 );
 ```
 
-`hookToQuery` starts the first request. When page, size or sort changes, it requests the new result and keeps the latest response. The watcher returns to the first page when sorting or page size changes. The lifetime controller cancels a request when you leave the page.
+`hookToQuery` makes the first request automatically. When you change the page, page size or sort order, it passes a new query to `books.getList`. The watcher returns to page one when the sort or size changes.
 
-We deliberately start with one record per page, so you can see paging without creating dozens of books. `page` starts at zero; the query converts it into `skipCount = page × maxResultCount`. The returned total updates the pagination control. The table does not load or sort the entire database in the browser.
-
-For the full query lifecycle, read [lists and paging](/utilities/lists).
+The pager starts at 1, while `list.page` starts at 0. Multiply `list.page.value` by `list.maxResultCount.value` to get `skipCount`. On page 2 with one book per page, the request skips one record.
 
 ## Describe the columns
 
-An `AbpTableColumn<BookDto>` describes one column. Its `id` reads the corresponding DTO field unless `value` supplies a display value. The same id becomes the sort key when `sortable` is enabled.
+Look at `columns`. Each `AbpTableColumn<BookDto>` uses its `id` to read a field, unless a `value` function supplies the displayed value. For sortable columns the same ID becomes the sort key.
 
-The `name`, `publishDate` and `price` fields are sortable backend properties. `authorName` is filled after the backend retrieves a page, so it is a display column, not a sort key in this sample. Book types are numeric values; `BookStore::Enum:BookType.7` resolves the backend's label for science fiction.
+- **Name, Publish date and Price** correspond to the backend fields `name`, `publishDate` and `price`.
+- **Author** displays `authorName`. The backend adds it after paging, so this column has no sort button.
+- **Type** translates an enum value. For example, `BookStore::Enum:BookType.7` gives the label for science fiction.
 
-`record-key="id"` gives Vue a stable row identity. The table's `data` prop receives only the current page of `items`. The separate pagination control receives `totalCount` so it knows how many pages exist.
+`AbpDataTable` receives only the current page of `items` and uses `record-key="id"` to track each row. `AbpPagination` receives `totalCount` so it can calculate how many pages are available.
 
-## Run the result
+## Check the requests
 
-Open `/books`. You should see the seeded books with author names. Click **Name** to reverse the order; choose a different page size in the footer. In the browser's Network panel, `GET /api/app/book` now carries the changed `sorting`, `skipCount` and `maxResultCount` values.
+Open the **Network** panel and inspect `GET /api/app/book` as you try these actions.
 
-<DocsImage src="/images/tutorials/book-store/book-list.png" alt="The book list with paging and sorting" :width="1440" :height="1000" />
+1. Go to page 2. With one book per page, `skipCount` should be `1`.
+2. Click **Name** once. The table returns to page 1 and the query contains `sorting=name desc`.
+3. Change the page size to 2. The request now has `maxResultCount=2` and the table shows up to two books.
 
-At this point there are no write commands. The next chapter will add a modal form and make the page save real changes.
+::: details What happens if you change pages before a request finishes?
+The list keeps only the latest result. `AbortSignal.any` lets a new query or a component unmount cancel the previous request. See [lists and paging](/utilities/lists) for the full request lifecycle.
+:::
 
-[← API client](./api) · [Next: create and edit books →](./book-editor)
+Next, [add a form](./book-editor) to save a book of your own.

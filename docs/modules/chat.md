@@ -2,15 +2,15 @@
 
 ## Purpose and screens {#screens}
 
-Chat provides a conversation page, contact/history search, an unread navigation icon and messaging settings. HTTP loads history and sends messages; SignalR updates conversations and unread state. Failed outgoing messages remain in the outbox for retry or removal.
+Chat lets users exchange messages, search contacts and conversation history, and configure messaging settings. The navigation bar shows an unread count. Users can retry or remove failed messages in the outbox.
 
-Opening Chat clears the navigation unread count. Drafts and outbox state are kept for the current user, tenant and server while the application is open.
+Opening Chat clears the unread count. While the application is open, it keeps separate drafts and outboxes for each user, tenant and server.
 
 <DocsImage src="/images/modules/chat-conversation.png" alt="A conversation with message history" :width="1440" :height="1000" />
 
 ## Integration {#integration}
 
-The CLI registers this module when it is selected during project creation. To add it manually, start with the [shared host](./manual-integration), install the following packages, and merge the registration below into that host.
+The CLI registers the modules you select. For [manual setup](./manual-integration), install the dependencies and register the module as shown below.
 
 ```bash
 pnpm add @lsw-abpvue/chat \
@@ -34,9 +34,9 @@ const routes = [
 ];
 ```
 
-## Routes and keys {#routes-keys}
+## Routes and component keys {#routes-keys}
 
-| Route / surface | Component key | Use |
+| Route or location | Component key | Use |
 | --- | --- | --- |
 | `/chat` | `Chat.ChatComponent` | Conversation page; entered from the navigation icon |
 | `/setting-management` | — | Chat settings category |
@@ -59,7 +59,9 @@ const routes = [
 | API address | `apis.Chat.url` | Chat HTTP base URL |
 | API address | `apis.Chat.signalRUrl` | Hub base; falls back to Chat.url and then default API |
 
-The connection appends `/signalr-hubs/chat` to the selected base URL. A separate host needs the corresponding WebSocket/transport proxy route. The module uses selected `ChatUi:*` texts; see [module localization](./index#module-localization).
+Chat uses HTTP for message history and sending, and SignalR for live conversations and unread counts. The connection URL appends `/signalr-hubs/chat` to the selected base URL. A separate host needs proxy routes for WebSocket and other transports.
+
+To add the `ChatUi:*` translations, see [module localization](./manual-integration#module-localization).
 
 ## Common customizations {#customizations}
 

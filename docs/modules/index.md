@@ -1,43 +1,34 @@
 # Application modules
 
-Choose the UI for the modules installed in your ABP backend. All Vue packages use MIT; Pro identifies an adapter for the corresponding commercial backend.
+Choose the Vue UI that matches the modules installed on your ABP backend. Pro requires the corresponding commercial ABP module.
 
-## Module catalog
+## Open-source modules
 
-| Module | npm package | Backend / use |
+| Module | npm package | Features |
 | --- | --- | --- |
-| [Account](./account) | `@lsw-abpvue/account` | OSS |
-| [Account Pro](./account-pro) | `@lsw-abpvue/account-pro` | Commercial backend |
-| [Identity](./identity) | `@lsw-abpvue/identity` | OSS |
-| [Identity Pro](./identity-pro) | `@lsw-abpvue/identity-pro` | Commercial backend |
-| [Tenant Management](./tenant-management) | `@lsw-abpvue/tenant-management` | OSS |
-| [SaaS](./saas) | `@lsw-abpvue/saas` | Commercial backend |
-| [Permission Management](./permission-management) | `@lsw-abpvue/permission-management` | Shared |
-| [Feature Management](./feature-management) | `@lsw-abpvue/feature-management` | Shared |
-| [Setting Management](./setting-management) | `@lsw-abpvue/setting-management` | Shared |
-| [Audit Logging](./audit-logging) | `@lsw-abpvue/audit-logging` | Commercial backend |
-| [Language Management](./language-management) | `@lsw-abpvue/language-management` | Commercial backend |
-| [Text Template Management](./text-template-management) | `@lsw-abpvue/text-template-management` | Commercial backend |
-| [OpenIddict Pro](./openiddict-pro) | `@lsw-abpvue/openiddict-pro` | Commercial backend |
-| [GDPR](./gdpr) | `@lsw-abpvue/gdpr` | Commercial backend |
-| [Chat](./chat) | `@lsw-abpvue/chat` | Commercial backend |
-| [File Management](./file-management) | `@lsw-abpvue/file-management` | Commercial backend |
-| [CMS Kit Pro](./cms-kit-pro) | `@lsw-abpvue/cms-kit-pro` | Commercial backend |
+| [Account](./account) | `@lsw-abpvue/account` | Sign-in, registration and profiles |
+| [Identity](./identity) | `@lsw-abpvue/identity` | Users and roles |
+| [Tenant Management](./tenant-management) | `@lsw-abpvue/tenant-management` | Tenants, features and connection strings |
+| [Permission Management](./permission-management) | `@lsw-abpvue/permission-management` | User, role and client permissions |
+| [Feature Management](./feature-management) | `@lsw-abpvue/feature-management` | Tenant, edition and host features |
+| [Setting Management](./setting-management) | `@lsw-abpvue/setting-management` | Email, account and time zone settings |
 
-## Select and integrate
+## Pro modules
 
-Use one UI from each pair: Account / Account Pro, Identity / Identity Pro, Tenant Management / SaaS. The CLI reads backend references and registers selected routes, providers and styles. Account Pro administration, Identity Pro, SaaS, Audit Logging, Chat and CMS Kit Pro contribute categories to Setting Management. See the [CLI handbook](/cli/#module-selection) for selections, and [manual integration](./manual-integration) for an existing Vue host.
+| Module | npm package | Features |
+| --- | --- | --- |
+| [Account Pro](./account-pro) | `@lsw-abpvue/account-pro` | Account security and administration |
+| [Identity Pro](./identity-pro) | `@lsw-abpvue/identity-pro` | Users, roles, organization units and sessions |
+| [SaaS](./saas) | `@lsw-abpvue/saas` | Tenants and editions |
+| [Audit Logging](./audit-logging) | `@lsw-abpvue/audit-logging` | Request logs and entity history |
+| [Language Management](./language-management) | `@lsw-abpvue/language-management` | Languages and translations |
+| [Text Template Management](./text-template-management) | `@lsw-abpvue/text-template-management` | Editing and restoring templates |
+| [OpenIddict Pro](./openiddict-pro) | `@lsw-abpvue/openiddict-pro` | Applications and scopes |
+| [GDPR](./gdpr) | `@lsw-abpvue/gdpr` | Personal data requests and cookie consent |
+| [Chat](./chat) | `@lsw-abpvue/chat` | Messaging and chat history |
+| [File Management](./file-management) | `@lsw-abpvue/file-management` | Folders, file sharing and permissions |
+| [CMS Kit Pro](./cms-kit-pro) | `@lsw-abpvue/cms-kit-pro` | FAQs, polls, subscriptions and feedback |
 
-Each module chapter follows the same order: screens, integration, routes/keys, permissions/configuration, then customizations.
+<span id="module-localization"></span>
 
-## Module localization {#module-localization}
-
-| Selected module | Additional application keys |
-| --- | --- |
-| Chat | `ChatUi:*` |
-| File Management | `FileManagementUi:*` |
-| CMS Kit Pro | `CmsKitProUi:*` |
-
-The CLI merges only these selected modules' texts into the backend default application resource and preserves existing values. Other module labels use their backend resources.
-
-`new --no-backend` and `switch-ui --skip-backend-config` place the selected inputs and instructions under `.abpvue/backend-localization/`. Merge the supplied `texts` into the matching backend culture resource, preserve existing translations and restart the backend. Keep these backend inputs outside the browser public directory. Cultures supplied are `en`, `zh-Hans`, `zh-Hant` and `ar`.
+Use the [CLI to select modules](/cli/#module-selection) or [add modules manually](./manual-integration) and [configure localization](./manual-integration#module-localization) in an existing project.

@@ -1,6 +1,6 @@
 # Manual module integration
 
-Use this page to add modules to an existing Vue/Vite host. Generated applications already contain the shared host and selected module registrations.
+This guide uses [Identity](./identity) to show how to add an ABP module to an existing Vue application. The CLI registers the modules you select when it generates the frontend. To add another module, start with [module registration](#registration).
 
 ## Host packages
 
@@ -15,7 +15,7 @@ pnpm add vue@3.5.47 vue-router@^4.5.0 bootstrap@^5.3.0 bootstrap-icons@^1.13.0 \
 
 ## Runtime environment
 
-Create `public/dynamic-env.json` with the API/issuer addresses, seeded SPA client ID and scopes used by your backend. This example uses local BookStore addresses. Register its login, logout and renewal callback URIs on that backend client.
+Create `public/dynamic-env.json` with your API URL, authentication server URL (`issuer`), SPA client ID and scopes. The example uses local BookStore addresses. Register the login, logout and silent renewal callbacks for that client on the backend.
 
 ```json
 {
@@ -36,21 +36,35 @@ Create `public/dynamic-env.json` with the API/issuer addresses, seeded SPA clien
 
 A separately hosted module uses its chapter's exact `apis` key. See [configuration](/guide/configuration) for environment loading and deployment addresses.
 
-## Host and module registration
+## Register a module {#registration}
 
-These three complete files assemble an Identity host. Save them together under `src/`, install [Identity](./identity), then use `pro-module-host.ts` as the HTML module entry or import it from an empty main.ts.
+In an existing ABP Vue application, install the dependencies listed in the module guide, then add its `providers` and `routes` to the corresponding arrays. Register Setting Management only once.
+
+Register one UI per pair. You can keep any open-source packages that a Pro module requires as dependencies.
+
+- Account or Account Pro
+- Identity or Identity Pro
+- Tenant Management or SaaS
+
+### Add Identity to a plain Vue project
+
+Install the [Identity dependencies](./identity#integration). Save the following files under `src/`. Load `pro-module-host.ts` from `index.html` or import it in an empty `main.ts`.
+
+`src/pro-module-app.vue`
 
 <<< ../examples/pro-module-app.vue
 
+`src/pro-module-registration.ts`
+
 <<< ../examples/pro-module-registration.ts
+
+`src/pro-module-host.ts`
 
 <<< ../examples/pro-module-host.ts
 
-In an existing ABP Vue app, merge the new module providers/routes into its current arrays. A module chapter's `providers` and `routes` replace the example Identity registration. Keep one registration for shared Setting Management. Account Pro, Identity Pro and SaaS use their own route factories while their OSS peers may remain installed as dependencies.
-
 ## Renewal page
 
-The environment above points to a separate renewal page. Save this entry as `src/pro-silent-renew.ts` and the HTML as `silent-renew.html` beside index.html.
+The example configuration uses a separate page for silent renewal. Save the entry point as `src/pro-silent-renew.ts` and place `silent-renew.html` next to `index.html`.
 
 <<< ../examples/pro-silent-renew.ts
 
@@ -67,7 +81,7 @@ The environment above points to a separate renewal page. Save this entry as `src
 </html>
 ```
 
-Merge both HTML inputs into the existing Vite configuration. This complete minimal configuration retains Vue support and uses port 4200.
+Add both `index.html` and `silent-renew.html` as Vite build inputs. The example enables the Vue plugin and runs the development server on port 4200.
 
 <<< ../examples/pro-module-vite.config.ts
 
@@ -75,15 +89,31 @@ Merge both HTML inputs into the existing Vite configuration. This complete minim
 
 | Integration | Action |
 | --- | --- |
-| Module CSS | Import each style.css shown in the module chapter |
-| File resource permissions | Import File Management and Permission Management CSS |
-| Settings contributions | Register Setting Management/config and its route, then the contributing module |
-| Entity history | Mount the Audit Logging history host in the existing shell |
-| GDPR consent | Mount AbpGdprCookieConsent in the existing shell |
-| Account idle prompt | Account Pro admin config mounts it |
+| Module styles | Import the `style.css` files listed in each module guide |
+    | File resource permissions | Import styles for both File Management and Permission Management |
+    | Module settings | Register Setting Management and its routes before modules that add settings |
+    | Entity history | Mount [`EntityHistoryHost`](./audit-logging#integration) from Audit Logging in the application shell |
+    | Cookie consent | Mount [`AbpGdprCookieConsent`](./gdpr#integration) in the application shell |
+    | Account idle prompt | Account Pro administration registers the prompt automatically |
 
-## Module text and customizations
+## Module localization {#module-localization}
 
-Apply selected [module localization](./index#module-localization) for Chat, File Management and CMS Kit Pro. Put your custom labels in the backend application resource; examples using `::Key` resolve through its default resource. Pass the exported options object to the module's route factory.
+Most labels come from the module’s backend resources. Three UIs also need texts in the backend application’s default localization resource. The CLI merges texts for selected modules only and preserves existing values.
 
-Run the host's typecheck/build scripts, open the module URL, and verify the operations needed by your app. The module chapter lists its exact routes, keys and access conditions.
+| Selected module | Additional application keys |
+| --- | --- |
+| Chat | `ChatUi:*` |
+| File Management | `FileManagementUi:*` |
+| CMS Kit Pro | `CmsKitProUi:*` |
+
+If you used `new --no-backend` or `switch-ui --skip-backend-config` with one of these modules, finish the merge manually.
+
+1. Open `.abpvue/backend-localization/` in the frontend project. Keep these files outside the browser’s public directory.
+2. Merge each file’s `texts` into the matching backend resource, keeping existing translations. The files cover `en`, `zh-Hans`, `zh-Hant` and `ar`.
+3. Restart the backend, reload the frontend and check the labels in the selected language.
+
+## Customize and verify
+
+Add your labels to the backend application’s default localization resource. The examples use `::Key` to look up translations in that resource. Pass your customization options to the module’s route factory.
+
+Run the project’s type check and build. Open the routes listed in the module guide and try the actions with an account that has the required permissions.

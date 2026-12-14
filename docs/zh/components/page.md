@@ -4,21 +4,25 @@ import Example from "../../examples/PageExample.vue";
 
 # AbpPage
 
-在应用布局中放置本地化标题、工具栏与内容。
+在应用布局中组织页面标题、工具栏和正文。
 
 ## 体验组件
 
+点击 **New book**，观察页面中的计数变化。接入业务页面时，可以在同一位置打开新建表单。
+
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
+
+::: details 查看示例源码
 
 <<< ../../examples/PageExample.vue
 
-工具栏命令修改本地状态，可换成页面新建命令。
+:::
 
 ## 标题与插槽
 
-title 是本地化参数，title 插槽提供复合标题，toolbar 接受显式按钮或 AbpPageToolbar，default 放页面内容。
+`title` 属性接收本地化参数。需要自定义标题时使用 `title` 插槽。`toolbar` 插槽可以放置按钮或 [AbpPageToolbar](./page-toolbar)，默认插槽用于页面正文。
 
-外层布局呈现导航、面包屑与全局反馈；通过路由元数据选择 application、account、empty。[列表](/zh/utilities/lists)展示完整业务页。
+导航、面包屑和全局提示由外层布局显示。通过[路由布局](/zh/concepts/themes#route-layout)选择 `application`、`account` 或 `empty`。完整示例见[列表查询](/zh/utilities/lists)。
 
 <!-- component-contract:start -->
 

@@ -1,25 +1,40 @@
 # 主题
 
-主题为同一套应用与模块代码提供控件和布局。theme-shared 定义契约，Basic Theme 是默认实现。
+主题决定页面布局和控件的外观。业务模块使用 `@lsw-abpvue/theme-shared` 定义的控件接口，具体实现由主题提供。这样，同一套模块页面可以使用不同的主题。
 
-## 选择改动范围
+CLI 创建的应用默认使用基于 Bootstrap 的 [Basic Theme](/zh/customization/basic-theme)。
 
-| 改动 | 配置 |
+## 定制方式
+
+| 目标 | 指南 |
 | --- | --- |
-| 品牌与强调色 | [Basic Theme](/zh/customization/basic-theme) |
-| 侧栏、顶栏或用户菜单 | [品牌与菜单](/zh/customization/layout) |
-| 单个共享控件 | provideThemeComponents |
-| 页面或外壳组件 | ReplaceableComponentsService |
-| 其他 UI 体系 | [实现主题](/zh/customization/create-theme) |
+| 修改标志、强调色或明暗模式 | [配置 Basic Theme](/zh/customization/basic-theme) |
+| 调整侧栏、顶栏或用户菜单 | [品牌与菜单](/zh/customization/layout) |
+| 为一个页面选择布局 | [路由布局](#route-layout) |
+| 在整个应用中更换日期选择器等控件 | [替换单个主题控件](/zh/customization/replacement#替换单个主题控件) |
+| 改变某个页面或布局组件的结构 | [包装或替换组件](/zh/customization/replacement) |
+| 使用另一套 UI 库实现控件与布局 | [实现主题](/zh/customization/create-theme) |
 
-## 控件与布局
+## 路由布局 {#route-layout}
 
-模块从 theme-shared 导入控件。已注册主题实现十三个控件，包括 [Input](/zh/components/input)、[Select](/zh/components/select)、[Tree](/zh/components/tree)、[Modal](/zh/components/modal)，各主题保留一致 props、模型、事件和插槽。
+通过路由的 `meta.layout` 选择页面布局。Basic Theme 提供三种布局。
 
-路由 meta.layout 选择 application、account 或 empty。主题呈现 Core 菜单数据并包含反馈宿主，启动时注册提供者并导入样式。
+| `meta.layout` | 页面内容 |
+| --- | --- |
+| `application` | 侧栏、顶栏、面包屑和业务页面 |
+| `account` | 标志、语言选择器和居中的账户表单 |
+| `empty` | 仅显示页面内容，隐藏应用导航 |
 
-## 服务与呈现
+例如，要查看首页隐藏导航后的效果，在生成项目的 `src/routes.ts` 中找到 `routes` 数组，在数组定义后添加一条路由。
 
-ToasterService、ConfirmationService、PageAlertService 持有反馈状态，由主题渲染器展示。Basic Theme 应用布局已提供默认宿主，自定义布局在同一注入作用域提供相应渲染器。
+```ts
+routes.push({
+  path: '/preview',
+  component: HomePage,
+  meta: { layout: 'empty' },
+});
+```
 
-主题包持有视觉库依赖，业务模块依赖共享契约，由宿主选择主题，详见[包边界](./packages)。
+分别打开 `/` 和 `/preview`。两条路由使用同一个 `HomePage` 组件，只有布局不同。更改布局不会改变路由权限。
+
+`src/App.vue` 中的 `AbpDynamicLayout` 先从当前路由向父级查找最近的布局设置，再查找[菜单树](./routes-and-menu)。如果都没有指定布局，生成的应用默认使用 `application`。

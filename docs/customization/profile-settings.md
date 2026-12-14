@@ -20,7 +20,7 @@ Install PrintingSettingsAppService from [the teaching backend](/development/exam
 
 ## 3. Register both panels
 
-Save as src/custom-tabs.ts, adjust the component imports and add customTabs after the module/default-tab providers. Keep the existing Account/Settings routes. For OSS Account retain provideManageProfileTabs; Account Pro installs its own defaults. Add BookStore::Contact/Printing.
+Save the following code as `src/custom-tabs.ts` and adjust the component imports. Add `customTabs` after the module and default tab providers. Keep the existing account and settings routes. Retain `provideManageProfileTabs` for the open-source Account module. Account Pro registers its own defaults. Add the localization keys `BookStore::Contact` and `BookStore::Printing`.
 
 <<< ../examples/custom-tabs.ts
 

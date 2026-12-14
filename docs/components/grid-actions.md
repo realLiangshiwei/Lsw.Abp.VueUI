@@ -4,21 +4,26 @@ import Example from "../examples/GridActionsExample.vue";
 
 # AbpGridActions
 
-Display one record’s commands as a button or compact menu.
+Show available actions for a record. A single action appears as a button and multiple actions appear in a menu.
 
 ## Try it
 
+Compare the three examples. Choose **Edit** or **Archive** and check which record details the callback displays.
+
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/GridActionsExample.vue
 
-The callbacks display local feedback; connect your page commands for business operations.
+:::
 
-## Explicit and contributed actions
+## Configure row actions
 
-With actions supplied, RowAction receives the record directly; the caller supplies the available list. With actions omitted, the extension identifier resolves EntityAction contributions with PropData.record/getInjected. One visible action renders a button; several render a menu.
+- Pass `actions` to choose the available actions on the page. Each `RowAction` callback receives the record directly.
+- Omit `actions` to look up registered `EntityAction` entries by extension identifier. Access the row through `PropData.record` and resolve services with `getInjected`.
 
-Disabled applies to the whole control, while an explicit action can disable one item. The trigger slot customizes the menu button. Commands own confirmation, busy state and refresh. See [row action customization](/customization/entity-actions).
+`disabled` disables the entire control. You can also disable individual items in `actions`. Use the `trigger` slot to customize the menu button. The callback handles confirmation, busy state and refresh. See [row actions](/customization/entity-actions).
 
 <!-- component-contract:start -->
 

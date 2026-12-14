@@ -12,7 +12,7 @@
           <h3>{{ group.title }}</h3>
           <p>{{ group.description }}</p>
         </div>
-        <span class="module-group__detail" aria-hidden="true"><i /><i /><i /></span>
+        <span class="module-group__count">{{ group.items.length }}</span>
       </header>
       <ul class="module-grid">
         <li v-for="item in group.items" :key="item.id">
@@ -113,104 +113,64 @@ const groups = computed(() => [
 <style scoped>
 .home-showcase {
   display: grid;
-  grid-template-columns: 0.9fr 1.4fr;
+  grid-template-columns: 2fr 3fr;
   gap: 24px;
 }
 .module-group {
-  --group-accent: #228267;
-  --group-soft: #e1f3e9;
-  --group-border: #d1e8dc;
-  --group-back: #f6fbf8;
-  --group-bottom: #eaf6ef;
-  --group-sheen: #ffffffb3;
-  --tile-bg: #ffffffd9;
+  --accent: var(--vp-c-brand-1);
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  padding: 28px;
-  border: 1px solid var(--group-border);
-  border-radius: 20px;
-  background:
-    radial-gradient(ellipse at 95% 0, var(--group-sheen), transparent 65%),
-    linear-gradient(145deg, var(--group-back), var(--group-bottom));
-  box-shadow:
-    0 5px 15px #182c2404,
-    0 19px 50px #183b2c07;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent) 6%, var(--vp-c-bg)),
+    var(--vp-c-bg) 90%
+  );
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--vp-c-bg));
+  border-radius: 18px;
+  padding: 24px;
 }
 .module-group--pro {
-  --group-accent: #7760cc;
-  --group-soft: #eae3fa;
-  --group-border: #dfd6f3;
-  --group-back: #faf8ff;
-  --group-bottom: #eeebfa;
-  box-shadow:
-    0 5px 15px #30204c04,
-    0 19px 50px #46346e08;
-}
-.home-showcase[data-mode='dark'] .module-group {
-  --group-accent: #7bc6a5;
-  --group-soft: #234a3d;
-  --group-border: #2a4b40;
-  --group-back: #192e29;
-  --group-bottom: #142921;
-  --group-sheen: #ffffff05;
-  --tile-bg: #1c3029c9;
-  box-shadow: 0 20px 50px #00000015;
+  --accent: #506ada;
 }
 .home-showcase[data-mode='dark'] .module-group--pro {
-  --group-accent: #bba6ef;
-  --group-soft: #403457;
-  --group-border: #493b61;
-  --group-back: #30273d;
-  --group-bottom: #251f32;
-  --tile-bg: #332b42cc;
+  --accent: #96afff;
 }
 .module-group__header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 13px;
-  min-height: 75px;
-  padding-bottom: 24px;
+  margin-bottom: 22px;
 }
 .module-group__icon {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 45px;
-  height: 45px;
-  color: var(--group-accent);
-  border: 1px solid color-mix(in srgb, var(--group-accent) 16%, transparent);
-  border-radius: 13px;
-  background: linear-gradient(145deg, var(--group-sheen), var(--group-soft));
-  box-shadow: 0 3px 7px #172b2205;
-  font-size: 24px;
+  width: 42px;
+  height: 42px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+  font-size: 22px;
+  border-radius: 12px;
+}
+.module-group__count {
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--accent);
+  font-weight: 600;
 }
 .module-group h3 {
-  margin: 0 0 7px;
+  margin: 0 0 4px;
   color: var(--vp-c-text-1);
-  font-size: 22px;
-  font-weight: 680;
-  letter-spacing: -0.55px;
-  line-height: 1.15;
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
 }
 .module-group__header p {
-  max-width: 255px;
   margin: 0;
   color: var(--vp-c-text-2);
-  font-size: 12px;
-  line-height: 1.6;
-}
-.module-group__detail {
-  display: flex;
-  gap: 3px;
-  margin: 5px 0 0 auto;
-  opacity: 0.5;
-}
-.module-group__detail i {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--group-accent);
+  font-size: 13px;
+  line-height: 1.55;
 }
 .module-grid {
   display: grid;
@@ -218,163 +178,87 @@ const groups = computed(() => [
   grid-auto-rows: 1fr;
   flex: 1;
   gap: 10px;
+  list-style: none;
   margin: 0;
   padding: 0;
-  list-style: none;
 }
 .module-group--pro .module-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.module-grid li {
-  margin: 0;
-  min-width: 0;
-}
 .module-grid a {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  min-height: 110px;
   height: 100%;
-  gap: 12px;
-  padding: 18px;
-  border: 1px solid color-mix(in srgb, var(--group-accent) 14%, transparent);
-  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  padding: 12px;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 520;
+  line-height: 1.4;
+  border-radius: 10px;
   color: var(--vp-c-text-1);
-  text-decoration: none;
-  background: var(--tile-bg);
-  box-shadow: 0 2px 3px #162c2102;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg);
   transition:
-    background 0.18s,
+    color 0.18s,
     border-color 0.18s,
-    box-shadow 0.18s,
-    transform 0.18s;
-}
-.module-group--pro .module-grid a {
-  min-height: 82px;
-  gap: 8px;
-  padding: 13px 14px;
+    box-shadow 0.18s;
+  overflow-wrap: anywhere;
 }
 .module-grid a:hover {
-  background: var(--vp-c-bg);
-  border-color: color-mix(in srgb, var(--group-accent) 45%, transparent);
-  box-shadow: 0 7px 15px #1f223b0b;
-  transform: translateY(-2px);
-}
-.module-grid a:focus-visible {
-  outline: 3px solid var(--group-accent);
-  outline-offset: 3px;
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+  box-shadow: 0 5px 12px #1f223b0a;
 }
 .module-grid i {
-  color: var(--group-accent);
-  font-size: 27px;
+  color: var(--accent);
+  font-size: 21px;
   line-height: 1;
 }
-.module-group--pro .module-grid i {
-  font-size: 24px;
+@media (max-width: 1100px) {
+  .home-showcase {
+    gap: 16px;
+  }
+  .module-group {
+    padding: 18px;
+  }
+  .module-grid a {
+    align-items: flex-start;
+    flex-direction: column;
+    justify-content: center;
+  }
 }
-.module-grid span {
-  font-size: 14px;
-  font-weight: 560;
-  line-height: 1.4;
-}
-@media (max-width: 1050px) {
+@media (max-width: 840px) {
   .home-showcase {
     grid-template-columns: 1fr;
-    gap: 22px;
-  }
-  .module-group__header {
-    min-height: 0;
-  }
-  .module-group__header p {
-    max-width: none;
   }
   .module-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .module-group--pro .module-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .module-grid a,
-  .module-group--pro .module-grid a {
-    min-height: 100px;
-    padding: 17px;
-    gap: 10px;
+  .module-grid a {
+    padding: 13px;
+    gap: 11px;
   }
 }
-@media (max-width: 640px) {
-  .home-showcase {
-    gap: 20px;
-  }
+@media (max-width: 580px) {
   .module-group {
-    padding: 21px;
-    border-radius: 16px;
+    padding: 16px;
   }
   .module-group__header {
-    gap: 12px;
-    padding-bottom: 21px;
-  }
-  .module-group__icon {
-    width: 41px;
-    height: 41px;
-    font-size: 22px;
-    border-radius: 11px;
-  }
-  .module-group h3 {
-    font-size: 21px;
-    margin-bottom: 6px;
-  }
-  .module-group__header p {
-    font-size: 12px;
+    gap: 10px;
+    margin-bottom: 16px;
   }
   .module-grid,
   .module-group--pro .module-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
+    gap: 8px;
   }
-  .module-grid a,
-  .module-group--pro .module-grid a {
-    min-height: 102px;
-    gap: 12px;
-    padding: 15px 13px;
-    border-radius: 10px;
-  }
-  .module-grid i,
-  .module-group--pro .module-grid i {
-    font-size: 25px;
-  }
-  .module-grid span {
-    font-size: 14px;
-  }
-  .module-group__detail {
-    display: none;
-  }
-}
-@media (max-width: 360px) {
-  .module-group {
-    padding: 17px;
-  }
-  .module-group__header {
-    gap: 10px;
+  .module-grid a {
+    padding: 12px;
+    font-size: 13px;
   }
   .module-group__header p {
     font-size: 12px;
-  }
-  .module-grid a,
-  .module-group--pro .module-grid a {
-    padding: 14px 10px;
-  }
-  .module-grid span {
-    font-size: 13px;
-    overflow-wrap: anywhere;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .module-grid a {
-    transition: none;
-  }
-  .module-grid a:hover {
-    transform: none;
   }
 }
 </style>

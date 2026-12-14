@@ -4,21 +4,32 @@ import Example from "../examples/InputExample.vue";
 
 # AbpInput
 
-Bind AbpInput to a text, numeric, password or multiline value.
+Enter text, numbers, passwords or multiline content.
 
 ## Try it
 
+Edit and clear **Copies** to see the numeric model change. The other fields demonstrate length limits, password visibility and multiline input.
+
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/InputExample.vue
 
-Edit and clear Copies to see its numeric model. The other fields demonstrate length limits, password reveal and a textarea.
+:::
 
-## Models and field binding
+## Input types and model values
 
-Text and textarea emit strings; number emits a number or null when cleared. Type defaults to text, and rows controls textarea height. Use revealable with password for a visibility command.
+| `type`           | Model value                   | Common options                                          |
+| ---------------- | ----------------------------- | ------------------------------------------------------- |
+| `text` (default) | String                        | `maxlength` limits the length                           |
+| `number`         | Number or `null` when cleared | `min`, `max` and `step` control the range and increment |
+| `password`       | String                        | `revealable` allows the password to be shown            |
+| `textarea`       | String                        | `rows` sets the visible line count                      |
 
-With AbpFormField, forward id, describedBy and invalid from its slot. Bind control.value and mark the form control touched on blur when appropriate. Min/max/step/maxlength configure native editing; [form validators](/utilities/forms) express submission rules. Use readonly for an inspectable value and disabled during unavailable interaction.
+With [FormField](./form-field), forward `id`, `describedBy` and `invalid` from its slot to the input. Bind the value to `control.value` and mark the field as touched on `blur` when appropriate. For submission rules, see [form validation](/utilities/forms).
+
+`readonly` allows inspection and copying. `disabled` prevents interaction.
 
 <!-- component-contract:start -->
 

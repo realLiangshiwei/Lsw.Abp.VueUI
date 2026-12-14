@@ -1,25 +1,40 @@
 # Themes
 
-A theme supplies controls and layouts for the same application and module code. Theme-shared defines the contracts; Basic Theme is the default implementation.
+A theme defines page layouts and the appearance of controls. Application modules use the control interfaces in `@lsw-abpvue/theme-shared`. Each theme implements those interfaces, so the same module pages can run with different themes.
 
-## Choose how much to change
+Applications created with the CLI use the Bootstrap-based [Basic Theme](/customization/basic-theme) by default.
 
-| Change | Configure |
+## Customization options
+
+| Goal | Guide |
 | --- | --- |
-| Brand and accent colors | [Basic Theme](/customization/basic-theme) |
-| Sidebar, navbar or user menu | [Branding and menus](/customization/layout) |
-| One shared control | provideThemeComponents |
-| Page or shell component | ReplaceableComponentsService |
-| Another UI system | [Implement a theme](/customization/create-theme) |
+| Change the logo, accent color or color mode | [Configure Basic Theme](/customization/basic-theme) |
+| Adjust the sidebar, navbar or user menu | [Branding and menus](/customization/layout) |
+| Choose a layout for one page | [Route layouts](#route-layout) |
+| Change a control such as the date picker throughout the app | [Replace one theme control](/customization/replacement#replace-one-theme-control) |
+| Change the structure of a page or layout component | [Wrap or replace a component](/customization/replacement) |
+| Build controls and layouts with another UI library | [Implement a theme](/customization/create-theme) |
 
-## Controls and layouts
+## Route layouts {#route-layout}
 
-Module pages import controls from theme-shared. The registered theme implements thirteen controls, including [Input](/components/input), [Select](/components/select), [Tree](/components/tree) and [Modal](/components/modal). Their props, models, events and slots stay consistent across themes.
+Set `meta.layout` on a route to choose a page layout. Basic Theme provides three layouts.
 
-Route meta.layout selects application, account or empty. The theme renders menu data from Core and includes its feedback hosts. Register the provider and import its stylesheet during application startup.
+| `meta.layout` | Page content |
+| --- | --- |
+| `application` | Sidebar, navbar, breadcrumbs and page content |
+| `account` | Logo, language selector and a centered account form |
+| `empty` | Page content without application navigation |
 
-## Services and presentation
+To see the home page without navigation, add a route after the `routes` array in the generated `src/routes.ts` file.
 
-ToasterService, ConfirmationService and PageAlertService hold feedback state; theme renderers display it. Basic Theme’s application layout already provides the default hosts. A custom layout supplies corresponding renderers in the same injector scope.
+```ts
+routes.push({
+  path: '/preview',
+  component: HomePage,
+  meta: { layout: 'empty' },
+});
+```
 
-Theme implementations keep visual-library dependencies inside their package. Business modules depend on shared contracts, so the host can select a theme. See [package boundaries](./packages).
+Open `/` and `/preview`. Both routes render the same `HomePage` component with different layouts. Changing the layout leaves route permissions unchanged.
+
+`AbpDynamicLayout` in `src/App.vue` checks the current route and its parents for the nearest layout setting, then checks the [menu tree](./routes-and-menu). If neither specifies a layout, the generated application uses `application`.

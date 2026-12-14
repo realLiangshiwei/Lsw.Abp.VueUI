@@ -4,21 +4,27 @@ import Example from "../../examples/SelectExample.vue";
 
 # AbpSelect
 
-从提供的选项列表选择一个或多个值。
+从已有选项中选择一个或多个值。
 
 ## 体验组件
 
+选择图书分类，再点击 **Clear selections** 重置单选和多选。**Archived** 选项已禁用。
+
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
+
+::: details 查看示例源码
 
 <<< ../../examples/SelectExample.vue
 
-选择分类，再点击 Clear selections 重置两个模型；Archived 已禁用。
+:::
 
-## 选项与选择
+## 选项与绑定值
 
-选项包含 value、label，可设置 disabled、group。单选保存一个值，多选保存数组。保持值类型一致、String(value) 唯一，Basic Theme 使用该字符串作为选项 key。
+每个选项都要提供 `value` 和已翻译的 `label`，还可以设置 `disabled` 和 `group`。单选绑定一个值，多选绑定数组。Basic Theme 用 `String(value)` 标识选项，请保持值类型一致，并确保转成字符串后仍然唯一。
 
-label 是已本地化文本，searchable 单选在已提供列表中过滤；远程查询使用 [Typeahead](./typeahead)。option 插槽接收 option、selected。编辑时包含已有选择对应的选项，便于显示标签。当前 Basic Theme 的 clearable 属性未增加清空按钮，按示例通过按钮重置页面模型。
+- 编辑记录时，将已选项加入选项列表，以便显示对应标签。`option` 插槽接收 `option` 和 `selected`。
+- 单选模式下，`searchable` 在已有列表中过滤。远程搜索请使用 [Typeahead](./typeahead)。
+- 目前 Basic Theme 设置 `clearable` 后也不会显示清空按钮。可以像示例一样用外部按钮重置绑定值。
 
 <!-- component-contract:start -->
 

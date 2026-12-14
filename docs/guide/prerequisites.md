@@ -1,10 +1,16 @@
-# Environment requirements
+---
+next: false
+---
 
-An ABP Vue application consists of a Vue SPA, an ABP API and an authorization server, which may share a host. Development also needs the database and any infrastructure selected by your backend. Prepare the backend environment before diagnosing frontend failures.
+# Environment requirements
 
 ## Frontend tools
 
-Use a Node version supported by the generated Vite 8 frontend: `^20.19.0 || >=22.12.0` (20.19+ within Node 20, or Node 22.12+). The CLI requires Node 20.12 or newer. Use pnpm, npm or yarn. Commands in this documentation use pnpm. Keep one package manager and its lockfile for an application.
+- The generated Vite 8 project requires **Node.js** 20.19 or later in the 20.x series, or 22.12 or later.
+- The examples use **pnpm**. You can also use npm or Yarn. For an existing project, keep its package manager and lockfile.
+- Use the global **Vue UI CLI** (`abpv`) to create a project. In the frontend directory, run `pnpm abpv` to use the project's own version.
+
+Check your versions and install the Vue UI CLI.
 
 ```bash
 node --version
@@ -13,43 +19,34 @@ npm install -g @lsw-abpvue/cli
 abpv --help
 ```
 
-The generated frontend uses Vue 3 and Vue Router 4. Consumers normally use the versions in its manifest. When working on this repository itself, use its pinned TypeScript **6.0.3** and vue-tsc **3.4.1** rather than installing the latest TypeScript: TypeScript 7 is not supported by this toolchain.
-
-A global CLI is convenient for creation; project-local `pnpm abpv` keeps later maintenance aligned with installed packages. To use a published prerelease, explicitly select its version or tag and keep runtime packages on that same release. See [compatibility](/release/compatibility).
+Look for `new` and `switch-ui` in the help output. For prereleases, check the [CLI and runtime package versions](/release/compatibility).
 
 ## Backend tools and services
 
-Install the .NET SDK required by your target ABP solution, and the official ABP CLI. The following installs the official tool if it is not already installed:
+If you only [connect to a remote backend](./existing-solution#remote-backend), ask the backend team for the API URL, authentication URL and browser client settings.
+
+For local development, check the backend project's requirements.
+
+- The **.NET SDK** required by the backend project.
+- The **official ABP CLI** (`abp`) to generate the backend and install web assets. If you need to install it, run `dotnet tool install -g Volo.Abp.Studio.Cli`.
+- The project's **database** and any other services it uses. The [new solution example](./new-solution) uses local MongoDB.
 
 ```bash
 dotnet --info
-dotnet tool install -g Volo.Abp.Studio.Cli
 abp --version
 ```
 
-For an existing tool installation, use its official update workflow. A machine can have multiple SDKs; verify the selected `dotnet` can run the tool and build the solution. A prerelease-only SDK installation may not satisfy its runtime requirements.
-
-Supply the database provider selected during generation. Docker is optional; an existing compatible service also works. Separate authentication servers, Redis, SMTP and other services are needed only when your backend configuration uses them. Commercial backend generation and module installation require the corresponding official tool access and entitlement; Vue UI installation does not change that.
-
 ## Certificates and browser access
 
-For a standard local HTTPS backend:
+If your local backend uses the ASP.NET Core development certificate, run this command to trust it.
 
 ```bash
 dotnet dev-certs https --trust
 ```
 
-Open the API and authentication-server URLs directly once and resolve certificate errors. A CLI command's `--insecure` only affects its own metadata request; it cannot make the browser trust a certificate. Do not carry that development exception into production.
-
-Choose a frontend port before creation. The origin allowed by CORS, runtime frontend base URL and exact OpenIddict redirect URLs must match. Ports 4200 and 5173 are different origins. Under a deployment subpath, origins still omit the path while callback URLs include it.
+- Open the API and authentication URLs in a browser and resolve any certificate errors. The `--insecure` option affects only CLI metadata requests. Use it only for local development.
+- Choose a free frontend port. Allow the actual origin (scheme, host and port) in CORS, for example `http://localhost:4200`. Register the full sign-in and sign-out callback URLs with OpenIddict, including any deployment subpath.
 
 ## Choose an entry point
 
-| You have | Start here |
-| --- | --- |
-| No solution yet | [Create a solution](/guide/new-solution). |
-| An ABP backend with or without another UI | [Use an existing solution](/guide/existing-solution). |
-| A running remote backend, no local backend source | `new --no-backend --backend URL`, then synchronize client/CORS/localization manually. |
-| An Angular UI to migrate incrementally | [Angular migration](/guide/angular-migration). |
-
-Before continuing, confirm your package manager works, the backend's SDK is available, the database can be reached and your chosen URLs are free. You do not need the optional Books sample for module administration; it exists for the [BookStore tutorial](/tutorials/).
+[Create a solution](./new-solution) · [Use an existing solution](./existing-solution) · [Migrate from Angular](./angular-migration) · [BookStore tutorial](/tutorials/)

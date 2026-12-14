@@ -2,7 +2,7 @@
 
 ## 用途与界面 {#screens}
 
-账户 Pro 提供商业账户页面、资料安全及管理员设置，用于替代 OSS Account 注册。
+账户 Pro 支持双重验证、关联账户和会话管理。用户可以查看自己的安全日志，管理员可以配置登录方式和安全策略。
 
 | 区域 | 提供的界面 |
 | --- | --- |
@@ -16,7 +16,7 @@
 
 ## 接入 {#integration}
 
-在[共用宿主](./manual-integration)中安装。公共端和管理员端属于同一个 npm 包，下面完整注册包含公共账户路由与设置页。
+在[已有应用](./manual-integration)中安装以下依赖，用账户 Pro 替换开源账户模块的注册。公共账户页面和管理员设置来自同一个 npm 包，可以分别注册，也可以按示例一起注册。
 
 ```bash
 pnpm add @lsw-abpvue/account-pro \
@@ -33,11 +33,11 @@ pnpm add @lsw-abpvue/account-pro \
 | 仅管理员设置 | `provideSettingManagementConfig()` + `provideAccountProAdminConfig()` + settings route |
 | 两者同时 | 使用上面完整示例，共用已有设置注册 |
 
-公共配置会安装 Pro 资料页签。Code + PKCE 模式由认证服务器处理登录，本地凭据模式使用 Vue 挑战页面。
+公共账户配置会添加 Pro 资料页签。默认的授权码流程（Code + PKCE）由认证服务器处理登录。使用本地凭据时，Vue 页面会引导用户完成登录验证。
 
-## 路由与 key {#routes-keys}
+## 路由与组件键 {#routes-keys}
 
-| 路由 / 区域 | 组件 key | 用途 |
+| 路由 / 区域 | 组件键 | 用途 |
 | --- | --- | --- |
 | `/account/login` | `Account.LoginComponent` | 登录 |
 | `/account/register` | `Account.RegisterComponent` | 注册 |
@@ -63,7 +63,7 @@ pnpm add @lsw-abpvue/account-pro \
 | --- | --- |
 | `AbpAccount.SettingManagement` | 管理员账户设置 |
 
-个人资料、日志及会话要求登录。`multiTenancy.userSharingStrategy === 1` 的租户隐藏管理员账户分类；租户 CAPTCHA/外部提供者控件按后端返回能力显示。
+查看个人资料、日志和会话需要登录。`multiTenancy.userSharingStrategy === 1` 时，租户看不到管理员账户设置。租户能否配置 CAPTCHA 和外部登录提供者取决于后端返回的选项。
 
 ### 设置、功能与 UI 选项
 
@@ -104,6 +104,8 @@ pnpm add @lsw-abpvue/account-pro \
 
 ### 自定义本地登录页
 
-`AccountAuthFlowService` 提供 `login`、`verify`、`recover`、`changePassword`、`clear` 及计算属性 `challenge`。受识别挑战保留十分钟，身份/租户变化时清除。下面适配器把步骤映射到已有页面；在 setup 调用，方法返回路径时再导航。继续方法返回 undefined 且无有效会话时，重新开始登录。
+`AccountAuthFlowService` 提供 `login`、`verify`、`recover`、`changePassword`、`clear` 方法和计算属性 `challenge`。服务可识别的登录挑战保留十分钟，切换身份或租户时清除。
+
+下面的适配器将验证步骤映射到已有页面。在 `setup` 中调用它，方法返回路径后再跳转。如果继续验证时返回 `undefined` 且没有有效会话，请重新登录。
 
 <<< ../../examples/pro-account-challenges.ts

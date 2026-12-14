@@ -4,21 +4,29 @@ import Example from "../examples/TableExample.vue";
 
 # AbpDataTable
 
-Render explicit columns over caller-owned records with sorting, selection and detail rows.
+Define columns with `columns` and pass the records loaded by the page to `data`. The table supports sorting, row selection and expandable details.
 
 ## Try it
 
+Select a book, expand its row, then click **Name** or **Price** to sort. Check that the same book stays selected and expanded. On narrow screens, scroll horizontally inside the table to see the price.
+
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/TableExample.vue
 
-Select and expand rows, then sort Name or Price. This example sorts a local array.
+:::
 
 ## Columns and query models
 
-Column id is its identity, default record field and sort key. Header is localized text; value(row,index) derives content. Cell-{id} receives row/value/index for links or other markup. Caption names the table.
+A column’s `id` is both its sort key and the field it reads by default. Supply `value(row, index)` to calculate a cell value. Pass localized column labels as `header` and use `caption` to give the table an accessible name.
 
-Sortable headers update sortKey/sortOrder; connect them to [query state](/utilities/lists) for server data. recordKey supplies stable identity for selected/expanded string ids. Select-all updates visible-page ids while preserving other selected ids. Loading and empty slots cover request presentation.
+Use the `cell-{id}` slot to customize a cell. It receives `row`, `value` and `index`. The example uses `cell-price` to show two decimal places and the currency.
+
+Clicking a sortable column header updates `sortKey` and `sortOrder`. The example sorts a local array. For server-side sorting, bind these values to the [query state](/utilities/lists).
+
+Set `recordKey` to identify records consistently. The `selected` and `expanded` models store string IDs. Selecting or clearing all rows affects only the current page. Set `loading` during requests and use the `empty` slot to show a message when there are no results.
 
 <!-- component-contract:start -->
 

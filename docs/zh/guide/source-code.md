@@ -1,57 +1,69 @@
-# 维护包源码
+# 定制包源码
 
-本地源码释放把已安装包的发布源码复制到应用，保留原导入名称。当贡献者、插槽或组件替换无法表达修改，而且你愿意跨版本维护复制的实现时，再选择它。
+如果需要修改包的内部实现，可以把已安装包的源码复制到应用中，保留原来的导入路径。此后，**上游的修复需要手动合并到本地副本**。
 
-## 选择定制边界
+## 什么时候需要复制源码 {#选择定制边界}
 
-| 需求 | 优先方式 |
-| --- | --- |
-| 修改模块列、操作或字段 | 模块支持的贡献者选项。 |
-| 修改某个页面或控件实现 | 稳定组件替换或自定义主题控件。 |
-| 修改生成的业务页面 | 直接编辑应用页面。 |
-| 修改超出这些契约的包内部实现 | 仅释放必要包的源码。 |
+- 修改内置模块的列、操作或字段，先看[页面扩展](/zh/concepts/extensions)。
+- 修改某个页面或控件，先考虑插槽、[组件替换](/zh/customization/replacement)或自定义主题控件。
+- 修改应用自己生成的业务页面，直接编辑页面文件。
 
-源码释放不等于安装模块。先使用包管理器安装，并按模块文档完成接入。`abpv add-package` 不带 `--with-source-code` 时会拒绝操作，并提示使用包管理器。
+如果这些方式无法满足需求，再复制需要修改的包。
 
-## 预览并释放
+## 预览并复制 {#预览并释放}
 
-在前端目录运行：
+以[身份管理](/zh/modules/identity)为例，先用包管理器安装 `@lsw-abpvue/identity` 并完成模块接入。然后在前端目录中列出可复制的模块并预览变更。
 
 ```bash
 pnpm abpv add-package --list-source-ready
 pnpm abpv add-package @lsw-abpvue/identity --with-source-code --dry-run
+```
+
+确认包名、版本和目标路径后，复制源码并安装新增的依赖。
+
+```bash
 pnpm abpv add-package @lsw-abpvue/identity --with-source-code
 pnpm install
 ```
 
+检查前端目录中的这些文件。
+
 ```text
 vue/
 ├── packages/identity/
-├── src/
+├── package.json
 ├── tsconfig.json
 └── .abpvue/source-code.json
 ```
 
-路径与构建别名将原包名解析到本地源码，不需要全局替换应用导入。源码需要的已发布运行时依赖会成为应用直接依赖。构建前重新安装：源码移到应用后，pnpm 严格依赖布局无法继续借用原包私有 node_modules。
+- **源码**放在 `packages/identity/`。CLI 会拒绝覆盖已有目录，也会拒绝将两个同名包复制到同一目录。
+- **导入路径**由 `tsconfig.json` 中的 `paths` 指向本地源码。模板的 Vite 配置会读取这些路径生成别名，应用仍可从 `@lsw-abpvue/identity` 导入。
+- **依赖**仍包含原来的 npm 包。CLI 会将本地源码缺少的依赖补到应用的 `package.json`，以便 pnpm 能在新目录中解析它们。
+- **来源记录**保存在 `.abpvue/source-code.json`，包含包名、原始版本和本地路径。请将记录与源码、配置和依赖变更一起纳入版本控制。
 
-源码记录保存包、路径与原发布版本，已有目标目录受保护，不同 scope 下相同 basename 的包不能静默共用目录。将审核后的源码、别名、清单变化和记录一起纳入版本控制。
+## 复制多个包 {#有选择地释放多个包}
 
-## 有选择地释放多个包
+多个包名用逗号分隔。`all` 选择项目直接依赖的模块包，框架和主题包需单独指定。例如，要同时复制所有模块和 Basic Theme，可在尚未复制这些包的项目中运行以下命令。
 
 ```bash
 pnpm abpv add-package all,@lsw-abpvue/theme-basic --with-source-code
+pnpm install
 ```
 
-`all` 选择可释放模块包，框架与主题包需要明确名称。命令要求包已安装，`new --skip-install --with-source-code ...` 会把复制延后到安装之后。命令行为见 [CLI 源码释放](/zh/cli/#add-package)。
+混用本地源码和已安装包时，确保定义[注入 token](/zh/concepts/dependency-injection) 的共享包只有一份实例。
 
-不要为修改一页就释放全部包。接管的实现越多，就需要人工比对越多上游修改。混用复制包与已安装包时，保持拥有 token 的共享依赖只有一份实例。
+如果创建项目时同时指定了 `--skip-install` 和 `--with-source-code`，请先安装依赖，再手动运行 CLI 提示的 [add-package 命令](/zh/cli/#add-package)。
 
 ## 升级本地副本
 
-`abpv update` 与 `doctor` 会报告已释放源码。Update 可以摘要相关新变更记录，但不合并实现、不替换本地文件，也不推进原源码版本记录。npm 版本变化不会更新本地别名选中的代码。
+`pnpm abpv doctor` 和 `pnpm abpv update` 会列出本地副本。升级 npm 依赖后，应用仍会加载本地源码。`update` 可以显示相关变更摘要，原始版本记录和本地文件保持不变。
 
-将记录基线与目标源码比对，应用相关修复并协调应用改动，再运行类型检查、构建及受影响后端与浏览器流程。明确保存源码基线与人工合并历史，不把变更摘要视作自动迁移。
+1. 从 `.abpvue/source-code.json` 查出复制时的版本，对比该版本与目标版本的上游源码。
+2. 手动合并相关修复，保留项目自己的修改，记录已合并的版本和变更。
+3. 运行 `pnpm typecheck` 和 `pnpm build`，再验证受影响的页面和后端请求。
 
 ## 恢复使用安装包
 
-移除复制目录、TypeScript 路径、对应构建别名，以及 `.abpvue/source-code.json` 中的条目。保留或恢复兼容 npm 依赖并重新安装。确认解析回到发布包，应用不再依赖仅本地存在的修改后，再删除恢复分支或备份。
+1. 保存本地修改，移除复制的目录、对应的 TypeScript 路径和 `.abpvue/source-code.json` 中的记录。若手动配置过构建别名，一并移除。
+2. 确认 `package.json` 中保留了兼容版本的 npm 包，运行 `pnpm install` 并重启开发服务器。
+3. 确认导入解析到已安装的包，检查依赖本地修改的功能是否仍能正常工作，再清理备份。

@@ -2,13 +2,13 @@
 
 ## 用途与界面 {#screens}
 
-GDPR 提供个人数据请求页与 Cookie 同意条。页面展示请求准备/下载状态，并支持后端删除请求，从已登录用户菜单进入。
+用户登录后，可以从用户菜单申请导出或删除个人数据，查看导出进度并下载文件。GDPR 模块还提供 Cookie 同意提示条。
 
 <DocsImage src="/images/modules/gdpr-request.png" alt="准备中的个人数据导出请求" :width="1440" :height="1000" />
 
 ## 接入 {#integration}
 
-CLI 创建项目时会接入选中的模块。手工新增时，先准备[共用宿主](./manual-integration)，安装下面的包，再把模块注册合入宿主。
+CLI 会自动注册所选模块。[手动接入](./manual-integration)时，安装以下依赖，再按示例注册模块。
 
 ```bash
 pnpm add @lsw-abpvue/gdpr
@@ -31,9 +31,9 @@ const routes = [
 
 <<< ../../examples/pro-gdpr-shell.vue
 
-## 路由与 key {#routes-keys}
+## 路由与组件键 {#routes-keys}
 
-| 路由 / 区域 | 组件 key | 用途 |
+| 路由 / 区域 | 组件键 | 用途 |
 | --- | --- | --- |
 | `/gdpr` | `Gdpr.GdprComponent` | 个人数据请求 |
 | 外壳提示条 | `Gdpr.CookieConsentComponent` | Cookie 同意 |
@@ -66,4 +66,4 @@ const gdprConfig = provideGdprConfig(
 
 ## 常见定制 {#customizations}
 
-`createGdprRoutes(options)` 接受 `GdprRequestDto` 的工具栏及列贡献，列映射沿用 API 名称 `createFormPropContributors`。`GDPR_PAGE` 向贡献者提供个人数据命令，替换页面或提示条使用上方组件 key。
+通过 `createGdprRoutes(options)` 定制 `GdprRequestDto` 的工具栏和列。列配置沿用 `createFormPropContributors` 这个名称。扩展中可以通过 `GDPR_PAGE` 调用个人数据操作，也可以按上方的组件键替换页面或提示条。

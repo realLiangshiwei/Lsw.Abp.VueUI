@@ -28,7 +28,7 @@ const impersonating = current.isImpersonating;
 
 角色名可以作为身份元数据展示，但不是权限算法，后端授予/拒绝策略的方式不止角色标签。实际 UI 条件使用[PermissionService](/zh/concepts/permissions)。
 
-isImpersonating 表示当前描述包含模拟者用户 id，不授予模拟权限，也不启动或结束模拟。这些操作属于受支持的 Account PRO/后端流程，会验证候选会话并刷新框架状态，不能通过本地改用户对象来模拟。
+`isImpersonating` 表示当前用户信息中包含模拟登录发起者的用户 ID。开始或结束模拟登录时，请使用账户 Pro 和后端提供的流程来验证会话、刷新应用状态。本地修改用户对象无法获得模拟登录权限。
 
 ## 用户变化后的刷新
 

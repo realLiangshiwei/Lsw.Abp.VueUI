@@ -4,25 +4,31 @@ import Example from '../../examples/TreeExample.vue';
 
 # AbpTree
 
-选择、展开层级节点，支持键盘和可选移动操作。
+树形控件支持选择、展开、键盘导航和拖动节点。
 
 ## 体验组件
 
+点击 **Expand teams**，选中一个团队，再将它拖到另一个节点上。观察下方记录的来源和目标。
+
 <ClientOnly><DocsDemo :example="Example" note="仅使用本地数据。拖动会报告移动请求，本示例有意保留原层级。" /></ClientOnly>
+
+::: details 查看示例源码
 
 <<< ../../examples/TreeExample.vue
 
-选择团队、展开分支并尝试操作，本地示例报告移动事件并保留样例层级。
+:::
 
-## 节点、选择与展开
+## 选择与展开
 
-每个 AbpTreeNode 有唯一字符串 id、label 和可选 children。modelValue 是选中 id；绑定 expanded 可控制展开，省略时由 Basic Theme 内部持有。label 是已本地化文本。
+为每个 `AbpTreeNode` 提供唯一的字符串 `id` 和本地化后的 `label`，子节点放在 `children` 中。`modelValue` 保存选中节点的 ID。绑定 `expanded` 可以控制哪些节点展开，省略时由 Basic Theme 管理。
 
-icon 插槽接收 node、expanded、level，actions 接收 node。提供 ariaLabel，为自定义命令命名；方向键按文字方向导航和展开。
+`icon` 插槽接收 `node`、`expanded` 和 `level`，`actions` 插槽接收 `node`。使用 `ariaLabel` 为树命名，并给自定义操作添加标签。方向键按文字方向导航和展开节点。
 
 ## 移动节点
 
-draggable 发出 move(sourceId,targetId)，由页面更新数据或调用服务。Basic Theme 拒绝拖到自身或后代；示例显示请求的来源与目标，业务页可调用移动端点后重载 items。disabled 阻止选择和拖动，自定义插槽命令也绑定该状态。
+开启 `draggable` 后，拖动会触发 `move(sourceId, targetId)`。页面负责更新树的数据，也可以在移动接口调用成功后重新加载 `items`。Basic Theme 会阻止把节点拖到自身或后代节点。
+
+`disabled` 禁止选择和拖动。自定义操作也需要绑定相同的禁用状态。
 
 <!-- component-contract:start -->
 

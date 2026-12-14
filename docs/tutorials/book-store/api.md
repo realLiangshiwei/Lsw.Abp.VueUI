@@ -1,68 +1,104 @@
-# 2. Understand the API client
+# 2. Generate API proxies
 
-The empty page is in place. Before displaying books, generate the TypeScript service that will call your running ABP backend.
-
-## Follow a book through the backend
-
-In `aspnet-core/src`, open these files:
-
-| File                                                                       | Responsibility                                                                               |
-| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `Acme.BookStore.Application.Contracts/Books/BookDto.cs`                    | The book returned to the browser, including `authorId` and `authorName`                      |
-| `Acme.BookStore.Application.Contracts/Books/CreateUpdateBookDto.cs`        | The five fields accepted when creating or editing a book                                     |
-| `Acme.BookStore.Application.Contracts/Books/IBookAppService.cs`            | The application service contract, including CRUD operations inherited from `ICrudAppService` |
-| `Acme.BookStore.Application/Books/BookAppService.cs`                       | Loading books and author names, paging, sorting and write operations                         |
-| `Acme.BookStore.Application.Contracts/Permissions/BookStorePermissions.cs` | Book and author permission names                                                             |
-
-ABP exposes application services as conventional HTTP controllers. For this sample, the list operation is `GET /api/app/book`, and reading one book is `GET /api/app/book/{id}`. POST creates, PUT updates and DELETE removes a book at the corresponding endpoint. You do not write another controller or a fetch wrapper in Vue.
-
-The list response contains `items` and `totalCount`. It accepts `skipCount`, `maxResultCount` and `sorting`; this particular API has no text filter. Each book has an `authorId`, while `authorName` is provided for display. The existing Authors API will supply the choices in our editor.
+Replace the placeholder on the [Books page](./setup) with the first book’s name and the total number of books. You’ll generate a TypeScript client from your running ABP application and use it to make one request.
 
 ## Generate the application proxy
 
-Keep the API host running. In `Acme.BookStore/vue`, run:
+Keep the API host and Vite running. Open another terminal in `Acme.BookStore/vue` and run the project’s CLI.
 
 ```bash
-pnpm abpv proxy add --module app --root-namespace Acme.BookStore --insecure
+pnpm abpv proxy add --module app --root-namespace Acme.BookStore
 ```
 
-The command reads `/api/abp/api-definition` and writes the application clients into `src/proxy`. `--root-namespace Acme.BookStore` removes that namespace prefix from directories, so our imports stay short. `--insecure` accepts the local development HTTPS certificate for this CLI call.
+The CLI reads `/api/abp/api-definition` and generates a proxy for the `app` module. The `--root-namespace` option removes the shared `Acme.BookStore` prefix from the generated directories. The API URLs stay the same.
 
-Among the generated files you will find:
+::: tip Local HTTPS certificates
+If Node rejects the development certificate, check the host address first. For your own local development host only, you can append `--insecure` to this command. This disables certificate verification for the CLI process. The browser still needs to trust the certificate.
+:::
+
+Look in `vue/src/proxy` for these files.
 
 ```text
-src/proxy/
-├── authors/
-│   ├── author.service.ts
-│   └── models.ts
-├── books/
-│   ├── book.service.ts
-│   ├── book-type.enum.ts
-│   ├── models.ts
-│   └── index.ts
-└── ...
+authors/
+├── author.service.ts
+└── models.ts
+books/
+├── book.service.ts
+├── book-type.enum.ts
+├── models.ts
+└── index.ts
 ```
 
-Open `books/book.service.ts`: `BookService` is a dependency-injection token with `getList`, `get`, `create`, `update` and `delete` methods. Their requests go through Core's `RestService`, which uses the application's API address, authentication and HTTP error handling. The generated DTOs describe the actual backend contract; do not maintain a second handwritten interface.
+Open `books/book.service.ts` and find `getList`. It calls Core’s `RestService`, so the request uses your application’s API address, authentication and HTTP error handling. The `books/index.ts` file lets the page import the service and types from `../proxy/books`.
 
 ## Read the first page
 
-The next chapter will use this call inside a Vue setup function:
+Replace `vue/src/pages/BooksPage.vue` with this temporary page. Use `inject` from Core to resolve `BookService` during setup, then call `getList` when Vue mounts the page.
 
-```ts
+```vue
+<template>
+  <AbpPage title="BookStore::Menu:Books">
+    <div class="card">
+      <div v-if="totalCount !== undefined" class="card-body">
+        {{ firstName }} ({{ totalCount }})
+      </div>
+    </div>
+  </AbpPage>
+</template>
+
+<script setup lang="ts">
+import { onMounted, ref } from 'vue';
 import { inject } from '@lsw-abpvue/core';
+import { AbpPage } from '@lsw-abpvue/components';
 import { BookService } from '../proxy/books';
 
 const books = inject(BookService);
-const firstPage = await books.getList({
-  skipCount: 0,
-  maxResultCount: 2,
-  sorting: 'name asc',
+const firstName = ref('');
+const totalCount = ref<number>();
+
+onMounted(async () => {
+  const page = await books.getList({
+    skipCount: 0,
+    maxResultCount: 1,
+    sorting: 'name asc',
+  });
+  firstName.value = page.items[0]?.name ?? '—';
+  totalCount.value = page.totalCount;
 });
+</script>
 ```
 
-`inject` here comes from Core, so it resolves an ABP service. `firstPage.items` contains up to two books; `firstPage.totalCount` counts all matching books, not just those two. The UI will pass query values from its paging and sorting state instead of hard-coding them.
+Open the browser’s **Network** panel and refresh `/books`. Select the `GET /api/app/book` request and inspect the query parameters.
 
-Keep generated files as generated files. When your backend contract changes, run `pnpm abpv proxy refresh --insecure` and update the page against the new types. The [proxy article](/guide/backend) explains generation settings and metadata in detail.
+- `skipCount: 0` starts at the first record.
+- `maxResultCount: 1` asks for at most one book.
+- `sorting: 'name asc'` orders books by name before paging.
 
-[← Create and run](./setup) · [Next: build the book list →](./book-list)
+Check the response. The name on the card should match `items[0].name`. The number in parentheses is `totalCount`. With the seed data, `items` contains one book and `totalCount` is greater than one.
+
+## Follow a book through the backend (optional) {#follow-a-book-through-the-backend}
+
+ABP exposes application services as HTTP controllers by convention. To trace `getList` back to C#, open the following projects under `aspnet-core/src`. Both names begin with `Acme.BookStore.`.
+
+### Application.Contracts
+
+Start with the `Books` folder.
+
+- `IBookAppService.cs` inherits the list, get, create, update and delete operations from `ICrudAppService`.
+- `BookDto.cs` describes a returned book. The list can display `authorName`, while a form can use `authorId` to select that author.
+- `CreateUpdateBookDto.cs` defines the five fields accepted on save. It takes the author’s ID. You’ll get the choices for that field from `AuthorService`.
+
+In the same project, open `BookStorePermissions.cs` in the `Permissions` folder to find the policy names for books and authors.
+
+### Application
+
+Open `BookAppService.cs` in the `Books` folder. The service sorts and pages the books, then adds author names. It also handles writes. Compare the generated methods with the **Book** operations in Swagger.
+
+- `getList(query)` and `create(input)` send GET and POST requests to `/api/app/book`.
+- `get(id)`, `update(id, input)` and `delete(id)` send GET, PUT and DELETE requests to `/api/app/book/{id}`.
+
+::: tip When the API changes
+Start the updated backend and run `pnpm abpv proxy refresh` in the Vue project. Keep your own code outside `src/proxy` so it survives regeneration. See [API proxies](/guide/backend) for details.
+:::
+
+Next, [connect a table and pager](./book-list) so readers can browse the rest of the catalogue.

@@ -22,9 +22,9 @@ pnpm abpv doctor --token "$ACCESS_TOKEN"
 | CORS | Check the responding API/auth host, exact browser origin and preflight response. |
 | Client/redirect | Compare frontend client/issuer/callback settings with the persisted OpenIddict client. |
 | Versions | Inspect installed frontend and actual backend/module versions. |
-| Proxy freshness | Review the regenerated-in-memory difference using recorded options. |
+| Outdated API proxies | Review differences between the installed proxies and those regenerated in memory with the saved options. |
 | Object-extension coverage | Inspect the named unsupported property, type and UI configuration. |
-| Released source | Remember local aliases can still select copied code after npm packages update. |
+| Local package source | After an npm update, aliases may still point to the [source copied into the project](./source-code). |
 
 [CLI diagnostics](/cli/#doctor) explains the command boundary. Browser callbacks, database seeding and production deployment still need their own verification.
 
@@ -53,9 +53,9 @@ A configuration file change does not necessarily update the client stored in the
 
 After authentication or tenant changes, inspect the freshly loaded application configuration: current user, tenant, granted policies, feature values and localization resources. Menu filtering and route authorization are separate. Check the module’s provider, lazy route, hosts and styles alongside its installed package.
 
-For PRO alternatives, register Account **or** Account Pro, Identity **or** Identity Pro, Tenant Management **or** SaaS. Check backend references and [module-specific prerequisites](/modules/), not just the npm list.
+Check the backend references against the [module catalog](/modules/). If menu items appear twice, check whether the open-source and Pro UIs are both registered for the same feature. See [module registration](/modules/manual-integration#registration).
 
-Unresolved localization keys need the correct resource and culture. Only Chat, File Management and CMS Kit Pro use the template's extra application texts. In frontend-only/manual integration, inspect `.abpvue/backend-localization/`, merge the selected JSON into the backend default resource and reload. For an OSS module, check its own backend resource and culture.
+If a label displays a resource key, check the resource name, key and active culture in the backend response. If you generated only the frontend or skipped backend configuration, check whether you need to [merge module translations manually](/modules/manual-integration#module-localization).
 
 ## A list, form or extension behaves incorrectly
 

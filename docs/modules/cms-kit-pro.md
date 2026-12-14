@@ -2,7 +2,7 @@
 
 ## Purpose and screens {#screens}
 
-CMS Kit Pro provides the following administration screens and settings. FAQ navigation follows group → section → question. Poll editors manage ordered options, while newsletter and feedback pages provide query/export workflows.
+CMS Kit Pro lets administrators organize FAQs by group, section and question, reorder poll options, and search and export newsletter subscriptions and feedback.
 
 | UI | Operations |
 | --- | --- |
@@ -17,7 +17,7 @@ CMS Kit Pro provides the following administration screens and settings. FAQ navi
 
 ## Integration {#integration}
 
-The CLI registers this module when it is selected during project creation. To add it manually, start with the [shared host](./manual-integration), install the following packages, and merge the registration below into that host.
+The CLI registers the modules you select. For [manual setup](./manual-integration), install the dependencies and register the module as shown below.
 
 ```bash
 pnpm add @lsw-abpvue/cms-kit-pro \
@@ -49,11 +49,11 @@ Opening the answer field loads Tiptap 3.35.2 (MIT) and DOMPurify 3.5.1 (Apache-2
 
 Markdown cannot represent every HTML detail. Converting an answer to Markdown and back can change custom styles and complex table layouts. For those answers, use Visual mode and review the formatting before saving.
 
-**Upgrading an existing app** requires the new toolbar labels. Merge the missing `CmsKitProUi:Editor*` entries from `templates/localization/cms-kit-pro/` into the backend's default application resource for each supported culture. Keep existing translations and restart the backend. See [module localization](./index#module-localization) for the CLI workflow.
+**Upgrading an existing app** requires the new toolbar labels. Merge the missing `CmsKitProUi:Editor*` entries from `templates/localization/cms-kit-pro/` into the backend's default application resource for each supported culture. Keep existing translations and restart the backend. See [module localization](./manual-integration#module-localization) for the CLI workflow.
 
-## Routes and keys {#routes-keys}
+## Routes and component keys {#routes-keys}
 
-| Route / surface | Component key | Use |
+| Route or location | Component key | Use |
 | --- | --- | --- |
 | `/cms/newsletters` | `CmsKitPro.Admin.NewsletterRecordList` | Newsletter records |
 | `/cms/polls` | `CmsKitPro.Admin.PollList` | Polls |
@@ -101,7 +101,7 @@ Markdown cannot represent every HTML detail. Converting an answer to Markdown an
 | Contact | `CmsKitPro.ContactEnable` | `CmsKitPro.Contact` |
 | URL forwarding | `CmsKitPro.UrlShortingEnable` | `CmsKitPro.UrlShorting` |
 
-A tenant feature is allowed when absent and disabled by case-insensitive false. Its global feature must be in the enabled set. API requests use `apis.CmsKitAdmin.url`.
+A missing tenant feature defaults to enabled. The value `false` disables it regardless of case. The matching global feature must also be enabled. API requests use `apis.CmsKitAdmin.url`.
 
 ### Page options
 
@@ -122,7 +122,7 @@ FAQ questions can be reordered with Up/Down. Notification-recipient settings are
 | PageFeedbackList | Columns/actions/toolbar; `PageFeedbackDto` |
 | ShortenedUrlList / ShortenedUrlModal | List + create/edit fields; `ShortenedUrlDto` |
 
-Keys in this table use the `CmsKitPro.Admin.` prefix. Pass `CmsKitProAdminConfigOptions` to `createCmsKitProAdminRoutes(options)`.
+The component keys in this table use the `CmsKitPro.Admin.` prefix. Pass `CmsKitProAdminConfigOptions` to `createCmsKitProAdminRoutes(options)`.
 
 The complete example changes the poll-results label while using `CMS_KIT_PRO_PAGE.execute('results', record)` to open the existing results view. Add `InspectPollResults` to the default application resource and pass `cmsPollOptions` to the route factory.
 

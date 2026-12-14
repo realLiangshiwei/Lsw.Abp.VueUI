@@ -4,21 +4,25 @@ import Example from "../../examples/ValidationExample.vue";
 
 # AbpFormField
 
-将控件连接到标签、提示和校验消息。
+将输入控件与标签、提示和校验消息关联起来。
 
 ## 体验组件
 
+留空邮箱并提交，修正邮箱后点击 **Reset**。观察字段提示何时出现和消失。
+
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
+
+::: details 查看示例源码
 
 <<< ../../examples/ValidationExample.vue
 
-提交空邮箱，修正后点击 Reset。表单持有值和校验，字段展示消息。
+:::
 
-## 连接默认插槽
+## 绑定输入控件
 
-把默认插槽的 id、describedBy、invalid 转发到输入控件。用 for 指定固定 id，或使用生成 id。required 显示标记，errors 接收本地化字符串，由调用者决定何时传入 touched 或提交后的错误。
+将默认插槽的 `id`、`describedBy` 和 `invalid` 分别绑定到输入控件的 `id`、`aria-describedby` 和 `invalid`。可以用 `for` 指定固定的 ID，也可以使用自动生成的 ID。禁用字段时，请在输入控件上绑定 `disabled`。
 
-label、hint、errors 插槽可定制相应区域，子控件显式绑定 disabled。[服务端校验](/zh/utilities/forms)将后端成员错误映射到字段，未匹配错误放在表单层。
+`required` 显示必填标记。表单负责校验，并决定在触碰字段或提交后何时将本地化错误传给 `errors`。通过 `label`、`hint` 和 `errors` 插槽定制各区域。[服务端校验](/zh/utilities/forms)介绍如何将后端错误关联到字段，并在表单中显示无法匹配的错误。
 
 <!-- component-contract:start -->
 

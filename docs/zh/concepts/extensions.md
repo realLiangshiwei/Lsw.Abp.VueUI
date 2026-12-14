@@ -1,35 +1,37 @@
 # 页面扩展
 
-贡献者通过稳定 key 与类型化选项配置可复用模块页面，添加列、字段和命令，同时保留模块流程。
+想在身份管理的用户列表中增加一列，或在编辑表单中增加一个字段，可以通过模块配置扩展页面，沿用原有的加载和保存逻辑。自己开发的业务页面可以直接修改 Vue 组件。
 
-示例使用教程中的 `BookStore` 本地化资源。`BookStore::Details` 对应后端资源 JSON 中的 `Details` 键；在其他应用中使用该应用的资源前缀，参阅[本地化](/zh/concepts/localization)。
+## 选择扩展点
+
+| 目标 | 配置项 |
+| --- | --- |
+| [添加表格列](/zh/customization/table-columns) | `entityPropContributors` |
+| [添加行操作](/zh/customization/entity-actions) | `entityActionContributors` |
+| [添加工具栏按钮](/zh/customization/toolbar-actions) | `toolbarActionContributors` |
+| [添加新建字段](/zh/customization/form-fields) | `createFormPropContributors` |
+| [添加编辑字段](/zh/customization/form-fields) | `editFormPropContributors` |
+
+每个配置项按组件键组织回调函数。模块的选项类型列出了支持的键。要改变整个页面结构，可以[包装或替换组件](/zh/customization/replacement)。
 
 ## 创建与编辑流程
 
 <DocsClip src="/media/customization/extension-workflow.webm" poster="/images/customization/extension-workflow.png" label="通过扩展工具栏创建记录，再从行操作编辑" :width="960" :height="620" />
 
-## 选择定制方式
+## 为用户列表添加列和操作
 
-| 任务 | 指南 |
-| --- | --- |
-| 添加表格列 | [列](/zh/customization/table-columns) |
-| 添加创建、编辑字段 | [字段](/zh/customization/form-fields) |
-| 添加行命令 | [实体操作](/zh/customization/entity-actions) |
-| 添加页面命令 | [工具栏](/zh/customization/toolbar-actions) |
-| 改页面结构 | [组件替换](/zh/customization/replacement) |
-
-应用自己的业务页可直接使用 Vue 列与回调；贡献者将这些选择公开给可复用模块的宿主。
-
-## 注册类型化选项
+以下示例为 `IdentityComponents.Users` 增加一列，优先显示姓名，姓名为空时显示用户名。行操作通过通知显示所选用户的用户名。
 
 <<< ../../examples/users-extension.ts
 
-将 identityOptions 传给已有 createIdentityRoutes。模块按默认项、受支持后端对象扩展、宿主贡献者的顺序组装，每个回调修改收到的有序列表。
+在注册身份管理路由时传入 `createIdentityRoutes(identityOptions)`。示例中的 `BookStore::SelectedUser` 对应后端 `BookStore` 资源中的 `SelectedUser` 键。请根据项目调整[本地化资源](./localization)。
 
-五类映射是 entityPropContributors、entityActionContributors、toolbarActionContributors、createFormPropContributors、editFormPropContributors，模块选项类型列出支持的 key。
+## 回调能访问哪些数据
 
-## 使用回调上下文
+- 列和行操作可以读取当前记录。
+- 表单字段可以读取初始记录。
+- 工具栏操作可以读取当前页的记录数组。
 
-属性、操作回调接收一行；表单回调接收初始记录；工具栏回调接收当前页数组。data.getInjected 解析当前服务与页面命令，单元格和字段组件各有 Vue props、模型契约。
+用 `data.getInjected` 获取服务或页面操作。自定义单元格和字段组件还可以通过 Vue 属性和模型接收值。
 
-删除、重排时使用稳定属性名或操作 text key。共用参考见[顺序与默认值](/zh/customization/extension-behavior)，后端附加字段见[对象扩展](/zh/customization/object-extensions)。
+模块先加载默认项，再应用支持的[后端对象扩展](/zh/customization/object-extensions)，最后执行应用注册的回调（贡献者）。回调可以修改收到的有序列表。移除或重排时，请用属性名或操作的 `text` 键定位目标，详见[顺序与默认值](/zh/customization/extension-behavior)。

@@ -4,21 +4,25 @@ import Example from "../../examples/SpinnerExample.vue";
 
 # AbpSpinner
 
-在正在加载的内容旁显示不确定进度。
+在请求尚未完成时显示加载指示器。
 
 ## 体验组件
 
+点击 **Toggle loading**，观察加载图标和文字的变化。
+
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
+
+::: details 查看示例源码
 
 <<< ../../examples/SpinnerExample.vue
 
-页面控制指示器可见性，并为内容设置 aria-busy。
+:::
 
-## 标签与位置
+## 显示加载状态
 
-提供具体 label，size 调整外观。从请求状态派生可见性，完成后展示内容、空状态或错误。
+用 `label` 说明正在加载的内容，用 `size` 调整图标大小。根据请求状态控制指示器的显示，并在内容区域设置 `aria-busy`。请求结束后显示数据、空状态或错误提示。
 
-按钮命令使用 AbpButton loading，将进度与禁用组合。[请求生命周期](/zh/utilities/requests)说明取消。
+按钮提交时，可使用 [AbpButton](./button) 的 `loading` 同时显示进度并禁用点击。取消请求的做法见[请求生命周期](/zh/utilities/requests)。
 
 <!-- component-contract:start -->
 

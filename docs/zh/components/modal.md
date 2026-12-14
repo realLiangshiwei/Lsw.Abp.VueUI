@@ -4,30 +4,38 @@ import Example from "../../examples/ModalExample.vue";
 
 # AbpModal
 
-以受控可见性与取消保护呈现聚焦编辑任务。
+用 `v-model:visible` 控制对话框的显示和关闭。用户取消编辑时，对话框会询问是否放弃未保存的修改。
 
 ## 体验组件
 
+点击 **Edit title** 修改标题，尝试点击 **Cancel** 或按 `Escape`，再试试 **Save**。示例用 `AbpConfirmHost` 显示确认提示。
+
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
+
+::: details 查看示例源码
 
 <<< ../../examples/ModalExample.vue
 
-编辑值后尝试取消、Escape 和保存。隔离示例自带确认宿主。
+:::
 
-## 取消与完成任务
+## 取消与保存
 
-| 路径                             | 行为           |
-| -------------------------------- | -------------- |
-| 标题、Escape、背景、页脚 close() | 请求受保护取消 |
-| busy 时用户关闭                  | 被阻止         |
-| dirty 时用户关闭                 | 询问放弃       |
-| 设置 visible false               | 应用控制关闭   |
+取消按钮应调用 `footer` 插槽提供的 `close()`。保存成功后，直接将 `visible` 设为 `false`。
 
-取消使用页脚 close，保存成功直接改变可见性。为自定义、外部状态绑定 dirty，保存时绑定 busy；原生 input、change 也会被跟踪。
+| 操作或状态                                                 | 对话框行为             |
+| ---------------------------------------------------------- | ---------------------- |
+| 点击标题栏关闭按钮、点击遮罩、按 `Escape` 或调用 `close()` | 检查是否允许取消       |
+| `busy` 为 `true`                                           | 阻止用户关闭对话框     |
+| 有未保存的修改                                             | 默认询问是否放弃修改   |
+| 应用将 `visible` 设为 `false`                              | 直接关闭，跳过取消确认 |
+
+保存期间将 `busy` 设为 `true`。对话框会跟踪内容区域的原生 `input` 和 `change` 事件。自定义控件或外部状态的改动可通过 `dirty` 传入。
 
 ## 布局与事件
 
-size 默认 md，sm、lg、xl、centered 调整布局。header 为对话框命名，也可提供 ariaLabel。init 每次打开在插入前触发，appear、disappear 报告可见性，主题管理焦点。[模态表单](/zh/utilities/modals)提供完整请求。
+`size` 默认为 `md`，也可选 `sm`、`lg` 或 `xl`。使用 `centered` 垂直居中。用 `header` 插槽提供标题，没有标题时设置 `ariaLabel`。
+
+每次打开时，对话框在插入页面前触发 `init`。`appear` 和 `disappear` 分别通知打开和关闭，焦点由主题管理。完整的保存请求见[模态表单](/zh/utilities/modals)。
 
 <!-- component-contract:start -->
 

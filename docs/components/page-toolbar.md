@@ -4,34 +4,48 @@ import Example from "../examples/ui-extension-workspace.vue";
 
 # AbpPageToolbar
 
-Display the toolbar actions contributed to a reusable page.
+`AbpPageToolbar` displays the toolbar actions a module registers for the current page.
 
 ## Try it
 
+Click **New item** to open the editor. Save the new record and check the updated list.
+
 <ClientOnly><DocsDemo :example="Example" note="This example only changes local in-memory records; reloading resets them." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/ui-extension-workspace.vue
 
-New resolves the scoped page command and opens the editor.
+:::
 
 ## Action data and rendering
 
-Data defaults to an empty array and represents current-page records in PropData.record. Use a page selection token/state for selected-id operations. GetInjected resolves scoped commands.
+The `data` prop defaults to an empty array. Pass the current page of records so actions can read them through `PropData.record`. For bulk actions, read selected IDs from the page’s selection state or use `getInjected` to resolve a page-scoped selection token or command.
 
-Text is stable identity and displayText changes the label. Component receives action data for richer controls; the action slot receives action/data for a local override. Custom controls wire their own interaction. Permission/visible filter actions; commands own busy and refresh. See [toolbar customization](/customization/toolbar-actions).
+| Task                     | Approach                                                                          |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| Change a button label    | Keep `text` as the stable identifier and set `displayText` for the label          |
+| Control visibility       | Use `permission` to check access and `visible` to evaluate the current conditions |
+| Reuse a custom control   | Set `component` on the action. The component receives action data through `data`  |
+| Customize this page only | Use the `action` slot, which receives `action` and `data`                         |
+
+Custom controls handle their own interaction events. The command manages the busy state and refreshes the list. See [toolbar customization](/customization/toolbar-actions).
 
 ## Connect the backend
 
-Install [the teaching catalogue backend](/development/example-backend), then register the extension provider and page below. The normal application layout supplies feedback hosts.
+Follow the [example backend guide](/development/example-backend) to add the book catalogue service. Register `catalogExtensions` at application startup and add `CatalogModulePage.vue` to the router. The default application layout already provides toast and confirmation hosts.
 
-<details>
-<summary>Complete service-backed example</summary>
+::: details View backend integration source
+
+`catalog-extensions.ts`
 
 <<< ../examples/catalog-extensions.ts
 
+`CatalogModulePage.vue`
+
 <<< ../examples/CatalogModulePage.vue
 
-</details>
+:::
 
 <!-- component-contract:start -->
 

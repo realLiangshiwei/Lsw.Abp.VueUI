@@ -4,21 +4,31 @@ import Example from "../examples/PaginationExample.vue";
 
 # AbpPagination
 
-Bind a zero-based page and page size to a server query.
+Update a server query from the pager. Visible page numbers start at 1 and the bound index starts at 0.
 
 ## Try it
 
+Go to page 2 and change the page size. Watch how `skipCount` and `maxResultCount` change.
+
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/PaginationExample.vue
 
-Change page/size and compare the request offsets. Visible page numbers start at 1.
+:::
 
-## Connect the list
+## Bind the list query
 
-Bind page to list.page.value, pageSize to list.maxResultCount.value and total to the returned totalCount. Enable showSizeSelector for the size dropdown and use positive pageSizes accepted by the endpoint.
+| Prop       | Binding                        | Meaning            |
+| ---------- | ------------------------------ | ------------------ |
+| `page`     | `list.page.value`              | Current page index |
+| `pageSize` | `list.maxResultCount.value`    | Records per page   |
+| `total`    | `totalCount` from the response | Total record count |
 
-The caller renders any record-range sentence; ExtensibleTable includes its own summary/pager. After deleting the last row on a page, the page command selects a valid remaining page. See [lists](/utilities/lists).
+Enable `showSizeSelector` to show the page size menu. Supply positive integers accepted by the API in `pageSizes`.
+
+Render the current record range on the page if needed. [ExtensibleTable](./extensible-table) includes the range and pager. After deleting the last row on a page, select a valid remaining page. See [list queries](/utilities/lists).
 
 <!-- component-contract:start -->
 

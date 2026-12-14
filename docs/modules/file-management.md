@@ -2,19 +2,23 @@
 
 ## Purpose and screens {#screens}
 
-File Management provides folder navigation, grid/list browsing, uploads, downloads, sharing and resource permissions. The directory tree and content are separate cards; the page breadcrumb identifies the module and folder links identify the current location.
+Users can browse folders in a grid or list, upload, download and share files, and set access permissions for individual resources.
+
+The folder tree and contents appear in separate cards. The page breadcrumb identifies the module, and folder links show the current location.
 
 <DocsImage src="/images/file-management.png" alt="VueDemo file workspace with example data" :width="1440" :height="1000" />
 
 ### Upload dialog
 
-Choose or drop files, edit names and confirm replacement of existing names before upload. Progress counts completed files. Pause finishes the current file before stopping; Cancel aborts the current request. If a result is unknown, use Refresh to review the destination before continuing.
+Select or drop files, rename them if needed and confirm whether to replace existing files with the same name.
+
+Progress counts completed files. **Pause** waits for the current file to finish. **Cancel** stops the current request. If the result is unclear, refresh the destination folder before continuing.
 
 <DocsImage src="/images/file-upload.png" alt="VueDemo upload dialog with example data" :width="1440" :height="1000" />
 
 ## Integration {#integration}
 
-The CLI registers this module when it is selected during project creation. To add it manually, start with the [shared host](./manual-integration), install the following packages, and merge the registration below into that host.
+The CLI registers the modules you select. For [manual setup](./manual-integration), install the dependencies and register the module as shown below.
 
 ```bash
 pnpm add @lsw-abpvue/file-management \
@@ -42,11 +46,11 @@ const routes = [
 ];
 ```
 
-The package uses selected `FileManagementUi:*` texts. The CLI merges them when this module is selected; manual delivery is covered by [module localization](./index#module-localization).
+The CLI merges the `FileManagementUi:*` translations when you select this module. To add them manually, see [module localization](./manual-integration#module-localization).
 
-## Routes and keys {#routes-keys}
+## Routes and component keys {#routes-keys}
 
-| Route / surface | Component key | Use |
+| Route or location | Component key | Use |
 | --- | --- | --- |
 | `/file-management` | `FileManagement.FolderContentComponent` | Content surface inside the file workspace |
 | `?directory=<id>` | — | Select a folder; omitted selects root |
@@ -68,7 +72,7 @@ Workspace access requires sign-in, matching session/application tenant and the m
 | Share file | `FileManagement.FileDescriptor.Share` | — |
 | Manage directory / file permissions | `FileManagement.DirectoryDescriptor.ManagePermissions` / `FileManagement.FileDescriptor.ManagePermissions` | — |
 
-The resource alternative is joined with OR. At the root there is no parent `canAdd`, so creation uses the corresponding Create policy. Folder selection updates browsing; an opened upload keeps its captured destination.
+An action is available when either the policy or the resource capability allows it. At the root, no parent folder supplies `canAdd`, so creation requires the corresponding `Create` policy. Changing folders leaves the destination of an open upload dialog unchanged.
 
 ### Settings, features and UI options
 
@@ -89,4 +93,4 @@ The example adds an Upload Here action. Add its `UploadHere` text to the default
 
 <<< ../examples/pro-file-workspace-actions.ts
 
-`canCreate(true)` reads the current access conditions and `openUpload()` opens the existing queue. Row actions can use `can(action, record)`, `open(record)`, `openDialog(...)` and `remove(record)`. Whole-content replacements use the component key in the route table.
+`canCreate(true)` checks current access and `openUpload()` opens the existing upload queue. Row actions can use `can(action, record)`, `open(record)`, `openDialog(...)` and `remove(record)`. To replace the entire content area, use the component key in the route table.

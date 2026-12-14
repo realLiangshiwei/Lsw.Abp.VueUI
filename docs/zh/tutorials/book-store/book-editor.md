@@ -1,55 +1,66 @@
 # 4. 新建与编辑图书
 
-列表已经可以读取图书。现在添加模态表单，用它新建一本书，也能重新打开已有图书进行编辑。同一个编辑器组件处理这两种操作。
+在[图书列表](./book-list)上方加入 **New book** 按钮，在每一行加入 **Edit** 按钮。两个按钮共用同一张表单。我们会用它录入一本书、修改价格，再确认改动已经保存。
 
 ## 添加编辑器组件
 
-创建 `vue/src/components/BookEditor.vue`，内容如下：
+在 `vue/src/components` 中新建 `BookEditor.vue`。如果还没有这个目录，先创建目录，再复制下面的完整代码。
 
+::: details 展开 BookEditor.vue 完整代码
 <<< ../../../examples/book-store/components/BookEditor.vue
+:::
 
-编辑器拥有自己的模态框、选中记录、表单值和保存请求。页面通过公开的 `open()` 打开它，并在收到 `saved` 事件后刷新列表。
-
-本章使用已初始化的管理员，暂时不启用 `enforcePermissions`。下一章会开启它，并为页面操作应用对应策略。后端从始至终都会检查每个请求的权限。
+先看文件末尾的 `open` 方法。它会通过 `AuthorService` 加载可选作者。新建图书时，表单会重置为空值。传入已有记录时，编辑器会同时请求作者列表和 `books.get(record.id)`，再把保存过的值填入表单。
 
 ## 理解五个字段
 
-后端的 `CreateUpdateBookDto` 要求 `name`、`authorId`、`type`、`publishDate` 和 `price`。新建时重置这五个字段，编辑时从 `books.get(id)` 的结果映射它们，不会把表格行原样发回后端。
+新建和编辑图书时都要提交 `CreateUpdateBookDto`。对照 `useAbpForm` 中的控件，看看这五个字段分别提交什么值。
 
-| 字段     | 控件              | 发给 API 的值             |
-| -------- | ----------------- | ------------------------- |
-| 书名     | `AbpInput`        | 必填文本，最多 128 个字符 |
-| 作者     | `AbpSelect`       | 所选作者的 GUID           |
-| 类型     | `AbpSelect`       | 生成的数值型 `BookType`   |
-| 出版日期 | `AbpDatePicker`   | `YYYY-MM-DD` 日期字符串   |
-| 价格     | 数值型 `AbpInput` | 数值，本界面提供非负反馈  |
+| 字段 | 控件 | 提交给 API 的值 |
+| --- | --- | --- |
+| `name` | `AbpInput` | 书名，必填，最多 128 个字符 |
+| `authorId` | `AbpSelect` | 所选作者的 ID |
+| `type` | `AbpSelect` | `BookType` 的数值 |
+| `publishDate` | `AbpDatePicker` | `YYYY-MM-DD` 格式的日期 |
+| `price` | 数字输入框 `AbpInput` | 价格，数值类型 |
 
-这套后端已经包含作者和图书作者关系。`open()` 从 `AuthorService` 读取种子作者，编辑时并行读取完整图书。作者选择器显示 `name`，提交 `id`。教程的小数据集能放在这次查询的一页中；正式应用的作者目录应采用分页查询，避免无限增长的下拉列表。
+作者下拉框显示姓名。示例中的作者很少，一次请求就能取完。作者较多时，可以改用支持分页的作者选择器。
 
-客户端价格规则是本界面的选择。生成后端价格属性上的 `[Required]` 不会约束非负；如果它是领域规则，需要在服务端补上相应校验。
-
-`form.controls.name.value` 是可写的控件值；`form.reset(...)` 还会建立未修改的初始状态。`form.validate()` 展示错误并阻止无效请求。字段从 `AbpFormField` 获取生成的 id 与错误描述关联。完整控件模型见[表单专题](/zh/utilities/forms)。
+表单会拦截负数。后端的 `[Required]` 不限制最小值，如果业务上要求价格非负，还要在服务端校验。
 
 ## 将页面连接到编辑器
 
-将 `vue/src/pages/BooksPage.vue` 替换为：
+将 `vue/src/pages/BooksPage.vue` 替换为下面的文件。本章继续使用开发管理员账号。后端已经在检查权限，下一章再启用编辑器的 `enforcePermissions` 选项。
 
+::: details 展开 BooksPage.vue 完整代码
 <<< ../../../examples/book-store/pages/BooksPageEditor.vue
+:::
 
-工具栏不传记录，调用 `editor.open()` 新建；行内 **Edit** 按钮传入图书，编辑器会先加载详情、重置表单，再打开模态框。Vue 3.5 的 `useTemplateRef` 提供带类型的组件实例。
+在表格和分页器下方找到这一行。
 
-保存时，编辑器先收窄可为空的日期、类型和价格，再构造 `CreateUpdateBookDto`。存在选中图书 id 时调用 `update(id, input)`，新书则调用 `create(input)`。只有成功才关闭模态框、显示成功提示并发出 `saved`；父页面随后调用 `list.get()` 获取新数据。
+```vue
+<BookEditor ref="editor" @saved="list.get()" />
+```
 
-失败时保留草稿。`useServerValidation(form)` 会将后端成员错误关联到控件。应用已有的 HTTP 错误处理器负责报告请求失败，编辑器无需再弹一次通用错误。
+页面通过 Vue 的 `useTemplateRef('editor')` 访问编辑器公开的 `open` 方法。点击 **New book** 时调用 `open()`，点击 **Edit** 时调用 `open(row)`。
 
-取消按钮使用模态框插槽提供的 `close()`，配合 `:dirty="form.dirty"`，在丢弃修改前询问用户。保存成功则直接关闭，因为已经没有未保存内容。完整机制见[模态框专题](/zh/utilities/modals)。
+点击 **Save** 时，`form.validate()` 会先校验表单。新建图书时，编辑器调用 `create(input)`，编辑已有图书时调用 `update(id, input)`。保存成功后，编辑器关闭弹窗、显示成功提示并触发 `saved` 事件。上面的事件处理函数会重新加载**第一页**。
 
 ## 创建第一本书
 
-点击 **New book**，输入 `Learning Vue with ABP`，选择种子作者、类型和出版日期，价格填写 `29.90`。保存后模态框关闭，表格重新加载。通过 **Edit** 打开这本书，修改价格后再次保存。刷新浏览器，值仍然存在，因为数据已经保存在后端。
+1. 点击 **New book**。书名填写 `Learning Vue with ABP`，选择作者、类型和出版日期，价格填 `29.90`。
+2. 点击 **Save**，确认出现成功提示。新书会按当前排序出现在列表里。如果第一页没有，可以增大每页条数或翻页查找。
+3. 点击这本书所在行的 **Edit**，确认作者和日期已选中。将价格改为 `24.90`，再次保存。
+4. 刷新浏览器，重新找到这本书，确认显示的仍是修改后的价格。
 
-<DocsImage src="/images/tutorials/book-store/book-editor.png" alt="使用可复用编辑器新建图书" :width="1440" :height="1000" />
+<DocsImage src="/images/tutorials/book-store/book-editor.png" alt="图书编辑器中的书名、作者、类型、出版日期和价格字段" :width="1440" :height="1000" />
 
-也可以留空书名查看字段反馈，或修改一个值后点击取消，体验丢弃确认。这些都是同一个真实表单的行为，并非独立演示页面。
+再次点击 **Edit**，清空书名后点击 **Save**。书名下方应该出现错误提示，**Network（网络）** 面板中应该没有新的保存请求。点击 **Cancel**，确认放弃修改。
 
-[← 图书列表](./book-list) · [下一章：删除与权限 →](./permissions)
+::: details 编辑器如何处理校验错误和未保存的修改
+每个输入框都会更新对应的控件值，例如 `form.controls.name.value`。`AbpFormField` 将输入框与错误提示关联起来。如果后端拒绝保存，弹窗会保留草稿，`useServerValidation(form)` 会将字段错误关联到对应控件。详见[表单](/zh/utilities/forms)。
+
+`form.reset(...)` 会记录表单的初始值。点击 **Cancel** 时，弹窗的 `close()` 会检查 `form.dirty`，有改动时才会询问是否放弃。详见[模态框行为](/zh/utilities/modals)。
+:::
+
+先保留这本新书。接下来[加入删除操作和权限控制](./permissions)，看看读者登录后能做哪些操作。

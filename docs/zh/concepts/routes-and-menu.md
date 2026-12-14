@@ -54,7 +54,7 @@ const identityRoute = lazyRoutes('/identity', () =>
 
 启动时保留模块配置提供者，页面延迟加载。lazyRoutes 使用通配占位记录，使 /identity/users 等冷启动深链接可以先加载模块，再添加真实记录、移除占位记录并重新解析同一 URL。
 
-同一模块前缀只注册一次，同时注册对应 OSS/PRO 工厂或重复占位记录会使选项和路由归属不明确。CLI 会选择兼容注册，手工集成也要保持互斥。
+每个模块前缀只注册一次。例如，身份管理和身份管理 Pro 共用同一个前缀，请只注册其中一个路由工厂。CLI 会处理这些选择，手动接入时请按[模块注册规则](/zh/modules/manual-integration#registration)检查路由。
 
 ## 导航树身份与修改
 

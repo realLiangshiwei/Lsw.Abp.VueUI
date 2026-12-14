@@ -4,21 +4,27 @@ import Example from "../../examples/ToggleExample.vue";
 
 # AbpToggle
 
-复选框用于包含或接受，开关用于设置，单选用于少量互斥选择。
+使用复选框、开关或单选按钮输入选项。
 
 ## 体验组件
 
+切换 **Allow borrowing** 和 **Accept the terms**，再修改 **Delivery**。前两个控件返回布尔值，单选组返回选中项的值。
+
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
+
+::: details 查看示例源码
 
 <<< ../../examples/ToggleExample.vue
 
-复选框和开关更新布尔值，单选更新所选项值。
+:::
 
-## 值与标签
+## 选项与标签
 
-默认 variant 为 checkbox。提供 label 或 aria-label，单选组需要有意义的组名称；标签是已本地化文本。indeterminate 表达部分选中外观，实际 id 集合由页面持有。
+`variant` 默认为 `checkbox`，还可以使用 `switch` 或 `radio`。传入本地化后的 `label`，或用 `aria-label` 提供名称。为单选组设置能说明用途的组名。
 
-用 disabled、readonly 表达编辑状态，invalid 表达字段错误。必须接受的复选框使用要求 true 的校验器，Validators.required 接受已定义的 false，见[校验](/zh/utilities/forms)。
+`indeterminate` 只表示部分选中的外观，已选记录的 ID 仍由页面维护。用 `disabled`、`readonly` 控制编辑状态，`invalid` 标记错误。
+
+要求用户必须勾选时，使用明确检查值为 `true` 的校验器。`Validators.required` 会接受布尔值 `false`。详见[表单校验](/zh/utilities/forms)。
 
 <!-- component-contract:start -->
 

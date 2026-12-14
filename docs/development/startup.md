@@ -29,7 +29,7 @@ This order prevents an authenticated route or menu from using anonymous/other-te
 
 Use `provideAppInitializer` for ordered service work and `provideAppSetup` for integrations that need the Vue app. Both may return Promises, but resolve injected dependencies synchronously before awaiting. The `setup(app, injector)` option runs before initializers; use it only for prerequisites that must already exist then. `provideAppSetup` runs after them.
 
-Provider order has two meanings: a later ordinary provider replaces an earlier one, while multi providers such as initializers append. Register intentional navigation/service overrides after defaults. Setting Management must precede contributions that need its tab registry, including Feature Management and selected PRO settings.
+For a regular provider, the last registration for a token wins. Multi-providers such as initializers accumulate in registration order. Place navigation and service overrides after the defaults. Register Setting Management before Feature Management and any Pro modules that use its settings tab registry.
 
 ## Skipping built-in initialization
 

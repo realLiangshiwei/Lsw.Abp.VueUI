@@ -2,7 +2,7 @@
 
 ## Purpose and screens {#screens}
 
-Account Pro provides commercial account pages, profile security and administrator settings. Use it instead of the OSS Account registration.
+Account Pro adds two-factor authentication, linked accounts and session management. Users can review their security logs, and administrators can configure sign-in methods and security settings.
 
 | Area | Available UI |
 | --- | --- |
@@ -16,7 +16,7 @@ Account Pro provides commercial account pages, profile security and administrato
 
 ## Integration {#integration}
 
-Install in the [shared host](./manual-integration). The public and administrator entries belong to the same npm package. This complete registration supplies public account routes and the settings page.
+Install these dependencies in the [host application](./manual-integration) and replace the open-source Account registration with Account Pro. The public pages and administrator settings share an npm package. Register them separately or together as shown below.
 
 ```bash
 pnpm add @lsw-abpvue/account-pro \
@@ -33,11 +33,11 @@ pnpm add @lsw-abpvue/account-pro \
 | Administrator settings only | `provideSettingManagementConfig()` + `provideAccountProAdminConfig()` + settings route |
 | Both | Use the complete example above; reuse the existing settings registration |
 
-The public config installs Pro profile tabs. In Code + PKCE mode, login opens the authorization server; local credential mode uses the Vue challenge pages.
+The public configuration adds the Pro profile tabs. In the authorization code flow with PKCE, the authorization server handles sign-in. In local credential mode, Vue pages guide users through sign-in challenges.
 
-## Routes and keys {#routes-keys}
+## Routes and component keys {#routes-keys}
 
-| Route / surface | Component key | Use |
+| Route or location | Component key | Use |
 | --- | --- | --- |
 | `/account/login` | `Account.LoginComponent` | Login |
 | `/account/register` | `Account.RegisterComponent` | Register |
@@ -63,7 +63,7 @@ The public config installs Pro profile tabs. In Code + PKCE mode, login opens th
 | --- | --- |
 | `AbpAccount.SettingManagement` | Administrator account settings |
 
-Personal profile, logs and sessions require sign-in. The administrator category is hidden in a tenant with `multiTenancy.userSharingStrategy === 1`. Tenant CAPTCHA/external-provider controls follow the capabilities returned by that backend.
+Users must sign in to view their profiles, logs and sessions. Tenants with `multiTenancy.userSharingStrategy === 1` cannot see the administrator account settings. The backend determines which CAPTCHA and external sign-in options a tenant can configure.
 
 ### Settings, features and UI options
 
@@ -104,6 +104,8 @@ Replace the existing public config call with this provider. Substitute the tenan
 
 ### A custom local-login page
 
-`AccountAuthFlowService` exposes `login`, `verify`, `recover`, `changePassword`, `clear` and the computed `challenge`. A recognized challenge lasts ten minutes and is cleared when identity/tenant changes. The adapter maps steps to existing pages; call it in setup and navigate when a method returns a path. If a continuation returns undefined with no active session, start login again.
+`AccountAuthFlowService` exposes `login`, `verify`, `recover`, `changePassword`, `clear` and the computed property `challenge`. The service keeps recognized challenges for ten minutes and clears them when the user or tenant changes.
+
+The adapter below maps verification steps to existing pages. Call it in `setup` and navigate when a method returns a path. If the next step returns `undefined` without an active session, restart sign-in.
 
 <<< ../examples/pro-account-challenges.ts

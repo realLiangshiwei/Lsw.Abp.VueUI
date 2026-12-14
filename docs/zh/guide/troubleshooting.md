@@ -22,9 +22,9 @@ pnpm abpv doctor --token "$ACCESS_TOKEN"
 | CORS | 检查实际响应的 API 或认证宿主、浏览器精确来源与预检。 |
 | 客户端与回调 | 对照前端 client、issuer、callback 与数据库 OpenIddict 客户端。 |
 | 版本 | 检查已安装前端与实际后端、模块版本。 |
-| 代理新鲜度 | 使用已记录选项，检查内存重新生成差异。 |
+| API 代理是否过期 | 检查 CLI 使用原选项重新生成的结果与现有代理之间的差异。 |
 | 对象扩展覆盖 | 检查报告中不支持的属性、类型与 UI 配置。 |
-| 已释放源码 | npm 包升级后，本地别名仍可能选择复制代码。 |
+| 本地包源码 | 升级 npm 包后，导入路径可能仍指向[复制到项目中的源码](./source-code)。 |
 
 [CLI 诊断](/zh/cli/#doctor)说明命令边界。浏览器回调、数据库初始化和生产部署仍需分别验证。
 
@@ -53,9 +53,9 @@ pnpm abpv doctor --token "$ACCESS_TOKEN"
 
 认证或租户变化后，检查新加载应用配置中的用户、租户、已授予权限、功能值与本地化资源。菜单过滤与路由授权分开处理。同时检查模块包、provider、懒路由、宿主及样式是否已经接入。
 
-PRO 替代模块只注册一套：Account **或** Account Pro，Identity **或** Identity Pro，Tenant Management **或** SaaS。检查后端引用与[各模块前提](/zh/modules/)，不只检查 npm 清单。
+对照[模块目录](/zh/modules/)检查后端引用。若菜单重复，请检查同一功能是否同时注册了开源和 Pro 两套界面，详见[模块注册规则](/zh/modules/manual-integration#registration)。
 
-未解析 key 要检查资源与文化。仅 Chat、File Management、CMS Kit Pro 使用模板额外应用文案。纯前端或手工集成时检查 `.abpvue/backend-localization/`，将选中 JSON 合并到后端默认资源并重载。OSS 模块检查其自己的后端资源与文化。
+如果界面直接显示资源键，先核对后端返回的资源名、键名和当前语言。只生成前端或跳过了后端配置时，请检查是否需要[手动合并模块文案](/zh/modules/manual-integration#module-localization)。
 
 ## 列表、表单或扩展行为异常
 

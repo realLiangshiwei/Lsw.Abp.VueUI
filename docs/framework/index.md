@@ -1,30 +1,41 @@
 # Framework
 
-Framework topics explain the services and UI features used by applications and module pages. Read the [BookStore tutorial](/tutorials/) for a guided project, or choose a topic below for a specific task.
+Find the framework services and UI features you need by task. New to ABP Vue UI? [Get started](/guide/what-is-this#start) or work through the [BookStore tutorial](/tutorials/).
 
 ## Fundamentals
 
-Start with [project structure](/development/structure), [startup](/development/startup) and [configuration](/guide/configuration). [Dependency injection](/concepts/dependency-injection) explains service registration and scope; [services and composables](/development/common-tasks) shows how application code consumes them.
-
-[Authentication](/guide/authentication), [permissions](/concepts/permissions) and [localization](/concepts/localization) cover the shared ABP features.
+| Task | Topics |
+| --- | --- |
+| Manage access | [Authentication](/guide/authentication), [Permissions](/concepts/permissions), [Routes and menus](/concepts/routes-and-menu) |
+| Read session data | [Current user](/core/current-user), [Multi-tenancy](/core/multi-tenancy), [Application state](/concepts/state) |
+| Localize the UI | [Localization](/concepts/localization), [Dates and time zones](/utilities/dates), [Page titles](/core/title-strategy) |
 
 ## Client services
 
 | Task | Topics |
 | --- | --- |
-| Read session and backend configuration | [Application state](/concepts/state), [current user](/core/current-user), [multi-tenancy](/core/multi-tenancy) |
-| Call an API | [HTTP](/core/http), [typed proxies](/guide/backend), [errors](/core/http-errors), [request lifecycle](/utilities/requests) |
-| Read settings and features | [Settings and features](/core/settings-features), [global features](/core/global-features) |
-| Coordinate application behavior | [Events](/core/event-bus), [dates](/utilities/dates), [platform services](/utilities/platform) |
+| Call an API | [Generate proxies](/guide/backend), [HTTP requests](/core/http), [Error handling](/core/http-errors), [Request lifecycle](/utilities/requests) |
+| Check configuration | [Settings and features](/core/settings-features), [Global features](/core/global-features) |
+| Handle events and browser APIs | [Application events](/core/event-bus), [Platform services](/utilities/platform) |
 
 ## UI development
 
-[Routes and menus](/concepts/routes-and-menu) and [document titles](/core/title-strategy) connect pages to navigation. Use [lists](/utilities/lists), [forms](/utilities/forms) and [modal forms](/utilities/modals) to build a page, then add [notifications](/utilities/notifications) or [page alerts](/utilities/page-alerts).
-
-The [page generator](/guide/crud-page) can create a starting page from backend metadata. [Component guides](/components/) provide interactive examples and API tables.
+| Task | Topics |
+| --- | --- |
+| Build a page | [Page generator](/guide/crud-page), [Component examples and APIs](/components/) |
+| Display and edit data | [List queries](/utilities/lists), [Forms and validation](/utilities/forms), [Modal forms](/utilities/modals) |
+| Show feedback | [Notifications](/utilities/notifications), [Page alerts](/utilities/page-alerts) |
 
 ## Modules and customization
 
-[Application modules](/modules/) document ready-made screens and their integration. [Customization](/concepts/extensions) covers changing their columns, actions and fields; [themes](/concepts/themes) covers appearance and layout.
+| Task | Topics |
+| --- | --- |
+| Adapt a module | [Application modules](/modules/), [Page extensions](/concepts/extensions), [Themes](/concepts/themes) |
+| Build a reusable module | [Module development](/development/module-development), [Package dependencies](/concepts/packages) |
 
-To publish your own UI package, follow [module development](/development/module-development) and [package dependencies](/concepts/packages).
+## Application startup and services {#application-startup}
+
+| Task | Topics |
+| --- | --- |
+| Follow application startup | [Project structure](/development/structure), [Application startup](/development/startup), [Runtime configuration](/guide/configuration) |
+| Register and use services | [Dependency injection](/concepts/dependency-injection), [Services and composables](/development/common-tasks) |

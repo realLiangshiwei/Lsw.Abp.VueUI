@@ -1,117 +1,121 @@
 <template>
-  <div
-    class="theme-looks"
-    :class="{ 'is-visible': visible }"
-    :data-mode="isDark ? 'dark' : 'light'"
-    :aria-hidden="!visible"
-  >
-    <div
-      v-for="appearance in appearances"
-      :key="appearance.id"
-      class="theme-appearance"
-      :class="`theme-appearance--${appearance.id}`"
-      :aria-label="appearance.label"
-    >
-      <div class="application-preview">
-        <aside class="app-sidebar">
-          <div class="app-brand">
-            <span class="brand-symbol"><i /><i /><i /></span><strong>BookStore</strong>
+  <div class="theme-appearance" :class="`theme-appearance--${appearance}`">
+    <div class="application-preview">
+      <aside class="app-sidebar">
+        <div v-if="glass" class="window-controls"><i /><i class="bi bi-layout-sidebar" /></div>
+        <div v-else class="app-brand">
+          <span class="brand-symbol"><i /><i /><i /></span><strong>BookStore</strong>
+        </div>
+        <div class="app-navigation">
+          <strong v-if="glass">BookStore</strong>
+          <div class="nav-item">
+            <i class="bi bi-house-door" /><span>{{ t.home }}</span>
           </div>
-          <div class="app-navigation">
-            <div class="nav-item">
-              <i class="bi bi-house-door" /><span>{{ t.home }}</span>
-            </div>
-            <div class="nav-item">
-              <i class="bi bi-book" /><span>{{ t.books }}</span>
-            </div>
-            <div class="nav-section">
-              <i class="bi bi-gear" /><span>{{ t.administration }}</span
-              ><i class="bi bi-chevron-down" />
-            </div>
-            <div class="nav-item nav-item--child">
-              <i class="bi bi-person-badge" /><span>{{ t.identity }}</span>
-            </div>
-            <div class="nav-item nav-item--nested">
-              <span>{{ t.roles }}</span>
-            </div>
-            <div class="nav-item nav-item--nested is-selected">
-              <i class="bi bi-people" /><span>{{ t.users }}</span>
-            </div>
-            <div class="nav-item">
-              <i class="bi bi-buildings" /><span>{{ t.tenants }}</span>
-            </div>
-            <div class="nav-item">
-              <i class="bi bi-sliders" /><span>{{ t.settings }}</span>
-            </div>
+          <div class="nav-item">
+            <i class="bi bi-book" /><span>{{ t.books }}</span>
           </div>
-          <div class="sidebar-profile">
-            <span class="avatar">A</span
-            ><span
-              ><b>admin</b><small>{{ t.administrator }}</small></span
-            ><i class="bi bi-three-dots" />
+          <div class="nav-section">
+            <i class="bi bi-gear" /><span>{{ t.administration }}</span
+            ><i class="bi bi-chevron-down" />
           </div>
-        </aside>
-        <header class="app-header">
-          <div class="header-brand">
-            <span class="brand-symbol"><i /><i /><i /></span><strong>BookStore</strong>
+          <div class="nav-item nav-item--child">
+            <i class="bi bi-person-badge" /><span>{{ t.identity }}</span>
           </div>
-          <i class="header-menu bi bi-list" />
-          <nav class="top-navigation">
-            <span>{{ t.books }}</span><span class="is-selected">{{ t.users }}</span
-            ><span>{{ t.roles }}</span
-            ><span>{{ t.settings }}</span>
-          </nav>
-          <div class="header-tools">
-            <i class="bi" :class="isDark ? 'bi-sun' : 'bi-moon'" /><i
-              class="bi bi-translate"
-            /><span>EN</span><span class="avatar">A</span><b>admin</b>
+          <div class="nav-item nav-item--nested">
+            <i v-if="glass" class="bi bi-person-gear" />
+            <span>{{ t.roles }}</span>
           </div>
-        </header>
-        <div class="app-main">
-          <div class="app-breadcrumbs">
-            <span>{{ t.administration }}</span><i class="bi bi-chevron-right" /><span>{{
-              t.identity
-            }}</span
-            ><i class="bi bi-chevron-right" /><b>{{ t.users }}</b>
+          <div class="nav-item nav-item--nested is-selected">
+            <i class="bi bi-people" /><span>{{ t.users }}</span>
           </div>
-          <div class="app-title">
-            <h4>{{ t.users }}</h4>
-            <span class="new-user"><i class="bi bi-plus" />{{ t.newUser }}</span>
+          <div class="nav-item">
+            <i class="bi bi-buildings" /><span>{{ t.tenants }}</span>
           </div>
-          <div class="users-card">
-            <div class="search-toolbar">
-              <span class="search-input"><i class="bi bi-search" />{{ t.search }}</span
-              ><span class="filter-control"><i class="bi bi-funnel" />{{ t.filter }}</span>
-            </div>
-            <table class="users-table">
-              <thead>
-                <tr>
-                  <th>{{ t.actions }}</th>
-                  <th>{{ t.userName }}</th>
-                  <th>{{ t.email }}</th>
-                  <th>{{ t.status }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="user in users" :key="user.name">
-                  <td>
-                    <span class="row-actions">{{ t.actions }}<i class="bi bi-chevron-down" /></span>
-                  </td>
-                  <td class="user-name">{{ user.name }}</td>
-                  <td class="user-email">{{ user.email }}</td>
-                  <td>
-                    <span class="status-active"><i />{{ t.active }}</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <div class="table-footer">
-              <span>{{ t.entries }}</span>
-              <div class="pagination">
-                <span><i class="bi bi-chevron-left" /></span><b>1</b
-                ><span><i class="bi bi-chevron-right" /></span
-                ><span class="page-size">10<i class="bi bi-chevron-down" /></span>
-              </div>
+          <div class="nav-item">
+            <i class="bi bi-sliders" /><span>{{ t.settings }}</span>
+          </div>
+        </div>
+        <div class="sidebar-profile">
+          <span class="avatar">A</span
+          ><span
+            ><b>admin</b><small>{{ t.administrator }}</small></span
+          ><i class="bi bi-three-dots" />
+        </div>
+      </aside>
+      <header v-if="glass" class="app-header">
+        <span class="history"
+          ><i class="bi bi-chevron-left" /><i class="bi bi-chevron-right"
+        /></span>
+        <strong>{{ t.users }}</strong>
+        <span class="search-input"><i class="bi bi-search" />{{ t.search }}</span>
+        <span class="filter-control"><i class="bi bi-filter" /></span>
+        <span class="new-user"><i class="bi bi-plus-lg" />{{ t.newUser }}</span>
+      </header>
+      <header v-else class="app-header">
+        <div class="header-brand">
+          <span class="brand-symbol"><i /><i /><i /></span><strong>BookStore</strong>
+        </div>
+        <i class="header-menu bi bi-list" />
+        <nav class="top-navigation">
+          <span>{{ t.books }}</span><span class="is-selected">{{ t.users }}</span
+          ><span>{{ t.roles }}</span
+          ><span>{{ t.settings }}</span>
+        </nav>
+        <div class="header-tools">
+          <i class="bi" :class="appearance === 'dark' ? 'bi-sun' : 'bi-moon'" /><i
+            class="bi bi-translate"
+          /><span>{{ chinese ? '中文' : 'EN' }}</span
+          ><span class="avatar">A</span><b>admin</b>
+        </div>
+      </header>
+      <div class="app-main">
+        <div v-if="!glass" class="app-breadcrumbs">
+          <span>{{ t.administration }}</span><i class="bi bi-chevron-right" /><span>{{
+            t.identity
+          }}</span
+          ><i class="bi bi-chevron-right" /><b>{{ t.users }}</b>
+        </div>
+        <div v-if="!glass" class="app-title">
+          <h4>{{ t.users }}</h4>
+          <span class="new-user"><i class="bi bi-plus" />{{ t.newUser }}</span>
+        </div>
+        <div class="users-card">
+          <div v-if="!glass" class="search-toolbar">
+            <span class="search-input"><i class="bi bi-search" />{{ t.search }}</span
+            ><span class="filter-control"><i class="bi bi-funnel" />{{ t.filter }}</span>
+          </div>
+          <table class="users-table">
+            <thead>
+              <tr>
+                <th v-if="!glass">{{ t.actions }}</th>
+                <th>{{ t.userName }} <i v-if="glass" class="bi bi-chevron-up" /></th>
+                <th>{{ t.email }}</th>
+                <th>{{ t.status }}</th>
+                <th v-if="glass" />
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="user in users" :key="user.name">
+                <td v-if="!glass">
+                  <span class="row-actions">{{ t.actions }}<i class="bi bi-chevron-down" /></span>
+                </td>
+                <td class="user-name">
+                  <span v-if="glass" class="avatar">{{ user.initials }}</span>{{ user.name }}
+                </td>
+                <td class="user-email">{{ user.email }}</td>
+                <td>
+                  <span class="status-active"><i />{{ t.active }}</span>
+                </td>
+                <td v-if="glass"><i class="bi bi-three-dots" /></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="table-footer">
+            <span>{{ t.entries }}</span>
+            <div class="pagination">
+              <span><i class="bi bi-chevron-left" /></span><b>1</b
+              ><span><i class="bi bi-chevron-right" /></span
+              ><span class="page-size">10<i class="bi bi-chevron-down" /></span>
             </div>
           </div>
         </div>
@@ -124,8 +128,9 @@
 import { computed } from 'vue';
 import { useData } from 'vitepress';
 
-defineProps<{ visible: boolean }>();
-const { isDark, lang } = useData();
+const props = defineProps<{ appearance: 'basic' | 'modern' | 'dark' | 'semi' | 'top' | 'glass' }>();
+const glass = computed(() => props.appearance === 'glass');
+const { lang } = useData();
 const chinese = computed(() => lang.value.startsWith('zh'));
 const t = computed(() =>
   chinese.value
@@ -148,15 +153,12 @@ const t = computed(() =>
         status: '状态',
         active: '启用',
         entries: '显示 1 至 4 条，共 4 条',
-        sidebar: '紫色侧栏用户管理界面',
-        top: '青色顶栏用户管理界面',
-        compact: '紧凑导航用户管理界面',
       }
     : {
         home: 'Home',
         books: 'Books',
         administration: 'Administration',
-        identity: 'Identity management',
+        identity: glass.value ? 'Identity' : 'Identity management',
         roles: 'Roles',
         users: 'Users',
         tenants: 'Tenants',
@@ -171,38 +173,35 @@ const t = computed(() =>
         status: 'Status',
         active: 'Active',
         entries: 'Showing 1 to 4 of 4 entries',
-        sidebar: 'User management with violet sidebar navigation',
-        top: 'User management with teal top navigation',
-        compact: 'User management with compact navigation',
       },
 );
-const appearances = computed(() => [
-  { id: 'sidebar', label: t.value.sidebar },
-  { id: 'top', label: t.value.top },
-  { id: 'compact', label: t.value.compact },
-]);
 const users = [
-  { name: 'alex.morgan', email: 'alex.morgan@example.test' },
-  { name: 'maya.chen', email: 'maya.chen@example.test' },
-  { name: 'reader', email: 'reader@example.test' },
-  { name: 'admin', email: 'admin@abp.io' },
+  { name: 'alex.morgan', email: 'alex.morgan@example.test', initials: 'AM' },
+  { name: 'maya.chen', email: 'maya.chen@example.test', initials: 'MC' },
+  { name: 'reader', email: 'reader@example.test', initials: 'R' },
+  { name: 'admin', email: 'admin@abp.io', initials: 'A' },
 ];
 </script>
 
 <style scoped>
-.theme-looks {
+.theme-appearance {
+  --accent: #5046d8;
+  --accent-soft: #eeecff;
+  container-type: inline-size;
   --app-surface: #fff;
   --app-background: #f5f6fb;
   --app-border: #e3e7f0;
   --app-ink: #26324a;
-  --app-muted: #738099;
+  --app-muted: #576884;
   --app-nav: #fff;
   --app-soft: #f8f9fc;
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.theme-looks[data-mode='dark'] {
+.theme-appearance--dark {
+  --accent: #7194fb;
+  --accent-soft: #303c5e;
   --app-surface: #1c2738;
   --app-background: #111b2a;
   --app-border: #344257;
@@ -211,32 +210,10 @@ const users = [
   --app-nav: #1b2636;
   --app-soft: #222f43;
 }
-.theme-appearance {
-  --accent: #6953d1;
-  --accent-soft: #efebfc;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 64%;
-  aspect-ratio: 560 / 440;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--app-border) 80%, #9ca7bb);
-  border-radius: 9px;
-  opacity: 0;
-  transform: translate(-50%, -44%) scale(0.82);
-  box-shadow:
-    0 18px 35px #1223402e,
-    0 3px 7px #13233a0a;
-  container-type: inline-size;
-  transition:
-    left 0.85s cubic-bezier(0.2, 0.7, 0.2, 1),
-    transform 0.85s cubic-bezier(0.2, 0.7, 0.2, 1),
-    opacity 0.5s;
-}
 .application-preview {
   --u: calc(100cqw / 560);
   display: grid;
-  grid-template-columns: calc(var(--u) * 118) 1fr;
+  grid-template-columns: calc(var(--u) * 132) 1fr;
   grid-template-rows: calc(var(--u) * 44) 1fr;
   width: 100%;
   height: 100%;
@@ -289,20 +266,20 @@ const users = [
 }
 .app-brand strong,
 .header-brand strong {
-  font-size: calc(var(--u) * 16);
+  font-size: calc(var(--u) * 15);
   letter-spacing: calc(var(--u) * -0.7);
 }
 .app-navigation {
-  padding: calc(var(--u) * 9) calc(var(--u) * 9);
+  padding: calc(var(--u) * 9) calc(var(--u) * 6);
 }
 .nav-item,
 .nav-section {
   display: flex;
   align-items: center;
-  gap: calc(var(--u) * 8);
-  min-height: calc(var(--u) * 34);
-  margin-bottom: calc(var(--u) * 4);
-  padding: calc(var(--u) * 7);
+  gap: calc(var(--u) * 5);
+  min-height: calc(var(--u) * 31);
+  margin-bottom: calc(var(--u) * 2);
+  padding: calc(var(--u) * 5);
   color: var(--app-muted);
   border-radius: calc(var(--u) * 6);
   font-size: calc(var(--u) * 11);
@@ -313,6 +290,7 @@ const users = [
   font-size: calc(var(--u) * 13);
 }
 .nav-section {
+  font-size: calc(var(--u) * 10);
   margin-top: calc(var(--u) * 8);
   font-weight: 600;
 }
@@ -321,7 +299,7 @@ const users = [
   font-size: calc(var(--u) * 8);
 }
 .nav-item--child {
-  padding-left: calc(var(--u) * 14);
+  padding-left: calc(var(--u) * 7);
 }
 .nav-item--nested {
   margin-left: calc(var(--u) * 17);
@@ -337,7 +315,7 @@ const users = [
   align-items: center;
   gap: calc(var(--u) * 7);
   margin-top: auto;
-  padding: calc(var(--u) * 13);
+  padding: calc(var(--u) * 10);
   border-top: 1px solid var(--app-border);
 }
 .sidebar-profile > span:not(.avatar) {
@@ -570,7 +548,7 @@ const users = [
   border-radius: calc(var(--u) * 4);
   background: #e7f5ed;
   color: #27875a;
-  font-size: calc(var(--u) * 8);
+  font-size: calc(var(--u) * 9);
 }
 .status-active > i {
   width: calc(var(--u) * 3);
@@ -619,7 +597,6 @@ const users = [
 .theme-appearance--top {
   --accent: #168f84;
   --accent-soft: #e2f3ef;
-  border-radius: 12px;
 }
 .theme-appearance--top .application-preview {
   grid-template-columns: 1fr;
@@ -685,7 +662,7 @@ const users = [
   padding: calc(var(--u) * 17);
 }
 .theme-appearance--top .app-title {
-  margin-top: calc(var(--u) * 16);
+  margin-top: calc(var(--u) * 7);
 }
 .theme-appearance--top .users-card {
   border-radius: calc(var(--u) * 7);
@@ -693,130 +670,122 @@ const users = [
 .theme-appearance--top .users-table tbody tr {
   background: var(--app-surface);
 }
-.users-table td {
-  height: calc(var(--u) * 38);
-}
-.theme-appearance--compact {
-  --accent: #315f94;
-  --accent-soft: #e8eff8;
-  border-radius: 7px;
-}
-.theme-appearance--compact .application-preview {
-  grid-template-columns: calc(var(--u) * 53) 1fr;
-}
-.theme-appearance--compact .app-sidebar {
-  background: #203653;
-  border-color: #2b4260;
-}
-.theme-appearance--compact .app-brand {
-  justify-content: center;
-  height: calc(var(--u) * 58);
-  padding: 0;
-}
-.theme-appearance--compact .brand-symbol {
-  background: #5e89bb;
-}
-.theme-appearance--compact .app-brand strong,
-.theme-appearance--compact .nav-item > span,
-.theme-appearance--compact .nav-section,
-.theme-appearance--compact .sidebar-profile {
+.theme-appearance--basic :is(.sidebar-profile, .filter-control) {
   display: none;
 }
-.theme-appearance--compact .app-navigation {
-  padding: calc(var(--u) * 10) calc(var(--u) * 7);
+.theme-appearance--basic .users-card {
+  border-radius: calc(var(--u) * 6);
 }
-.theme-appearance--compact .nav-item {
-  justify-content: center;
-  min-height: calc(var(--u) * 37);
-  margin: 0 0 calc(var(--u) * 8);
-  padding: calc(var(--u) * 8);
-  color: #b4c9e4;
+.theme-appearance--modern {
+  --accent: #2973d5;
+  --accent-soft: #ddecff;
+  --app-background: #f1f6fc;
 }
-.theme-appearance--compact .nav-item--nested:not(.is-selected) {
-  display: none;
+.theme-appearance--modern :is(.users-card, .app-sidebar) {
+  box-shadow: 0 calc(var(--u) * 5) calc(var(--u) * 22) #457db00e;
 }
-.theme-appearance--compact .nav-item.is-selected {
-  background: #4b6c99;
-  color: #fff;
+.theme-appearance--modern .app-sidebar {
+  margin: calc(var(--u) * 8) 0 calc(var(--u) * 8) calc(var(--u) * 8);
+  border: 1px solid var(--app-border);
+  border-radius: calc(var(--u) * 13);
 }
-.theme-appearance--compact .nav-item > i {
-  font-size: calc(var(--u) * 18);
+.theme-appearance--modern .app-header {
+  background: none;
+  border: 0;
 }
-.theme-appearance--compact .header-brand {
-  display: flex;
-  align-items: center;
+.theme-appearance--modern :is(.search-input, .new-user, .status-active) {
+  border-radius: 99px;
 }
-.theme-appearance--compact .header-brand .brand-symbol {
-  display: none;
-}
-.theme-appearance--compact .header-brand strong {
-  color: var(--app-ink);
-}
-.theme-appearance--compact .header-menu {
-  display: none;
-}
-.theme-appearance--compact .app-main {
-  padding: calc(var(--u) * 16) calc(var(--u) * 18);
-}
-.theme-appearance--compact .users-card {
-  border-radius: calc(var(--u) * 5);
-}
-.theme-looks[data-mode='dark'] .theme-appearance {
-  --accent: #a58bed;
-  --accent-soft: #352e4b;
-}
-.theme-looks[data-mode='dark'] .theme-appearance--top {
-  --accent: #178f86;
-  --accent-soft: #1c4845;
-}
-.theme-looks[data-mode='dark'] .theme-appearance--compact {
-  --accent: #5985bb;
-  --accent-soft: #283d59;
-}
-.theme-looks[data-mode='dark'] .status-active {
+.theme-appearance--dark .status-active {
   background: #213f33;
   color: #86cba9;
 }
-.is-visible .theme-appearance {
-  opacity: 1;
-  transform: translate(-50%, -50%);
+.theme-appearance--semi {
+  --accent: #276fbc;
+  --accent-soft: #dfecfe;
 }
-.is-visible .theme-appearance--sidebar {
-  left: 36%;
-  top: 42%;
-  z-index: 1;
-  transform: translate(-50%, -50%) rotate(-3deg);
+.theme-appearance--semi .app-sidebar {
+  --app-nav: #212e46;
+  --app-muted: #b9c8de;
+  --app-border: #334361;
+  --app-ink: white;
+  --accent-soft: #354a70;
+  --accent: #88b8ff;
+  color: #fff;
 }
-.is-visible .theme-appearance--top {
-  left: 50%;
-  top: 50%;
-  z-index: 2;
+.theme-appearance--semi .nav-item.is-selected {
+  color: #fff;
 }
-.is-visible .theme-appearance--compact {
-  left: 64%;
-  top: 58%;
-  z-index: 3;
-  transform: translate(-50%, -50%) rotate(3deg);
+.theme-appearance--modern .app-brand {
+  padding-inline: calc(var(--u) * 8);
 }
-@media (max-width: 640px) {
-  .theme-appearance {
-    width: 80%;
-    border-radius: 6px;
+.theme-appearance--modern .nav-item {
+  min-height: calc(var(--u) * 29);
+}
+@container (max-width: 490px) {
+  .theme-appearance--top .app-main,
+  .app-main {
+    padding: calc(var(--u) * 12);
   }
-  .is-visible .theme-appearance--sidebar {
-    left: 40%;
-    top: 34%;
-    transform: translate(-50%, -50%) rotate(-4deg);
+  .theme-appearance--top .application-preview {
+    grid-template-rows: calc(var(--u) * 46) 1fr;
   }
-  .is-visible .theme-appearance--compact {
-    left: 60%;
-    top: 66%;
-    transform: translate(-50%, -50%) rotate(4deg);
+  .application-preview {
+    grid-template-columns: calc(var(--u) * 65) 1fr;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .theme-appearance {
-    transition: none;
+  .app-sidebar :is(strong, .nav-item span, .nav-section, .sidebar-profile),
+  .app-sidebar .nav-item--nested:not(.is-selected) {
+    display: none;
+  }
+  .app-navigation {
+    padding-inline: calc(var(--u) * 6);
+  }
+  .app-brand,
+  .nav-item {
+    justify-content: center;
+  }
+  .nav-item {
+    margin: 0 0 calc(var(--u) * 7);
+    padding: calc(var(--u) * 9);
+  }
+  .nav-item > i {
+    font-size: calc(var(--u) * 18);
+  }
+  .users-table th:nth-child(3),
+  .users-table .user-email {
+    display: none;
+  }
+  .users-table th:first-child {
+    width: 32%;
+  }
+  .users-table th:nth-child(2) {
+    width: 42%;
+  }
+  .users-table th:last-child {
+    width: 26%;
+  }
+  .users-table th,
+  .users-table .user-name,
+  .search-input,
+  .new-user,
+  .app-breadcrumbs,
+  .filter-control,
+  .table-footer {
+    font-size: calc(var(--u) * 15);
+  }
+  .row-actions,
+  .status-active,
+  .header-tools {
+    font-size: calc(var(--u) * 14);
+  }
+  .header-tools b,
+  .top-navigation span:last-child {
+    display: none;
+  }
+  .theme-appearance--top .top-navigation {
+    font-size: calc(var(--u) * 15);
   }
 }
 </style>
+
+<style scoped src="./home-glass.css"></style>

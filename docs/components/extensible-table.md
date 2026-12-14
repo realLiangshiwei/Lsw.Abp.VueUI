@@ -4,34 +4,47 @@ import Example from "../examples/ui-extension-workspace.vue";
 
 # AbpExtensibleTable
 
-Render a reusable module’s configured columns and row actions with list query state.
+`AbpExtensibleTable` uses the columns and row actions registered by the module. It connects sorting and pagination to `list`.
 
 ## Try it
 
+Click **Name** to sort, then use **Edit** to rename a record. Save it and check the updated name and sort order.
+
 <ClientOnly><DocsDemo :example="Example" note="This example only changes local in-memory records; reloading resets them." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/ui-extension-workspace.vue
 
-Sort and edit local records. The page owns its fetcher and refresh command.
+:::
 
 ## Registry, data and slots
 
-Provide EXTENSIONS_IDENTIFIER and the assembled ExtensionsService before mounting. Data is the current page; list supplies sort/page refs and totalCount. Column preferences can use the list’s persistKey.
+Before mounting, provide `EXTENSIONS_IDENTIFIER` and an `ExtensionsService` with the columns and row actions registered. The page fetches records and refreshes the list.
 
-Use cell-{name}, actions or content slots for local rendering. Permission/columnVisible/hiddenColumns filter columns, visible filters a row value, and __actions is reserved. Selected/expanded models use stable record ids. See [column contributions](/customization/table-columns).
+- Pass the current page of records to `data`. The `list` service supplies sort state, page number and `totalCount`.
+- Use `persistKey` to save hidden column preferences. The table falls back to `list.persistKey`.
+- Set `recordKey` to keep `selected` and `expanded` tied to the same records across sorting and paging.
+
+The `permission`, `columnVisible` and `hiddenColumns` settings control entire columns. The `visible` predicate controls whether a cell shows its value for a particular record. The name `__actions` is reserved for the actions column.
+
+On this page, use `cell-{name}` to customize a cell, `actions` to replace row actions or `content` to replace the table. To change the module’s column definitions, see [column contributions](/customization/table-columns).
 
 ## Connect the backend
 
-Install [the teaching catalogue backend](/development/example-backend), then register the extension provider and page below. The normal application layout supplies feedback hosts.
+Follow the [example backend guide](/development/example-backend) to add the book catalogue service. Register `catalogExtensions` at application startup and add `CatalogModulePage.vue` to the router. The default application layout already provides toast and confirmation hosts.
 
-<details>
-<summary>Complete service-backed example</summary>
+::: details View backend integration source
+
+`catalog-extensions.ts`
 
 <<< ../examples/catalog-extensions.ts
 
+`CatalogModulePage.vue`
+
 <<< ../examples/CatalogModulePage.vue
 
-</details>
+:::
 
 <!-- component-contract:start -->
 

@@ -2,13 +2,13 @@
 
 ## Purpose and screens {#screens}
 
-Permission Management supplies grant dialogs used by user, role and client pages, plus a resource-permission editor used by files. The grant dialog groups permissions, supports search and shows inherited grants as read-only.
+Administrators can grant permissions to users, roles and clients, or control access to individual resources such as files. The dialog groups permissions, supports search and shows inherited grants as read-only.
 
 <DocsImage src="/images/modules/permissions.png" alt="User permission management" :width="1440" :height="1000" />
 
 ## Integration {#integration}
 
-Install the package in the [shared host](./manual-integration), import `AbpPermissionManagement`, and mount it in the calling page. Here `open` is a local ref and `role` is the selected row.
+Install the package in the [host application](./manual-integration). Import `AbpPermissionManagement` from the package root and mount it on the page that grants permissions. Here `open` is a local `ref` and `role` is the selected role.
 
 ```bash
 pnpm add @lsw-abpvue/permission-management
@@ -23,9 +23,9 @@ pnpm add @lsw-abpvue/permission-management
 />
 ```
 
-## Routes and keys {#routes-keys}
+## Routes and component keys {#routes-keys}
 
-| Route / surface | Component key | Use |
+| Route or location | Component key | Use |
 | --- | --- | --- |
 | Grant dialog; opened by its caller | `PermissionManagement.PermissionManagementComponent` | Application permissions |
 | Resource-permission dialog | `PermissionManagement.ResourcePermissionsComponent` | Access to one resource |
@@ -36,10 +36,10 @@ pnpm add @lsw-abpvue/permission-management
 
 | Policy | UI operation |
 | --- | --- |
-| `AbpIdentity.Users.ManagePermissions` | Identity user caller |
-| `AbpIdentity.Roles.ManagePermissions` | Identity role caller |
-| `OpenIddictPro.Application.ManagePermissions` | OpenIddict client caller |
-| `FileManagement.DirectoryDescriptor.ManagePermissions` / `FileManagement.FileDescriptor.ManagePermissions` | Directory / file resource caller |
+| `AbpIdentity.Users.ManagePermissions` | Manage user permissions |
+| `AbpIdentity.Roles.ManagePermissions` | Manage role permissions |
+| `OpenIddictPro.Application.ManagePermissions` | Manage OpenIddict client permissions |
+| `FileManagement.DirectoryDescriptor.ManagePermissions` / `FileManagement.FileDescriptor.ManagePermissions` | Manage folder or file permissions |
 
 | Prop / provider | Value |
 | --- | --- |
@@ -48,10 +48,10 @@ pnpm add @lsw-abpvue/permission-management
 | `providerName="C"` | Backend client provider key |
 | `entityDisplayName` | Dialog title |
 
-Granting a child selects its parent; clearing a parent clears descendants. Save submits changed grants.
+Selecting a child permission selects its parent. Clearing a parent clears its descendants. Saving submits only the grants that changed.
 
 ## Common customizations {#customizations}
 
-Replace either dialog by its component key. Resource permissions use `AbpResourcePermissionManagement` with resource name/key/display name and require `@lsw-abpvue/permission-management/style.css`. Subjects and available permissions are loaded for that resource.
+You can replace either dialog by its component key. For `AbpResourcePermissionManagement`, supply the resource name, key and display name, and import `@lsw-abpvue/permission-management/style.css`. The dialog loads the subjects and available permissions for that resource.
 
 See [File Management](./file-management#permissions-configuration) for the file policy/capability combinations.

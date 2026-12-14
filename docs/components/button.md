@@ -4,21 +4,25 @@ import Example from "../examples/ButtonExample.vue";
 
 # AbpButton
 
-Use AbpButton for page and form commands with consistent icons, variants and loading state.
+Trigger a page action or submit a form. A loading button shows progress and prevents repeated clicks.
 
 ## Try it
 
+Click **Save** and watch the button and save count. Compare it with the permanently disabled **Delete** button.
+
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/ButtonExample.vue
 
-Save updates local state after a short delay. Compare loading and disabled actions.
+:::
 
-## Submit and loading
+## Form submission and loading
 
-Type defaults to button. Inside a form, use type="submit" and handle the form’s submit event. Loading displays progress, disables the button and sets aria-busy; reset it when the command completes.
+The default `type` is `button`. To [submit a form](/utilities/forms), set `type="submit"` and handle the form’s `submit` event. Bind `loading` to the request state and reset it when the request finishes. A loading button shows progress, disables clicks and sets `aria-busy`.
 
-Use primary, secondary or danger for intent. Outline, size and block adjust appearance. Icon-class selects an icon font; the icon slot supplies custom rendering. Give an icon-only button aria-label. [Form submission](/utilities/forms) shows a complete request.
+Set `variant` to reflect the action, for example `primary`, `secondary` or `danger`. Adjust the appearance with `outline`, `size` and `block`. Use `icon-class` for an icon font or the `icon` slot for a custom icon. Give icon-only buttons an `aria-label`.
 
 <!-- component-contract:start -->
 

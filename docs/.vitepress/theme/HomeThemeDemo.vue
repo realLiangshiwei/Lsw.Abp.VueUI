@@ -1,350 +1,192 @@
 <template>
-  <div
-    ref="host"
-    class="home-theme-demo"
-    :class="{ 'is-playing': playing, 'is-reduced': reducedMotion }"
-    :data-stage="stage"
-    :data-mode="isDark ? 'dark' : 'light'"
-    role="button"
-    tabindex="0"
-    :aria-label="reducedMotion ? `${t.next}: ${stageLabel}` : playing ? t.replay : t.preview"
-    @click="activate"
-    @keydown.enter.prevent="activate"
-    @keydown.space.prevent="activate"
-    @keydown.esc.prevent="pause"
-  >
-    <div class="theme-glow" aria-hidden="true" />
-    <div class="theme-spotlight" :aria-hidden="stage === 'themes'">
-      <div class="theme-window-bar">
-        <span class="window-dots" aria-hidden="true"><i /><i /><i /></span>
-        <i class="bi bi-palette2" aria-hidden="true" />
-      </div>
-      <div class="theme-screen">
-        <img
-          class="theme-image"
-          :src="currentSource"
-          :alt="currentLabel"
-          width="1440"
-          height="1000"
-          draggable="false"
-        />
-        <img
-          class="theme-image theme-image--alternate"
-          :src="alternateSource"
-          alt=""
-          width="1440"
-          height="1000"
-          draggable="false"
-        />
-        <svg
-          class="theme-diagonal"
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M65 0 35 100"
-            fill="none"
-            stroke="#ffffff"
-            stroke-width="2.5"
-            vector-effect="non-scaling-stroke"
-          />
-        </svg>
-      </div>
+  <div ref="demo" class="theme-demo" role="group" :aria-label="t.label">
+    <div
+      class="theme-demo__frame"
+      role="img"
+      :aria-label="t.users + current.label"
+      @pointermove="reflect"
+    >
+      <Transition name="wipe">
+        <HomeThemeAppearances :key="current.id" :appearance="current.id" aria-hidden="true" />
+      </Transition>
     </div>
-    <HomeThemeAppearances :visible="stage === 'themes'" />
+    <div class="theme-demo__toolbar">
+      <div class="theme-demo__controls">
+        <button
+          v-for="(option, n) in appearances"
+          :key="option.id"
+          type="button"
+          :aria-pressed="index === n"
+          @click="choose(n)"
+        >
+          {{ option.label }}
+        </button>
+      </div>
+      <button
+        class="theme-demo__playback"
+        type="button"
+        :title="action.label"
+        :aria-label="action.label"
+        @click="paused = !paused"
+      >
+        <i class="bi" :class="action.icon" aria-hidden="true" />
+      </button>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
-import { useData, withBase } from 'vitepress';
+import { computed, ref, useTemplateRef, watch } from 'vue';
+import { useData } from 'vitepress';
 import HomeThemeAppearances from './HomeThemeAppearances.vue';
+import { useDemoPlayback } from './use-demo-playback';
 
-type Stage = 'single' | 'alternate' | 'split' | 'themes';
-const { lang, isDark } = useData();
-const chinese = computed(() => lang.value.startsWith('zh'));
+const { lang } = useData();
+const zh = computed(() => lang.value.startsWith('zh'));
 const t = computed(() =>
-  chinese.value
+  zh.value
     ? {
-        preview: '播放主题预览',
-        replay: '重播主题预览',
-        next: '预览下一步',
-        single: '当前外观',
-        themes: '三种主题外观',
-        light: '明亮',
-        dark: '深色',
-        split: '明亮 / 深色',
+        label: '主题与布局预览',
+        users: '用户管理页面 · ',
+        play: '播放',
+        pause: '暂停',
       }
     : {
-        preview: 'Play theme preview',
-        replay: 'Replay theme preview',
-        next: 'Preview next step',
-        single: 'Current appearance',
-        themes: 'Three theme appearances',
-        light: 'Light',
-        dark: 'Dark',
-        split: 'Light / Dark',
+        label: 'Preview themes and layouts',
+        users: 'User management · ',
+        play: 'Play',
+        pause: 'Pause',
       },
 );
-const host = useTemplateRef<HTMLElement>('host');
-const phase = ref<Stage>('single');
-const reducedMotion = ref(false);
-const playing = ref(false);
-const stage = computed<Stage>(() => phase.value);
-const currentLabel = computed(() => (isDark.value ? t.value.dark : t.value.light));
-const alternateLabel = computed(() => (isDark.value ? t.value.light : t.value.dark));
-const stageLabel = computed(() =>
-  stage.value === 'single'
-    ? t.value.single
-    : stage.value === 'alternate'
-      ? alternateLabel.value
-      : stage.value === 'split'
-        ? t.value.split
-        : t.value.themes,
+const appearances = computed(
+  () =>
+    [
+      { id: 'basic', label: 'Basic' },
+      { id: 'modern', label: zh.value ? '现代' : 'Modern' },
+      { id: 'dark', label: zh.value ? '深色' : 'Dark' },
+      { id: 'semi', label: zh.value ? '半深色' : 'Semi-dark' },
+      { id: 'top', label: zh.value ? '顶部导航' : 'Top nav' },
+      { id: 'glass', label: 'Liquid Glass' },
+    ] as const,
 );
-const currentSource = computed(() =>
-  withBase(`/images/modules/identity-users${isDark.value ? '-dark' : ''}.png`),
+const index = ref(0);
+const current = computed(() => appearances.value[index.value] ?? appearances.value[0]);
+const { paused, playing } = useDemoPlayback(useTemplateRef<HTMLElement>('demo'));
+const action = computed(() =>
+  paused.value
+    ? { label: t.value.play, icon: 'bi-play-fill' }
+    : { label: t.value.pause, icon: 'bi-pause-fill' },
 );
-const alternateSource = computed(() =>
-  withBase(`/images/modules/identity-users${isDark.value ? '' : '-dark'}.png`),
-);
-let pausedByUser = false;
-let visible = false;
-let pageVisible = true;
-let preference: MediaQueryList | undefined;
-let observer: IntersectionObserver | undefined;
-const timers: ReturnType<typeof setTimeout>[] = [];
 
-function stop(): void {
-  for (const timer of timers) clearTimeout(timer);
-  timers.length = 0;
-  playing.value = false;
+function choose(n: number) {
+  paused.value = true;
+  index.value = n;
 }
-function play(explicit = false): void {
-  if (reducedMotion.value || (!visible && !explicit) || !pageVisible || playing.value) return;
-  stop();
-  phase.value = 'single';
-  playing.value = true;
-  for (const [delay, next] of [
-    [120, 'alternate'],
-    [1450, 'split'],
-    [3300, 'themes'],
-  ] as const)
-    timers.push(
-      setTimeout(() => {
-        phase.value = next;
-      }, delay),
-    );
-  timers.push(setTimeout(stop, 4250));
+function reflect(event: PointerEvent) {
+  if (current.value.id !== 'glass' || event.pointerType === 'touch') return;
+  const frame = event.currentTarget as HTMLElement;
+  frame.style.setProperty('--light-x', String(event.offsetX / frame.clientWidth));
+  frame.style.setProperty('--light-y', String(event.offsetY / frame.clientHeight));
 }
-function reconcile(): void {
-  if (!visible || !pageVisible) stop();
-  else if (!pausedByUser) play();
-}
-function activate(): void {
-  if (reducedMotion.value) {
-    stop();
-    const stages: Stage[] = ['single', 'alternate', 'split', 'themes'];
-    phase.value = stages[(stages.indexOf(phase.value) + 1) % stages.length] ?? 'single';
-  } else {
-    pausedByUser = false;
-    stop();
-    play(true);
-  }
-}
-function pause(): void {
-  pausedByUser = true;
-  stop();
-}
-function updateMotion(): void {
-  reducedMotion.value = preference?.matches ?? true;
-  stop();
-  reconcile();
-}
-function updateVisibility(): void {
-  pageVisible = !document.hidden;
-  reconcile();
-}
-watch(isDark, () => {
-  stop();
-  phase.value = 'single';
-  reconcile();
-});
-onMounted(() => {
-  preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-  preference.addEventListener('change', updateMotion);
-  document.addEventListener('visibilitychange', updateVisibility);
-  updateMotion();
-  updateVisibility();
-  observer = new IntersectionObserver(
-    entries => {
-      const wasVisible = visible;
-      visible = entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= 0.35);
-      if (visible && !wasVisible) pausedByUser = false;
-      reconcile();
-    },
-    { threshold: [0, 0.35] },
-  );
-  if (host.value) observer.observe(host.value);
-});
-onBeforeUnmount(() => {
-  stop();
-  observer?.disconnect();
-  preference?.removeEventListener('change', updateMotion);
-  document.removeEventListener('visibilitychange', updateVisibility);
+watch(playing, (active, _, onCleanup) => {
+  if (!active) return;
+  const timer = setInterval(() => {
+    index.value = (index.value + 1) % appearances.value.length;
+  }, 1500);
+  onCleanup(() => clearInterval(timer));
 });
 </script>
 
 <style scoped>
-.home-theme-demo {
+.theme-demo {
+  min-width: 0;
+  container-type: inline-size;
+}
+.theme-demo__frame {
+  --wipe-duration: 600ms;
   position: relative;
-  width: 100%;
-  aspect-ratio: 8 / 5;
-  min-height: 340px;
-  max-height: 480px;
   overflow: hidden;
-  isolation: isolate;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 20px;
-  --preview-surface: #fff;
-  --preview-border: #e8ebf3;
-  --preview-muted: #aab4c9;
-  background: #f1f2f9;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+  aspect-ratio: 560/436;
+  border-radius: 15px;
+  background: var(--vp-c-bg-soft);
+  outline: 1px solid var(--vp-c-divider);
+  box-shadow: 0 14px 38px -14px #2b456330;
 }
-.home-theme-demo[data-mode='dark'] {
-  --preview-surface: #202b3d;
-  --preview-border: #344259;
-  --preview-muted: #8292af;
-  background: #141c29;
+.wipe-enter-active {
+  z-index: 1;
+  animation: reveal var(--wipe-duration) cubic-bezier(0.36, 0.1, 0.32, 1);
 }
-.home-theme-demo:focus-visible {
-  outline: 3px solid var(--vp-c-brand-1);
-  outline-offset: 5px;
+.wipe-leave-active {
+  transition: visibility var(--wipe-duration);
 }
-.theme-glow {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse at 25% 20%, #9c8cf42b, transparent 58%),
-    radial-gradient(ellipse at 80% 90%, #66baa92e, transparent 60%);
+.wipe-leave-to {
+  visibility: hidden;
 }
-.theme-spotlight {
-  position: absolute;
-  width: 90%;
-  max-width: 1100px;
-  height: calc(100% - 64px);
-  max-height: 420px;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  border: 1px solid #aab3c34d;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 30px 65px #24254424;
-  background: #fff;
-  transition:
-    opacity 0.45s,
-    transform 0.65s;
+@keyframes reveal {
+  0% {
+    clip-path: polygon(112% 0, 112% 0, 100% 100%, 100% 100%);
+  }
+  100% {
+    clip-path: polygon(0 0, 112% 0, 100% 100%, -22% 100%);
+  }
 }
-.theme-window-bar {
+.theme-demo__toolbar {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  height: 30px;
   gap: 10px;
-  padding: 0 12px;
-  color: var(--preview-muted);
-  background: var(--preview-surface);
-  border-bottom: 1px solid var(--preview-border);
+  margin-top: 20px;
 }
-.window-dots {
+.theme-demo__controls {
   display: flex;
-  gap: 4px;
+  flex: 1;
+  padding: 4px;
+  border-radius: 11px;
+  background: var(--vp-c-bg-soft);
 }
-.window-dots i {
-  width: 5px;
-  height: 5px;
+.theme-demo__controls button {
+  flex: 1 0 auto;
+  padding: 8px 6px;
+  color: var(--vp-c-text-2);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 550;
+  border-radius: 7px;
+}
+.theme-demo__controls button[aria-pressed='true'] {
+  background: var(--vp-c-bg);
+  color: var(--vp-c-brand-1);
+  box-shadow: 0 2px 5px #15233114;
+}
+.theme-demo__toolbar button:hover {
+  color: var(--vp-c-brand-1);
+}
+.theme-demo__playback {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  background: #c9cbd7;
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-2);
+  font-size: 16px;
 }
-.theme-window-bar > i {
-  font-size: 12px;
-}
-.theme-screen {
-  position: relative;
-  height: calc(100% - 30px);
-  overflow: hidden;
-}
-.theme-image {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top;
-  pointer-events: none;
-  user-select: none;
-}
-.theme-image--alternate {
-  opacity: 0;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
-  transition:
-    opacity 0.4s,
-    clip-path 0.65s cubic-bezier(0.22, 0.68, 0.25, 1);
-}
-[data-stage='alternate'] .theme-image--alternate {
-  opacity: 1;
-}
-[data-stage='split'] .theme-image--alternate {
-  opacity: 1;
-  clip-path: polygon(65% 0, 100% 0, 100% 100%, 35% 100%);
-}
-.theme-diagonal {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  filter: drop-shadow(0 0 2px #16233b80);
-  transition: opacity 0.35s;
-}
-[data-stage='split'] .theme-diagonal {
-  opacity: 1;
-}
-[data-stage='themes'] .theme-spotlight {
-  opacity: 0;
-  transform: translate(-50%, -50%) scale(0.86);
-}
-.is-reduced :is(.theme-spotlight, .theme-image--alternate, .theme-diagonal) {
-  transition: none;
-}
-@media (max-width: 640px) {
-  .home-theme-demo {
-    height: 340px;
-    min-height: 0;
-    max-height: none;
-    aspect-ratio: auto;
-    border-radius: 14px;
+@container (max-width:520px) {
+  .theme-demo__controls {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
   }
-  .theme-spotlight {
-    width: 94%;
-    height: 250px;
-    border-radius: 9px;
-  }
-  .theme-window-bar {
-    height: 25px;
-    padding-inline: 9px;
-  }
-  .theme-screen {
-    height: calc(100% - 25px);
+  .theme-demo__controls button {
+    font-size: 12px;
+    padding: 9px 2px;
+    white-space: nowrap;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(.theme-spotlight, .theme-image--alternate, .theme-diagonal) {
+  .wipe-enter-active {
+    animation: none;
+  }
+  .wipe-leave-active {
     transition: none;
   }
 }

@@ -1,58 +1,74 @@
-# 6. Localize and finish the application
+---
+next:
+  text: Framework overview
+  link: /framework/
+---
 
-The complete CRUD workflow is working. Finish the page by adding your own English and Chinese text and formatting prices and publication dates for the current language.
+# 6. Localize the application
 
-## Add application texts on the backend
+Add two English messages to the [Books page](./permissions), one introducing the list and one showing the total number of books. Format dates and prices using the current locale. Once the English page works, you can try switching to Simplified Chinese.
 
-The generated backend already defines `BookStore` texts for names, actions and `Enum:BookType` labels. The page has used these keys from the start, so existing controls can follow a language change.
+## Add English messages
 
-Open `aspnet-core/src/Acme.BookStore.Domain.Shared/Localization/BookStore/en.json`. Add these two entries **inside its existing `Texts` object**, keeping the other texts:
+The `BookStore` resource already contains English labels for the book fields, actions and types. Open the `Acme.BookStore.Domain.Shared` project under `aspnet-core/src` and find `Localization/BookStore/en.json`.
+
+Add these two entries to the existing `Texts` object. Copy only the properties inside the braces and keep the existing culture and other translations.
 
 <<< ../../examples/book-store/localization/en.json
 
-The generated `zh-Hans.json` does not yet translate the Books sample. Merge these entries into its existing `texts` object to translate the book labels as well as the new text:
-
-<<< ../../examples/book-store/localization/zh-Hans.json
-
-These are text fragments to merge, not replacement localization documents. Keep each file's existing `culture` and `texts`/`Texts` structure. Restart the API host after editing the embedded resources. You do not need to regenerate TypeScript proxies for a text change.
+Restart the API host to load the embedded resources. Changes to translations alone don’t require a proxy refresh.
 
 ## Complete the workspace
 
-Create `vue/src/components/BookWorkspaceFinal.vue`:
+Update `vue/src/components/BookWorkspace.vue` from the [previous chapter](./permissions) with the code below. Keep `BooksPage.vue` and `BookEditor.vue` as they are.
 
+::: details Complete source for BookWorkspace.vue
 <<< ../../examples/book-store/components/BookWorkspaceFinal.vue
+:::
 
-Then replace `vue/src/pages/BooksPage.vue` with:
+Find the two new calls to `t` in the template.
 
-<<< ../../examples/book-store/pages/BooksPageFinal.vue
+- Above the table, `t('BookStore::BookListIntroduction')` displays the introduction.
+- Beside the pager, `t('BookStore::BookCount', list.totalCount.value)` replaces `{0}` with the total from the API. The count covers the whole catalogue even when the table shows one row.
 
-Keep `BookEditor.vue` and the generated proxy. `BookWorkspaceFinal.vue` replaces the previous workspace, so you can now remove `src/components/BookWorkspace.vue` after confirming nothing else imports it.
-
-The new introduction uses `t('BookStore::BookListIntroduction')`. The footer passes the actual backend total to `t('BookStore::BookCount', list.totalCount.value)`, replacing `{0}` with the number. The resource prefix selects application text; shared Save/Cancel commands continue to use `AbpUi`.
+The editor still uses the shared `AbpUi` resource for **Save** and **Cancel**. See [localization](/concepts/localization) for how the client resolves resource keys.
 
 ## Format values without changing the data
 
-The cell slots translate book types and format prices and dates during Vue rendering, so switching language updates existing rows. The price formatter uses `Intl.NumberFormat` and is computed from `currentLang`. `USD` is this tutorial's display currency; formatting does not convert the saved amount to a different currency.
+The column headers and the `#cell-type` slot use `t` to translate labels. The date and price slots use `currentLang` from `useLocalization()` to format the values.
 
-Publication dates are calendar dates in this application. The editor sends `YYYY-MM-DD`; the table reads that date portion and formats it using UTC solely to preserve the selected day. It does not treat midnight as an event to convert into the visitor's time zone. [Date handling](/utilities/dates) explains the distinction for event timestamps.
+- `#cell-price` uses `Intl.NumberFormat`. The currency stays USD regardless of the locale.
+- `#cell-publishDate` reads the `YYYY-MM-DD` part of the date and formats it in UTC so readers in different time zones see the same day. See [date handling](/utilities/dates) for how event timestamps differ.
 
-The column definitions are computed so translated headers update with the language. They still sort by the original `name`, `publishDate` and `price` properties, not by formatted strings. The [localization subject](/concepts/localization) covers resource inheritance, language loading and the supported client-side additions.
+Sorting still sends the field names `name`, `publishDate` and `price` to the backend.
 
-## See the completed application
+## Verify the English interface
 
-Restart the backend, refresh Vue and choose **Chinese (Simplified)** from the language menu. The page heading, field labels, book types, introduction and count should be Chinese; switch back to English and they change without reloading the application page. Open the editor in either language and save a book.
+1. Sign in as the administrator, open `/books` and select **English** in the language menu. The text above the table should read **Manage the books in your catalogue.**
+2. Set the page size to 1. If the API returns a `totalCount` of 2, the footer should read **2 books in the catalogue** even though the table shows a single book.
+3. Check the **Publish date** and **Price** columns. For example, the screenshot shows **Jun 8, 1949** and **$19.84** for *1984*.
 
-<DocsImage src="/images/tutorials/book-store/localization.png" alt="The finished BookStore application in Chinese" :width="1440" :height="1000" />
+<DocsImage src="/images/tutorials/book-store/localization-en.png" alt="The English Books page with the introduction, publication date, USD price and catalogue total" :width="1440" :height="1000" />
 
-From `Acme.BookStore/vue`, run:
+::: details Optional exercise — Add Simplified Chinese translations
+
+Open `zh-Hans.json` in the same folder and merge the following entries into the existing `texts` object. These entries translate the two new messages as well as book fields, permissions and types.
+
+<<< ../../examples/book-store/localization/zh-Hans.json
+
+Restart the API host, reload the page and choose **Chinese (Simplified)**. Check that the heading and book types are translated. The date and price formats should change while the calendar day and amount stay the same. Switch back to **English** when you finish.
+
+<DocsImage src="/images/tutorials/book-store/localization.png" alt="The same book in Simplified Chinese with its publication date formatted for the selected language" :width="1440" :height="1000" />
+
+:::
+
+## Build the application
+
+Finally, run both checks from `Acme.BookStore/vue`.
 
 ```bash
 pnpm typecheck
 pnpm build
 ```
 
-You now have an application-owned Vue page using a real ABP backend, generated DTOs/services, server-side paging, a reusable editor, permission-aware actions and backend localization. The course's source files correspond to the steps above; the final page uses `BookWorkspaceFinal.vue`, `BookEditor.vue` and the generated `src/proxy`.
-
-To build another business screen, start with its application service and generated proxy, then apply the same page/list/editor structure. The [business page guide](/guide/crud-page) explains the page generator when you want a quicker starting point; [framework topics](/framework/) explain the underlying mechanisms beyond this course.
-
-[← Deletion and permissions](./permissions) · [Course overview](../)
+When both commands succeed, you’ve completed the [BookStore tutorial](../). To build a second business page, start with its application service and generate its proxy. The [business page guide](/guide/crud-page) shows how to generate a starting page, and the [framework topics](/framework/) explain how the pieces fit together.

@@ -8,6 +8,7 @@ import DocsImage from './DocsImage.vue';
 import DocsClip from './DocsClip.vue';
 import DocsLayout from './DocsLayout.vue';
 import './style.css';
+import './home.css';
 
 export default {
   extends: DefaultTheme,

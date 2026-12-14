@@ -1,33 +1,22 @@
 # 项目介绍
 
-Lsw.Abp.VueUI 为 ABP Framework 提供 Vue 3 前端，包括共享客户端基础设施、Bootstrap 主题、应用模块 UI 和 CLI，npm scope 为 `@lsw-abpvue/*`。
+Lsw.Abp.VueUI 为 ABP Framework 提供 Vue 3 前端，包含身份认证、应用模块、基于 Bootstrap 的主题和命令行工具（CLI）。
 
-如果希望保留 ABP 后端约定，同时使用 Composition API、Vue Router、Promise、ref 和作用域插槽开发前端，可以选择本项目。功能能力与公开扩展名称对标官方 Angular UI，具体实现与生命周期采用 Vue 原生方式。
+这是一个由社区维护的项目，功能和扩展机制对标 ABP 官方 Angular UI。你可以沿用 ABP 后端的约定，用 TypeScript、Vue 组合式 API 和 Vue Router 开发前端。接入已有的 ABP 后端时，无需安装 Vue 专用的服务端框架。
 
-## 前端提供什么
+## 主要特性
 
-| 领域 | 包含能力 |
-| --- | --- |
-| 客户端基础设施 | 配置、本地化、授权、当前用户、多租户、HTTP、类型化代理、设置与功能。 |
-| 应用 UI | 表单、列表查询、模态编辑、反馈、导航和可复用组件。 |
-| 应用模块 | 六类 OSS / 共用模块与十一类商业后端适配，提供各自页面与扩展契约。 |
-| 主题 | Basic Theme、响应式导航、明暗外观、RTL，以及供其他实现使用的主题契约。 |
-| 工具 | 创建与接入解决方案、代理、普通业务页、可复用模块脚手架、诊断、源码释放与更新。 |
+- [框架服务](/zh/framework/)提供当前用户、权限、本地化和多租户支持。你可以根据后端 API [生成 TypeScript 代理](./backend)。
+- [应用模块](/zh/modules/)提供用户、角色和租户等管理页面。通过[页面扩展](/zh/concepts/extensions)，你可以为表格添加列和行操作，也可以为表单增加字段。
+- [Basic Theme](/zh/customization/basic-theme) 提供页面布局、响应式导航和明暗模式。开发业务页面时，可以直接使用[表格、表单和对话框等组件](/zh/components/)。
+- [CLI](/zh/cli/) 可以创建解决方案，为已有后端添加 Vue 前端，也可以生成[业务页面](./crud-page)和可复用模块。
 
-[应用模块](/zh/modules/)列出全部 17 类模块、后端要求与替代关系。包名中的 Pro 表示商业后端适配，Vue UI 包本身采用 MIT。前端包不提供后端模块或其许可。
+## 快速开始 {#start}
 
-## 前后端如何配合
+查看[环境要求](./prerequisites)，然后根据项目情况选择入门指南。
 
-前端消费 ABP 已有的应用配置、本地化、API 定义、租户查询等框架端点，加上各已安装模块的业务端点，无需额外的 Vue 专用服务端框架。
+- [创建解决方案](./new-solution)
+- [接入已有解决方案](./existing-solution)，或[根据 API 地址单独生成前端](./existing-solution#remote-backend)
+- [从 Angular 迁移](./angular-migration)
 
-接入仍需要配置工作：API 与认证地址、CORS 来源、OpenIddict 客户端及已初始化回调 URL 必须一致。一部分模块界面还需要补充应用本地化 key；模板**仅为选中的 Chat、File Management、CMS Kit Pro 添加**这些资源。[CLI 手册](/zh/cli/#module-selection)解释自动与手工集成。
-
-## 应用页面与可复用模块页面
-
-应用专属页面写成普通 Vue 组件，列、控件、请求和 CRUD 方法可以直接在页面中维护。页面生成器提供这样的可编辑起点。
-
-可复用模块页面公开稳定配置与扩展点，使消费应用无需派生整个包就能调整界面。贡献者、组件替换与本地源码维护代表不同程度的行为接管。在选择大范围替换前，先阅读[页面扩展](/zh/concepts/extensions)。
-
-## 如何阅读文档
-
-[开始使用](/zh/guide/prerequisites)解释环境与创建、接入选择；[BookStore 教程](/zh/tutorials/)从头实现完整的图书管理页面；[框架专题](/zh/framework/)独立解释概念、用法、默认行为、协作关系与边界；[模块文档](/zh/modules/)说明现成 UI 的能力；[组件文档](/zh/components/)结合使用示例与源码派生的契约。全部 CLI 命令集中在[一篇手册](/zh/cli/)。
+想完整开发一个功能，可以跟着 [BookStore 教程](/zh/tutorials/)逐步实现图书列表、编辑表单、权限控制和本地化。

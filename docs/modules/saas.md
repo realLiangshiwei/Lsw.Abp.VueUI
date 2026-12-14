@@ -2,7 +2,7 @@
 
 ## Purpose and screens {#screens}
 
-SaaS provides commercial tenant and edition management. The tenant editor includes edition assignment, administrator credentials and activation; row actions open feature, connection-string, invitation, password and impersonation dialogs. Use it instead of OSS Tenant Management.
+The SaaS module manages tenants and editions. Administrators can assign editions, set activation periods and configure features for an edition or an individual tenant.
 
 | UI | Fields / operations |
 | --- | --- |
@@ -15,13 +15,13 @@ SaaS provides commercial tenant and edition management. The tenant editor includ
 
 ### Edition features
 
-Open an edition row’s Features action to edit its feature values.
+Choose **Features** on an edition to edit its feature values. Tenant rows also offer actions for connection strings, invitations, passwords and impersonation.
 
 <DocsImage src="/images/modules/saas-edition-features.png" alt="Feature values for a selected edition" :width="1440" :height="1000" />
 
 ## Integration {#integration}
 
-The CLI registers this module when it is selected during project creation. To add it manually, start with the [shared host](./manual-integration), install the following packages, and merge the registration below into that host.
+Register SaaS in place of the open-source Tenant Management module. The CLI registers the modules you select. For [manual setup](./manual-integration), install the dependencies and register the module as shown below.
 
 ```bash
 pnpm add @lsw-abpvue/saas \
@@ -47,9 +47,9 @@ const routes = [
 ];
 ```
 
-## Routes and keys {#routes-keys}
+## Routes and component keys {#routes-keys}
 
-| Route / surface | Component key | Use |
+| Route or location | Component key | Use |
 | --- | --- | --- |
 | `/saas/tenants` | `Saas.TenantsComponent` | Tenants |
 | `/saas/editions` | `Saas.EditionsComponent` | Editions |
@@ -87,7 +87,7 @@ The connection dialog reads its available database names from the server. Apply 
 
 ## Common customizations {#customizations}
 
-`SaasConfigOptions` supports the five contributor maps for Tenants and Editions, plus `tenantFormValidators` and `tenantFormAsyncValidators`. Page commands are available through `SAAS_TENANTS_PAGE` and `SAAS_EDITIONS_PAGE`.
+`SaasConfigOptions` supports all five contributor maps for tenants and editions, plus `tenantFormValidators` and `tenantFormAsyncValidators`. Use `SAAS_TENANTS_PAGE` and `SAAS_EDITIONS_PAGE` to access the corresponding page actions.
 
 ### Rename a tenant action
 

@@ -4,21 +4,29 @@ import Example from "../../examples/NotificationHostsExample.vue";
 
 # AbpToastHost
 
-在目标通知区域呈现 ToasterService 消息。
+显示 `ToasterService` 发出的通知。
 
 ## 体验组件
 
+点击 **Show notification**。示例将通知发送到 `example` 区域，3 秒后自动关闭。
+
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
+
+::: details 查看示例源码
 
 <<< ../../examples/NotificationHostsExample.vue
 
-toast 的 containerKey 与宿主 container-key 相同，示例使用隔离状态。
+:::
 
-## 宿主位置与寿命
+## 显示位置与持续时间
 
-Basic Theme 应用布局已包含默认宿主。独立区域使用具名宿主，与调用者解析同一服务作用域。
+Basic Theme 的应用布局已包含默认通知区域。若要在其他位置显示通知，请添加一个 `AbpToastHost`，将它的 `container-key` 设为调用方指定的 `containerKey`，并确保两者使用同一个服务实例。
 
-life 默认 5000 ms，零或 sticky 保留消息直到移除；closable、tapToDismiss 控制关闭。保留返回 id 用于 remove，重复 id 可替换消息。message、title 接受本地化参数，见[通知](/zh/utilities/notifications)。
+- `life` 默认为 5000 毫秒。设为 `0` 或启用 `sticky` 时，通知会一直保留到被移除。
+- `closable` 控制关闭按钮，`tapToDismiss` 控制能否点击通知关闭。
+- 保存返回的 ID，便可调用 `remove` 移除通知。复用同一个 ID 可以替换已有通知。
+
+`message` 和 `title` 都接收本地化参数，详见[通知](/zh/utilities/notifications)。
 
 <!-- component-contract:start -->
 

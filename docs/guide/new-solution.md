@@ -1,84 +1,107 @@
+---
+prev:
+  text: Environment requirements
+  link: /guide/prerequisites
+next:
+  text: Project structure
+  link: /development/structure
+---
+
 # Create a solution
 
-Create an ABP backend and a Vue frontend, initialize the database and sign in. This guide uses MongoDB and a combined API/authentication host.
+Create `Acme.MyApp` in an empty directory, then sign in to Vue and open the user list. This example uses MongoDB and runs the API and authentication service on the same host.
+
+Already have an ABP backend? Follow [Use an existing solution](./existing-solution).
 
 ## Create the project {#create-project}
 
-Install the Vue UI CLI; skip this command if it is already installed:
+Check the [environment requirements](./prerequisites). Install the Vue UI CLI if you haven't already.
 
 ```bash
 npm install -g @lsw-abpvue/cli
 ```
 
-Backend creation also needs a .NET SDK and the official `abp` CLI; Vue uses Node and pnpm. Create the ABP backend and generate the Vue frontend:
+Create the project with `-uost` for the open-source template and `-d mongodb` for MongoDB.
 
 ```bash
-abpv new Acme.MyApp -d mongodb
+abpv new Acme.MyApp -uost -d mongodb
 ```
 
-`-d mongodb` selects MongoDB. For tool versions and installation help, see [environment requirements](./prerequisites).
-
-The generated project has this structure:
+The CLI generates the backend in `aspnet-core/` and the frontend in `vue/`. Until the backend starts, the CLI may report that it skipped application proxy generation.
 
 ```text
 Acme.MyApp/
 ├── aspnet-core/
-│   ├── src/
-│   └── test/
+│   └── src/
 └── vue/
     ├── public/dynamic-env.json
     ├── src/main.ts
     └── src/routes.ts
 ```
 
-The official `abp` CLI chooses the backend template according to your login and subscription. Vue selects module UIs from the generated backend's actual application/HTTP references. See [module selection](/cli/#module-selection) for PRO alternatives and explicit module lists.
+::: details How do I choose a different template, port or set of modules?
+If you omit `-uost`, the official CLI selects a backend template based on your login and subscription. The Vue UI CLI [selects modules](/cli/#module-selection) from the backend's application and HTTP package references.
 
-The default application has a welcome page and selected module screens. `--sample-crud` additionally supplies the Books teaching backend/page. It is optional and not needed to manage users or settings. `--port` sets the frontend address during generation; see the [CLI handbook](/cli/#new) for other solution shapes.
+The frontend defaults to port 4200. Use `--port` to change it. Add `--sample-crud` to generate the Books API and a starter page. See the [CLI handbook](/cli/#new).
+:::
 
 ## Initialize and start the backend {#start-backend}
 
-This example expects MongoDB on port 27017. Use an existing service, or create one once:
+Check that MongoDB is listening locally on port 27017 and that the backend connection string points at the intended development database. If you don't have a running instance, you can create one with Docker.
 
 ```bash
-docker run -d --name myapp-db -p 27017:27017 mongo:8
+docker run -d --name myapp-db -p 127.0.0.1:27017:27017 mongo:8
 ```
 
-Check the backend's connection string before seeding. Then run from the solution directory:
+### Install web assets and seed the database
+
+Continue in the **first terminal**, in the directory where you created the project. Run DbMigrator inside its project directory so it reads the correct `appsettings.json`.
 
 ```bash
 cd Acme.MyApp/aspnet-core
 abp install-libs
 cd src/Acme.MyApp.DbMigrator
 dotnet run
+```
+
+The `abp install-libs` command installs the assets used by the authentication server and other backend pages. Wait for DbMigrator to seed the database, development account and OpenIddict client and exit successfully.
+
+### Run the API host
+
+In the same terminal, start the host and leave it running.
+
+```bash
 cd ../Acme.MyApp.HttpApi.Host
 dotnet run
 ```
 
-`abp install-libs` installs backend web assets; missing assets can cause server errors even though Vue serves its own UI. Run DbMigrator **inside its project directory** so it reads its appsettings. It initializes schema/data and the OpenIddict client used for login. On subsequent starts, reuse the database; if using the example container, start it with `docker start myapp-db`.
-
-Read the host's printed listening URL and open Swagger to confirm it is ready. A separate-auth-server solution requires that server too. The frontend's API URL and issuer may differ; retain their respective generated addresses.
+Open the printed HTTPS address with `/swagger` appended. Check that you can see the API list before starting Vue. Reuse the database on subsequent runs. If you stopped the sample container, restart it with `docker start myapp-db`.
 
 ## Start Vue and sign in
 
-In a second terminal, from the solution root:
+Open a **second terminal** in `Acme.MyApp/vue`. The CLI installs frontend dependencies by default. If installation failed or you skipped it, run `pnpm install` first.
 
 ```bash
-cd vue
-pnpm install
 pnpm abpv doctor
 pnpm dev
 ```
 
-Open the URL printed by Vite. Choose Login: the default authorization-code flow opens the authentication server and returns to Vue. Use the seeded development account, normally `admin` with password `1q2w3E*` unless your backend changed it. Never use development credentials for a deployed application.
+1. Open the URL printed by Vite and select **Login**. The browser redirects to the authentication server.
+2. Sign in with the local development account seeded by the backend. The default is usually `admin` with password `1q2w3E*`. Change default credentials before deployment.
+3. Back in Vue, open **Administration → Identity management → Users** (`/identity/users`). Check that the list loads and that you stay signed in after a refresh.
 
-Confirm the current user appears and open a permitted module page. On refresh, the session/configuration should restore. Sign out once and confirm the anonymous page is usable.
+<DocsImage src="/images/modules/identity-users.png" alt="Identity user list after sign-in" :width="1440" :height="1000" />
 
-## What was configured
+Sign out and confirm you can return to a public page. If sign-in fails, start [troubleshooting](./troubleshooting) with the first failed browser request.
 
-The template writes runtime addresses and registers Core, router, OAuth, theme and selected module configuration. It synchronizes backend client URLs, CORS and redirect settings; DbMigrator makes the seeded client records effective. Only selected Chat/File/CMS modules add their supplemental localization resources.
+## Project configuration {#what-was-configured}
 
-For a frontend-only project, use `new --no-backend --backend URL`. Its output is directly at the chosen destination and backend configuration/localization integration is manual. A running remote backend also needs its browser client and allowed origin configured.
+- `vue/public/dynamic-env.json` stores the frontend, API and authentication URLs. If your solution has a separate authentication server, run it too and keep the API URL and issuer distinct.
+- `vue/src/main.ts` registers Core, routing, OAuth, the theme and selected modules. The routes live in `vue/src/routes.ts`.
+- The CLI updates the backend client URLs, CORS and redirect settings. DbMigrator applies the client configuration to the database.
 
 ## Continue development
 
-Read [project structure](/development/structure) and [configuration](./configuration) to understand the generated files. The [BookStore tutorial](/tutorials/) creates a separate book-management application in another directory and builds its business page step by step. Use the relevant [module guide](/modules/) to configure a built-in module in this application. If the first sign-in fails, use [troubleshooting](./troubleshooting) and inspect the first failing browser request before changing several settings at once.
+Explore the [project structure](/development/structure) of `Acme.MyApp`. From there, adjust the [runtime configuration](./configuration) or add [application modules](/modules/).
+
+To practice building a complete business page, follow the [BookStore tutorial](/tutorials/). It creates a separate project, `Acme.BookStore`, with Books and Authors APIs.

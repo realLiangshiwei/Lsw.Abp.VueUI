@@ -2,7 +2,7 @@
 
 ## Purpose and screens {#screens}
 
-Audit Logging provides a request-audit list, request details and entity-change history. Filters include user, time, HTTP method/status and execution duration. Details show the request actions and affected entities; entity history shows changed properties.
+Use Audit Logging to see what a request did and which entities it affected. Filter by user, time, HTTP method, status code or duration, then open the entity history to see which properties changed.
 
 | Screen | Entry |
 | --- | --- |
@@ -14,7 +14,7 @@ Audit Logging provides a request-audit list, request details and entity-change h
 
 ## Integration {#integration}
 
-The CLI registers this module when it is selected during project creation. To add it manually, start with the [shared host](./manual-integration), install the following packages, and merge the registration below into that host.
+The CLI registers the modules you select. For [manual setup](./manual-integration), install the dependencies and register the module as shown below.
 
 ```bash
 pnpm add @lsw-abpvue/audit-logging \
@@ -38,7 +38,7 @@ const routes = [
 ];
 ```
 
-Mount one `EntityHistoryHost` inside the existing application shell. Generated applications include its lazy host automatically.
+For manual setup, mount one `EntityHistoryHost` in the application shell. CLI-generated applications already load this component on demand.
 
 ```vue
 <template>
@@ -51,9 +51,9 @@ import { EntityHistoryHost } from '@lsw-abpvue/audit-logging';
 </script>
 ```
 
-## Routes and keys {#routes-keys}
+## Routes and component keys {#routes-keys}
 
-| Route / surface | Component key | Use |
+| Route or location | Component key | Use |
 | --- | --- | --- |
 | `/audit-logs` | `AuditLogging.AuditLogsComponent` | Audit list |
 | Entity-change area | `AuditLogging.EntityChangesComponent` | Change entries and details |
@@ -83,11 +83,11 @@ import { EntityHistoryHost } from '@lsw-abpvue/audit-logging';
 
 | API | Use |
 | --- | --- |
-| `AUDIT_LOGS_PAGE` | Scoped audit-page commands |
+| `AUDIT_LOGS_PAGE` | Actions for the current audit page |
 | `SHOW_ENTITY_HISTORY` / `EntityHistoryService` (`/config`) | Open history from a business/module action |
 | `SHOW_ENTITY_DETAILS` (`/config`) | Entity detail integration |
 | `ErrorRateWidget` / `AverageExecutionDurationWidget` | Dashboard widgets |
 
 Use the same entity type and ID as the calling backend entity. Identity Pro, SaaS and OpenIddict Pro already supply their entity-specific history actions.
 
-Contributor syntax: [columns](/customization/table-columns), [row actions](/customization/entity-actions) and [toolbars](/customization/toolbar-actions). Change editor structure with [component replacement](/customization/replacement).
+See the examples for [columns](/customization/table-columns), [row actions](/customization/entity-actions) and [toolbars](/customization/toolbar-actions). Change editor structure with [component replacement](/customization/replacement).

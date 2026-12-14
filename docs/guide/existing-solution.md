@@ -1,52 +1,94 @@
+---
+prev:
+  text: Environment requirements
+  link: /guide/prerequisites
+next:
+  text: API proxies and remote services
+  link: /guide/backend
+---
+
 # Use an existing solution
 
-`switch-ui` adds Vue to an existing ABP backend. It can preserve the current UI for incremental migration or rename it to a backup. It does not migrate Angular/React business components or install missing backend modules.
+If you have the ABP backend source, use `abpv switch-ui` to add Vue. This example keeps the original frontend and runs Vue on port 5173. If you only have an API URL, [connect to a remote backend](#remote-backend).
 
-## Inspect the conversion
+## Preview the changes {#inspect-the-conversion}
 
-Commit or otherwise preserve your existing work. From the solution root:
+Install the [Vue UI CLI](./prerequisites), then run this command from the solution root. The `--dry-run` option previews changes without writing files.
 
 ```bash
-abpv switch-ui --dry-run
+abpv switch-ui --mode keep --port 5173 --dry-run
+```
+
+Check the target directory, module list and backend configuration changes. Make sure port 5173 is free.
+
+::: warning Save your work first
+The `keep` mode leaves `angular/` and `react/` in place. The default `replace` mode renames them as backups. **Both modes back up an existing target Vue directory and generate a new frontend.** By default, the CLI refuses to write when Git has uncommitted changes. Only consider `--force` after saving your work.
+:::
+
+Once you've checked the preview, run the same command without `--dry-run`.
+
+```bash
 abpv switch-ui --mode keep --port 5173
 ```
 
-The first command shows the proposed text changes and renames without applying them. The second keeps `angular/` and `react/` and creates Vue on a different port. Use default `replace` mode to rename those old UI directories aside. An existing target Vue directory is backed up in either mode. Existing backup names are preserved. A dirty Git tree is rejected unless `--force` is supplied; use it only when you have intentionally preserved that work.
+## Project directories {#understand-directory-discovery}
 
-## Understand directory discovery
+In an Angular project, the new `vue/` directory sits next to `angular/`.
 
 ```text
-Acme.BookStore/
+Acme.MyApp/
 ├── aspnet-core/
 ├── angular/
 └── vue/
 ```
 
-Run from this root, its backend/frontend directories or their descendants. `--solution` accepts the root or backend path. A flat backend layout is recognized and remains flat. `--dir` is relative to the project root and cannot escape it or overlap a separate `aspnet-core/` directory. In a flat layout, Vue occupies its own subdirectory under the root. The conversion selects module UIs from actual backend application/HTTP references, including PRO variants and optional exclusions.
+The CLI [selects module UIs](/cli/#module-selection) from the backend's package references. You'll need to migrate your application pages and install any missing backend modules separately.
 
-The [CLI handbook](/cli/#switch-ui) lists all generation flags. For a remote backend without local source, use `new --no-backend` instead, then configure the server manually.
+For other layouts, use `--solution` to specify the solution root or backend directory and `--dir` to choose a frontend subdirectory under the root. See [switch-ui](/cli/#switch-ui).
 
-## Synchronize the backend and client database
+## Update the backend configuration {#synchronize-the-backend-and-client-database}
 
-The CLI updates the relevant configuration for the frontend origin, client RootUrl, CORS, redirect allow-list and existing AngularUrl. It edits JSON with comments preserved, does not change C# implementation code, backs up changed files and rolls back its file changes on failure.
+**The CLI updates backend settings even in `keep` mode.** It backs up the JSON files, then updates CORS origins, the OpenIddict client's `RootUrl`, and any existing redirect allowlist and `AngularUrl`. It preserves comments.
 
-These settings and the **persisted OpenIddict client** are separate. Run the solution's DbMigrator from its own project directory after conversion. When keeping two UIs, ensure their origins and callback URLs are both allowed and their ports differ. Restart the API/authentication hosts after configuration changes.
+1. If you run both frontends, check that both origins and their respective sign-in and sign-out callback URLs are registered.
+2. Run `dotnet run` in the backend's DbMigrator project directory. Check the OpenIddict client settings stored in the database.
+3. Restart the API and any separate authentication server. Check their URLs against `vue/public/dynamic-env.json`.
 
-With `--skip-backend-config`, synchronize those values yourself. Selected Chat/File/CMS supplemental texts are output under the frontend's `.abpvue/backend-localization/` for manual merge. An OSS-only application does not need these dictionaries. Adding a UI block cannot create backend policies or features that the solution does not provide.
+If you used `--skip-backend-config`, configure these URLs manually and merge any required [module localization resources](/modules/manual-integration#module-localization).
 
 ## Start and verify Vue
 
+Open the frontend directory (`vue/` by default). If dependency installation failed or you skipped it, run `pnpm install` first.
+
 ```bash
-cd vue
-pnpm install
 pnpm abpv doctor
 pnpm dev
 ```
 
-Open the printed URL, log in, refresh, open a permitted module, inspect My account and log out. If sign-in fails, check browser requests to the API and authorization server. For separate auth-server solutions, preserve the distinction between API address and issuer.
+1. Open the URL printed by Vite and sign in with an existing account.
+2. If Identity is enabled and your account has `AbpIdentity.Users`, open **Users** (`/identity/users`) and check for the users from your backend. Otherwise, verify the data in a module you can access.
+3. Refresh the page, open your profile and sign out. If you kept the original frontend, test sign-in and sign-out there too. If anything fails, [check the requests and callback URLs](./troubleshooting).
 
-The generated frontend includes module UIs, not a translation of your existing application pages. Move business pages deliberately: generate your application proxy, build Vue routes and retain backend DTO/policy/localization names. [Angular migration](./angular-migration) explains the differences.
+## Connect to a remote backend {#remote-backend}
 
-## Resume or undo integration
+Without backend source, use the [Vue UI CLI](./prerequisites) to generate just the frontend. Replace the example URL with your API address. The CLI can't read the remote project's package references, so [specify a module list](/cli/#module-selection) before generation if the defaults differ from your backend.
 
-If a generation phase fails, inspect its reported phase and file changes before retrying. Backups help recover files, but package installation/database seeding are separate actions. To return to your previous UI, restore the reviewed configuration changes and original frontend directory, and reseed/reconfigure client URLs when needed. Keep existing source and data until the replacement has passed your own application checks.
+```bash
+abpv new Acme.Frontend --no-backend --backend https://api.example.com
+```
+
+The frontend files go directly in `Acme.Frontend/`.
+
+1. Check the API URL, issuer, client ID, scope and callbacks in `public/dynamic-env.json`. For a separate authentication server, also set `VITE_AUTH_URL` in `.env.development` for the development proxy. See [runtime configuration](./configuration).
+2. Confirm the browser client, allowed origins and callback URLs with the backend team. Merge any required [module localization resources](/modules/manual-integration#module-localization).
+3. Run `pnpm dev` in `Acme.Frontend/` and [verify sign-in](#start-and-verify-vue).
+
+The `pnpm abpv doctor` command still checks for a local .NET installation and the official ABP CLI. If you only use a remote backend, you can ignore reports that these two tools are missing.
+
+## Next steps {#resume-or-undo-integration}
+
+[Generate application proxies](./backend), then [add routes and menus](/concepts/routes-and-menu). If you kept Angular, [migrate one page at a time](./angular-migration).
+
+::: details How can I restore the original frontend?
+If the command fails, the CLI attempts to roll back its file changes. Inspect the files affected by the reported step and restore directories and settings from backups if needed. Review dependency installation and database seeding separately. You may need to restore the original client records.
+:::

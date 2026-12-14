@@ -2,11 +2,12 @@
   <div class="home-terminal" role="group" :aria-label="t.label">
     <div class="home-terminal__bar">
       <span class="home-terminal__lights" aria-hidden="true"><i /><i /><i /></span>
+      <span class="home-terminal__title">ABP Vue CLI</span>
       <button
         class="home-terminal__play"
         type="button"
         :aria-label="paused ? t.play : t.pause"
-        @click="togglePlayback"
+        @click="paused = !paused"
       >
         <i :class="paused ? 'bi bi-play-fill' : 'bi bi-pause-fill'" aria-hidden="true" />
       </button>
@@ -14,7 +15,12 @@
     <div ref="viewport" class="home-terminal__body" aria-hidden="true">
       <span class="home-terminal__prompt">❯</span>
       <code
-        >{{ typed }}<span class="home-terminal__cursor" :class="{ 'is-paused': !running }"
+        ><span
+          v-for="(token, index) in typed.split(' ')"
+          :key="index"
+          :class="{ command: !index, flag: token.startsWith('-') }"
+          >{{ index ? ' ' : '' }}{{ token }}</span
+        ><span class="home-terminal__cursor" :class="{ 'is-paused': !running }"
       /></code>
     </div>
     <div class="home-terminal__footer" aria-hidden="true">
@@ -34,7 +40,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
+import { useDemoPlayback } from './use-demo-playback';
 import { useData } from 'vitepress';
 
 const { lang } = useData();
@@ -82,94 +89,45 @@ const t = computed(() =>
 const commandIndex = ref(0);
 const command = computed(() => commands.value[commandIndex.value] ?? commands.value[0]);
 const typed = ref<string>(command.value.value);
-const viewport = ref<HTMLElement>();
-const paused = ref(false);
-const visible = ref(false);
-const pageVisible = ref(true);
-const reducedMotion = ref(false);
-const running = computed(
-  () => visible.value && pageVisible.value && !paused.value && !reducedMotion.value,
-);
-let timer: ReturnType<typeof setTimeout> | undefined;
-let observer: IntersectionObserver | undefined;
-let media: MediaQueryList | undefined;
+const { playing: running, paused } = useDemoPlayback(useTemplateRef<HTMLElement>('viewport'));
+
 let phase: 'typing' | 'holding' | 'deleting' | 'waiting' = 'typing';
 
-function clearTimer(): void {
-  clearTimeout(timer);
-  timer = undefined;
-}
-
-function tick(): void {
-  if (!running.value) return;
-  let delay = 28;
-  if (phase === 'typing') {
-    typed.value = command.value.value.slice(0, typed.value.length + 1);
-    if (typed.value === command.value.value) {
-      phase = 'holding';
-      delay = 650;
-    }
-  } else if (phase === 'holding') {
-    phase = 'deleting';
-    delay = 14;
-  } else if (phase === 'deleting') {
-    typed.value = typed.value.slice(0, -1);
-    delay = 14;
-    if (!typed.value) {
-      phase = 'waiting';
-      delay = 140;
-    }
-  } else {
-    commandIndex.value = (commandIndex.value + 1) % commands.value.length;
-    phase = 'typing';
-  }
-  timer = setTimeout(tick, delay);
-}
-
-watch(running, active => {
-  clearTimer();
-  if (active) timer = setTimeout(tick, 160);
-});
-
-function updateMotion(): void {
-  reducedMotion.value = media?.matches ?? false;
-  if (reducedMotion.value) {
-    paused.value = true;
+watch(running, (active, _, onCleanup) => {
+  if (!active) {
     typed.value = command.value.value;
     phase = 'holding';
+    return;
   }
-}
+  let timer: ReturnType<typeof setTimeout>;
+  function tick(): void {
+    let delay = 32;
+    if (phase === 'typing') {
+      typed.value = command.value.value.slice(0, typed.value.length + 1);
+      if (typed.value === command.value.value) {
+        phase = 'holding';
+        delay = 1150;
+      }
+    } else if (phase === 'holding') {
+      phase = 'deleting';
+      delay = 16;
+    } else if (phase === 'deleting') {
+      typed.value = typed.value.slice(0, -1);
+      delay = 16;
+      if (!typed.value) {
+        phase = 'waiting';
+        delay = 100;
+      }
+    } else {
+      commandIndex.value = (commandIndex.value + 1) % commands.value.length;
+      phase = 'typing';
+    }
+    timer = setTimeout(tick, delay);
+  }
 
-function updateVisibility(): void {
-  pageVisible.value = document.visibilityState !== 'hidden';
-}
-
-function togglePlayback(): void {
-  if (reducedMotion.value) reducedMotion.value = false;
-  paused.value = !paused.value;
-}
-
-onMounted(() => {
-  media = window.matchMedia('(prefers-reduced-motion: reduce)');
-  updateMotion();
-  media.addEventListener('change', updateMotion);
-  updateVisibility();
-  document.addEventListener('visibilitychange', updateVisibility);
-  if (!reducedMotion.value) typed.value = '';
-  observer = new IntersectionObserver(
-    entries => {
-      visible.value = entries.some(entry => entry.isIntersecting);
-    },
-    { threshold: 0.2 },
-  );
-  if (viewport.value) observer.observe(viewport.value);
-});
-
-onBeforeUnmount(() => {
-  clearTimer();
-  observer?.disconnect();
-  media?.removeEventListener('change', updateMotion);
-  document.removeEventListener('visibilitychange', updateVisibility);
+  if (phase === 'typing') typed.value = '';
+  timer = setTimeout(tick, 160);
+  onCleanup(() => clearTimeout(timer));
 });
 </script>
 
@@ -194,6 +152,19 @@ onBeforeUnmount(() => {
   padding: 0 20px;
   border-bottom: 1px solid #ffffff12;
   background: #191b20;
+}
+.home-terminal__title {
+  font-size: 12px;
+  color: #abb5c7;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.home-terminal__body .command {
+  color: #95bbff;
+}
+.home-terminal__body .flag {
+  color: #b7a0ff;
 }
 .home-terminal__lights {
   display: flex;
@@ -246,7 +217,8 @@ onBeforeUnmount(() => {
   padding: 0;
   background: transparent;
   color: #eff2f7;
-  font: 19px/1.6 var(--vp-font-family-mono);
+  font: clamp(16px, 1.5vw, 19px)/1.6 var(--vp-font-family-mono);
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .home-terminal__cursor {
@@ -268,7 +240,7 @@ onBeforeUnmount(() => {
   gap: 16px;
   padding: 0 24px 18px;
   color: #a2a9b7;
-  font-size: 11px;
+  font-size: 13px;
 }
 .home-terminal__steps {
   display: flex;
@@ -318,7 +290,7 @@ onBeforeUnmount(() => {
   .home-terminal__footer {
     gap: 8px;
     padding: 0 14px 14px;
-    font-size: 10px;
+    font-size: 12px;
   }
   .home-terminal__steps span {
     width: 6px;

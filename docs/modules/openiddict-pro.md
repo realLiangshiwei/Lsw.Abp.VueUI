@@ -2,7 +2,7 @@
 
 ## Purpose and screens {#screens}
 
-OpenIddict Pro provides Applications and Scopes administration. Application forms manage client types, grant flows, permissions and redirect/logout URIs; scope forms manage the named resources available to clients.
+Use OpenIddict Pro to manage client applications and scopes. Configure each client’s type, grant flows, permissions and redirect URIs for sign-in and sign-out. Scopes define the named resources available to clients.
 
 | Screen / dialog | Operations |
 | --- | --- |
@@ -13,7 +13,7 @@ OpenIddict Pro provides Applications and Scopes administration. Application form
 
 ## Integration {#integration}
 
-The CLI registers this module when it is selected during project creation. To add it manually, start with the [shared host](./manual-integration), install the following packages, and merge the registration below into that host.
+The CLI registers the modules you select. For [manual setup](./manual-integration), install the dependencies and register the module as shown below.
 
 ```bash
 pnpm add @lsw-abpvue/openiddict-pro \
@@ -22,7 +22,7 @@ pnpm add @lsw-abpvue/openiddict-pro \
   @lsw-abpvue/setting-management
 ```
 
-History actions use the optional [Audit Logging host](./audit-logging#integration).
+To view entity history, [configure Audit Logging](./audit-logging#integration) and mount `EntityHistoryHost`.
 
 ```ts
 import '@lsw-abpvue/openiddict-pro/style.css';
@@ -37,9 +37,9 @@ const routes = [
 ];
 ```
 
-## Routes and keys {#routes-keys}
+## Routes and component keys {#routes-keys}
 
-| Route / surface | Component key | Use |
+| Route or location | Component key | Use |
 | --- | --- | --- |
 | `/openiddict/Applications` | `OpenIddictPro.Applications` | Applications; capital A |
 | `/openiddict/Scopes` | `OpenIddictPro.Scopes` | Scopes; capital S |
@@ -63,7 +63,7 @@ const routes = [
 | --- | --- | --- |
 | API address | `apis.OpenIddictPro.url` | OpenIddict administration API |
 
-URI and flow controls follow the selected client type. These are server-client records; the Vue SPA uses the client selected in its environment configuration.
+The client type determines which redirect URIs and grant flows you can configure. These pages manage client records on the server. The Vue app selects its own client through its environment configuration.
 
 ## Common customizations {#customizations}
 
@@ -75,4 +75,4 @@ URI and flow controls follow the selected client type. These are server-client r
 | `defaultUriPattern` / `UrisValidator` | Compatible URI fields |
 | `allowFlow` / `hashSetParser` | Flow-dependent fields and set-valued inputs |
 
-Pass options to the module route factory. [Columns](/customization/table-columns), [row actions](/customization/entity-actions), [toolbars](/customization/toolbar-actions) and [form fields](/customization/form-fields) explain contributor syntax. Whole-page changes use [component replacement](/customization/replacement).
+See the examples for [table columns](/customization/table-columns), [row actions](/customization/entity-actions), [toolbars](/customization/toolbar-actions) and [form fields](/customization/form-fields). To replace the entire page, see [component replacement](/customization/replacement).

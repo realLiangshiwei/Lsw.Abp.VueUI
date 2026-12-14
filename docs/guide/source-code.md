@@ -1,57 +1,69 @@
-# Maintain package source
+# Customize package source
 
-Local source release copies an installed package's published source into your application while preserving its import name. Choose it when contributors, slots or component replacement cannot express the required change and you are ready to maintain the copied implementation across upgrades.
+To change a package's internal implementation, you can copy its installed source into your application and keep the existing import paths. From then on, **you'll need to merge upstream fixes into your local copy by hand**.
 
-## Choose the customization boundary
+## When to copy source {#choose-the-customization-boundary}
 
-| Need | Prefer |
-| --- | --- |
-| Change module columns/actions/fields | Supported contributor options. |
-| Change one page or control implementation | Stable component replacement or a custom theme control. |
-| Change your generated business page | Edit the application page directly. |
-| Change package internals beyond those contracts | Release only the necessary package source. |
+- To change columns, actions or fields in a built-in module, start with [page extensions](/concepts/extensions).
+- To change a page or control, consider slots, [component replacement](/customization/replacement) or a custom theme control.
+- To change a page generated for your application, edit the page file directly.
 
-Source release is not module installation. Install the package with your package manager and follow its module integration guide first. `abpv add-package` without `--with-source-code` rejects the operation and tells you to use the package manager.
+If these options don't cover your change, copy only the packages you need to modify.
 
-## Preview and release
+## Preview and copy {#preview-and-release}
 
-From the frontend directory:
+This example uses [Identity](/modules/identity). Install `@lsw-abpvue/identity` with your package manager and set up the module. In the frontend directory, list the available modules and preview the changes.
 
 ```bash
 pnpm abpv add-package --list-source-ready
 pnpm abpv add-package @lsw-abpvue/identity --with-source-code --dry-run
+```
+
+Check the package name, version and destination, then copy the source and install any new dependencies.
+
+```bash
 pnpm abpv add-package @lsw-abpvue/identity --with-source-code
 pnpm install
 ```
 
+Check these files in the frontend directory.
+
 ```text
 vue/
 ├── packages/identity/
-├── src/
+├── package.json
 ├── tsconfig.json
 └── .abpvue/source-code.json
 ```
 
-Paths and build aliases resolve the original package name to local source, so application imports do not need a search-and-replace. Published runtime dependencies needed by that source become direct dependencies of the application. Reinstall before building: pnpm's strict dependency layout cannot rely on the old package's private node_modules tree once the source lives elsewhere.
+- **Source files** go in `packages/identity/`. The CLI refuses to overwrite existing directories or copy two packages with the same short name to one directory.
+- **Import paths** in `tsconfig.json` point to local source through `paths`. The template's Vite configuration reads these mappings to generate aliases. Your code still imports from `@lsw-abpvue/identity`.
+- **Dependencies** still include the original npm package. The CLI adds missing dependencies to the application's `package.json` so pnpm can resolve them from the new directory.
+- **The source record** in `.abpvue/source-code.json` stores the package name, original version and local path. Commit it with the copied source, configuration and dependency changes.
 
-The source record stores package, path and original release version. Existing destination directories are protected, and two scoped packages with the same basename cannot silently share a destination. Keep the reviewed source, aliases, manifest changes and record in version control.
+## Copy multiple packages {#release-several-packages-deliberately}
 
-## Release several packages deliberately
+Separate package names with commas. The `all` option selects modules listed as direct dependencies. Specify framework and theme packages by name. For example, to copy all modules and Basic Theme together, run the following in a project where you haven't copied these packages yet.
 
 ```bash
 pnpm abpv add-package all,@lsw-abpvue/theme-basic --with-source-code
+pnpm install
 ```
 
-`all` selects releasable module packages. Framework and theme packages require explicit names. The command needs installed packages; `new --skip-install --with-source-code ...` defers copying until after installation. See [CLI source release](/cli/#add-package) for command behavior.
+When combining copied and installed packages, keep a single instance of each shared package that defines [injection tokens](/concepts/dependency-injection).
 
-Do not release every package merely to adjust one page. The more implementation you own, the more upstream changes you need to compare manually. Preserve one shared instance of token-owning dependencies when combining copied and installed packages.
+If you used both `--skip-install` and `--with-source-code` when creating the project, install the dependencies first. Then run the [add-package command](/cli/#add-package) printed by the CLI.
 
 ## Upgrade a local copy
 
-`abpv update` and `doctor` report released source. Update can summarize newer relevant package changelog sections, but it does not merge implementation changes, replace local files or advance the original source-version record. A changed npm version does not update the code selected by your local aliases.
+Both `pnpm abpv doctor` and `pnpm abpv update` list local copies. Your application keeps loading local source after an npm upgrade. The `update` command can summarize relevant changes and leaves local files and the original version record intact.
 
-Compare the recorded baseline with the target source, apply relevant fixes and resolve your application changes. Then run types/build and the affected backend/browser workflows. Keep the source baseline and your reconciliation history clear; do not treat a changelog summary as an automatic migration.
+1. Find the original version in `.abpvue/source-code.json`. Compare its upstream source with the target version.
+2. Merge relevant fixes by hand, preserve application changes and record the versions and changes you merged.
+3. Run `pnpm typecheck` and `pnpm build`, then verify the affected pages and backend requests.
 
 ## Return to the installed package
 
-Remove the copied directory, its TypeScript paths and corresponding build aliases, and its entry in `.abpvue/source-code.json`. Keep or restore a compatible npm dependency and reinstall. Verify resolution uses the published package and that the application no longer depends on local-only modifications before deleting your recovery branch or backup.
+1. Save your edits. Remove the copied directory, the corresponding TypeScript paths and the entry in `.abpvue/source-code.json`. Remove any build aliases you added manually.
+2. Keep a compatible npm dependency in `package.json`, run `pnpm install` and restart the development server.
+3. Confirm that imports resolve to the installed package. Verify any features that depended on your local changes before clearing backups.

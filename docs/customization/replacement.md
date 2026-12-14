@@ -52,7 +52,7 @@ import MyDatePicker from './components/MyDatePicker.vue';
 const datePickerOverride = provideThemeComponents({ AbpDatePicker: MyDatePicker });
 ```
 
-Place the override after the selected theme provider. MyDatePicker implements the public DatePicker props/events/slots. Page and shell replacements use ReplaceableComponentsService; shared controls use provideThemeComponents.
+Register `datePickerOverride` after the theme provider. Implement the [DatePicker](/components/date-picker) props, events and slots in `MyDatePicker`. Use `provideThemeComponents` for shared controls and `ReplaceableComponentsService` for pages and layout components.
 
 ## Choose an extension point
 
@@ -62,7 +62,7 @@ Place the override after the selected theme provider. MyDatePicker implements th
 | Cell/control in one page | Slot |
 | Extra surrounding content | Wrapper |
 | Different page workflow | Full replacement |
-| Application-owned implementation | Source release |
+| Maintain the package implementation in the app | [Copy package source](/guide/source-code) |
 
 See [extensions](/concepts/extensions) for contributor registration and [themes](/concepts/themes) for the control registry.
 

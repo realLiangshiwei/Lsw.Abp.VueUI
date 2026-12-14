@@ -4,34 +4,48 @@ import Example from "../examples/ui-extension-workspace.vue";
 
 # AbpRecordModal
 
-Display a useRecordEditor instance through the theme modal and extensible form.
+`AbpRecordModal` connects the editor returned by `useRecordEditor()` to the theme’s dialog. By default it renders an `AbpExtensibleForm`.
 
 ## Try it
 
+Use **New item** to create a record, then choose **Edit** to rename it. Try cancelling and saving to see how each affects the list.
+
 <ClientOnly><DocsDemo :example="Example" note="This example only changes local in-memory records; reloading resets them." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/ui-extension-workspace.vue
 
-Create, cancel and edit a local record. The editor owns validation, commands and refresh.
+:::
 
 ## Editor and customization
 
-Keep one editor instance created in setup. Show() opens creation; show(record) builds an edit form. Load full detail first when the list omits edit fields. idOf chooses create/update and stampOf carries the concurrency stamp.
+Call `useRecordEditor()` once in the page’s `setup()` and pass the same instance to `editor`. The editor handles validation, submission and list refreshes.
 
-Default rendering supplies the form and Save/Cancel. Header/default/footer slots replace regions; custom footer uses guarded close. The save prop replaces editor.save and owns submission, while dirty includes outside controls. See [modal forms](/utilities/modals).
+- `editor.show()` opens a create form.
+- `editor.show(record)` opens an edit form. Fetch the full record first if the list omits editable fields.
+
+When `idOf(record)` returns a valid ID, the editor updates the record and reads its concurrency stamp through `stampOf(record)` if provided. Without a record or ID, it creates a record.
+
+The default dialog provides a form and Save and Cancel buttons. Use the `header`, `default` and `footer` slots to replace the heading, content and footer. In a custom footer, call the slot’s `close()` function for Cancel so the dialog can check for unsaved changes.
+
+Providing a `save` callback replaces `editor.save()` and makes the page responsible for submission. To track changes outside the form, combine the form’s dirty state with that of the external controls and pass the result to `dirty`. See [modal forms](/utilities/modals).
 
 ## Connect the backend
 
-Install [the teaching catalogue backend](/development/example-backend), then register the extension provider and page below. The normal application layout supplies feedback hosts.
+Follow the [example backend guide](/development/example-backend) to add the book catalogue service. Register `catalogExtensions` at application startup and add `CatalogModulePage.vue` to the router. The default application layout already provides toast and confirmation hosts.
 
-<details>
-<summary>Complete service-backed example</summary>
+::: details View backend integration source
+
+`catalog-extensions.ts`
 
 <<< ../examples/catalog-extensions.ts
 
+`CatalogModulePage.vue`
+
 <<< ../examples/CatalogModulePage.vue
 
-</details>
+:::
 
 <!-- component-contract:start -->
 

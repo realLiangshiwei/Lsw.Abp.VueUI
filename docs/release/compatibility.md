@@ -1,6 +1,6 @@
 # Versions and compatibility
 
-This documentation follows `main`. It describes the source on that branch, rather than a frozen manual for every published package. Before applying a configuration or copying an API, compare your installed package release and backend module version with the documented capability.
+These guides track the `main` branch. Check that your installed frontend packages and backend modules support the APIs used in each example.
 
 ## Frontend release versions
 
@@ -19,17 +19,9 @@ Use these commands to inspect the current registry and installed tree when selec
 
 The commercial modules documented here target the ABP **10.7** contract. Test your actual module versions, endpoint configuration and enabled features before upgrading a production application.
 
-Vue uses the framework endpoints and the business endpoints of installed backend modules. Install the corresponding backend module and its prerequisites before integrating its Vue UI. PRO adapters use the commercial module’s existing endpoints.
+Use the [module catalog](/modules/) to check backend modules and their dependencies. Verify the application service and HTTP API package references, settings, features and permissions. Pro modules call the endpoints of their commercial backend counterparts.
 
-| Relationship | Requirement |
-| --- | --- |
-| Account and Account Pro | Register one public account route/provider choice. |
-| Identity and Identity Pro | Register one identity UI choice. |
-| Tenant Management and SaaS | Register one tenant-administration choice. |
-| Optional modules | Their backend application/HTTP references, settings/features and policies must be available. |
-| Supplemental localization | Only selected Chat, File Management and CMS Kit Pro need the template's extra application texts. |
-
-See the [module catalog](/modules/) for all 17 families and [CLI selection](/cli/#module-selection) for template blocks, shared dependencies and manual localization output. Public/admin Account Pro is one family with two registration blocks; supporting package dependencies do not imply duplicate administration menus.
+[CLI module selection](/cli/#module-selection) covers mutually exclusive UIs and shared dependencies. Account Pro registers public and administration pages separately. For manual setup, check whether you need [additional module translations](/modules/manual-integration#module-localization).
 
 ## Toolchain and platform scope
 
@@ -41,7 +33,7 @@ The CLI requires Node 20.12 or newer. The generated Vite 8 frontend requires Nod
 | SSR | Platform abstractions support server-safe access; no complete generated SSR application template. |
 | PWA/offline | No preconfigured service-worker/offline template. |
 | Theme | Basic Theme implements the shared contracts; another theme supplies its own controls and styles. |
-| Local source | Copied implementation remains application-owned across npm updates. |
+| Local source | You maintain any source copied into your project across npm upgrades. |
 
 ## Verify a version combination
 

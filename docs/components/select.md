@@ -4,21 +4,27 @@ import Example from "../examples/SelectExample.vue";
 
 # AbpSelect
 
-Choose one or several values from a supplied options list.
+Select one or more values from a list of options.
 
 ## Try it
 
+Choose categories, then click **Clear selections** to reset both controls. The **Archived** option is disabled.
+
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/SelectExample.vue
 
-Choose categories, then use Clear selections to reset both models. Archived is disabled.
+:::
 
-## Options and selection
+## Options and model values
 
-Each option has value/label and optional disabled/group. Single mode stores one value; multiple stores an array. Keep value types consistent and String(value) unique, as Basic Theme uses that string as the option key.
+Give each option a `value` and a localized `label`. You can also set `disabled` and `group`. Single selection stores one value and multiple selection stores an array. Basic Theme identifies options with `String(value)`, so use a consistent value type and keep the resulting strings unique.
 
-Labels are already localized text. Searchable single selection filters supplied options locally; use [Typeahead](./typeahead) for remote search. The option slot receives option/selected. When editing, include the selected option so its label is available. The clearable prop currently adds no clear button in Basic Theme; reset the page model with a button as shown above.
+- When editing a record, include the selected options so their labels are available. The `option` slot receives `option` and `selected`.
+- In single selection mode, `searchable` filters the supplied list. For remote searches, use [Typeahead](./typeahead).
+- Basic Theme currently displays no clear button when `clearable` is set. Use a separate button to reset the model as shown above.
 
 <!-- component-contract:start -->
 

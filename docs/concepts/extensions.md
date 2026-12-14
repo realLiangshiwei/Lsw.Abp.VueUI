@@ -1,35 +1,37 @@
 # Page extensions
 
-Contributors configure reusable module pages through stable keys and typed option maps. Use them to add columns, form fields and commands while keeping the module’s workflow.
+Use module options to add a column to the Identity user list or a field to the editor while keeping the module’s loading and saving logic. For pages you own, you can edit the Vue component directly.
 
-The examples use the tutorial's `BookStore` localization resource. For `BookStore::Details`, add `Details` to that resource's backend JSON. In another application, use its resource prefix; see [localization](/concepts/localization).
+## Choose an extension point
+
+| Goal | Option |
+| --- | --- |
+| [Add a table column](/customization/table-columns) | `entityPropContributors` |
+| [Add a row action](/customization/entity-actions) | `entityActionContributors` |
+| [Add a toolbar button](/customization/toolbar-actions) | `toolbarActionContributors` |
+| [Add a field to the create form](/customization/form-fields) | `createFormPropContributors` |
+| [Add a field to the edit form](/customization/form-fields) | `editFormPropContributors` |
+
+Each option groups callbacks by component key. The module’s options type lists the supported keys. To change the structure of a page, [wrap or replace the component](/customization/replacement).
 
 ## Create and edit workflow
 
 <DocsClip src="/media/customization/extension-workflow.webm" poster="/images/customization/extension-workflow.png" label="Create from the contributed toolbar and edit through a row action" :width="960" :height="620" />
 
-## Choose a customization
+## Add a column and an action to the user list
 
-| Task | Guide |
-| --- | --- |
-| Add a table column | [Columns](/customization/table-columns) |
-| Add a create/edit field | [Fields](/customization/form-fields) |
-| Add a row command | [Entity actions](/customization/entity-actions) |
-| Add a page command | [Toolbar](/customization/toolbar-actions) |
-| Change page structure | [Component replacement](/customization/replacement) |
-
-An application-owned business page can use explicit Vue columns and callbacks. Contributors expose the same choices to a reusable module’s host.
-
-## Register typed options
+This example adds a column to `IdentityComponents.Users`. It displays the name and falls back to the username when the name is empty. The row action shows the selected username in a notification.
 
 <<< ../examples/users-extension.ts
 
-Pass identityOptions to the existing createIdentityRoutes call. The module resolves defaults, supported backend object extensions and host contributors in that order. Each callback changes the received ordered list.
+Pass the options when registering the Identity routes with `createIdentityRoutes(identityOptions)`. The example uses `BookStore::SelectedUser` for the `SelectedUser` key in the backend’s `BookStore` resource. Adjust the [localization resource](./localization) for your application.
 
-The five maps are entityPropContributors, entityActionContributors, toolbarActionContributors, createFormPropContributors and editFormPropContributors. A module’s options type lists its supported keys.
+## Access data in callbacks
 
-## Use the callback context
+- Columns and row actions can read the current record.
+- Form fields can read the initial record.
+- Toolbar actions can read the records on the current page.
 
-Property/action callbacks receive a row; form callbacks receive the initial record; toolbar callbacks receive the current-page array. data.getInjected resolves the active services/page commands. Cells and field components have their own Vue prop/model contracts.
+Use `data.getInjected` to access services or page commands. Custom cell and field components can also receive values through Vue props and models.
 
-Use stable property names/action text keys when removing or reordering items. [Ordering and defaults](/customization/extension-behavior) is the shared reference; [object extensions](/customization/object-extensions) explains backend-defined extra fields.
+The module loads the defaults, applies supported [backend object extensions](/customization/object-extensions) and then runs the callbacks registered by the application (contributors). Each callback can modify the ordered list it receives. Use property names or action `text` keys to remove or reorder entries. See [ordering and defaults](/customization/extension-behavior).

@@ -4,34 +4,46 @@ import Example from "../examples/ui-extension-workspace.vue";
 
 # AbpExtensibleForm
 
-Render the create/edit fields assembled for a reusable module.
+`AbpExtensibleForm` renders the fields a module registers for creating or editing records.
 
 ## Try it
 
+Click **New item** and try saving with **Name** blank. Enter a name, save the record and reopen it with **Edit**.
+
 <ClientOnly><DocsDemo :example="Example" note="This example only changes local in-memory records; reloading resets them." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/ui-extension-workspace.vue
 
-Create a record and reopen it for editing. Each opening builds a fresh form from its field list.
+:::
 
 ## Build and render controls
 
-Under the extension identifier, useExtensibleForm builds controls from the create list or the nonempty initial record’s edit list. Create a new form when changing records. toRequestBody maps ordinary/extra fields and retains loaded extras.
+`useExtensibleForm()` looks up fields under the current `EXTENSIONS_IDENTIFIER`. It uses `createFormProps` when you omit the record or pass an empty object, and `editFormProps` for a nonempty record. Create a fresh form when switching records.
 
-Field-{name} receives prop/control; bind control.value. A contributed component receives modelValue/prop/record/disabled/readonly and emits update:modelValue. Hidden controls still validate, so conditional fields need conditional validators. See [field contributions](/customization/form-fields).
+Call `toRequestBody()` when submitting. It writes regular fields directly to the request body and extension fields to `extraProperties`. It also preserves previously loaded extra values that the form does not display.
+
+- To customize one field on this page, use the `field-{name}` slot. It receives `prop` and `control`. Bind the input to `control.value`.
+- To reuse a control across the module, register a field component. It receives `modelValue`, `prop`, `record`, `disabled` and `readonly` and emits `update:modelValue` when the value changes.
+
+Hidden controls still participate in validation. When a field is conditional, apply the same condition to its validators. See [field contributions](/customization/form-fields).
 
 ## Connect the backend
 
-Install [the teaching catalogue backend](/development/example-backend), then register the extension provider and page below. The normal application layout supplies feedback hosts.
+Follow the [example backend guide](/development/example-backend) to add the book catalogue service. Register `catalogExtensions` at application startup and add `CatalogModulePage.vue` to the router. The default application layout already provides toast and confirmation hosts.
 
-<details>
-<summary>Complete service-backed example</summary>
+::: details View backend integration source
+
+`catalog-extensions.ts`
 
 <<< ../examples/catalog-extensions.ts
 
+`CatalogModulePage.vue`
+
 <<< ../examples/CatalogModulePage.vue
 
-</details>
+:::
 
 <!-- component-contract:start -->
 

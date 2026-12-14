@@ -2,11 +2,11 @@
 
 ## Purpose and screens {#screens}
 
-Tenant Management provides the OSS tenant list for host administrators. Operators can create a tenant, rename it, manage its feature values and open its connection-string dialog. The tenant picker used during login belongs to the application shell.
+Host administrators can create and rename tenants, set feature values and manage database connection strings for each tenant.
 
 ## Integration {#integration}
 
-The CLI registers this module when it is selected during project creation. To add it manually, start with the [shared host](./manual-integration), install the following packages, and merge the registration below into that host.
+The CLI registers the modules you select. For [manual setup](./manual-integration), install the dependencies and register the module as shown below.
 
 ```bash
 pnpm add @lsw-abpvue/tenant-management \
@@ -26,9 +26,9 @@ const routes = [
 ];
 ```
 
-## Routes and keys {#routes-keys}
+## Routes and component keys {#routes-keys}
 
-| Route / surface | Component key | Use |
+| Route or location | Component key | Use |
 | --- | --- | --- |
 | `/tenant-management/tenants` | `TenantManagement.TenantsComponent` | Tenant list and editor |
 
@@ -49,7 +49,7 @@ const routes = [
 | --- | --- | --- |
 | API address | `apis.AbpTenantManagement.url` | Tenant-management API host |
 
-The feature dialog receives `providerName="T"` and the selected tenant ID. For editions, activation dates and additional operations, use [SaaS](./saas).
+The feature dialog takes `providerName="T"` and the selected tenant ID. The application shell provides the tenant picker for sign-in. For editions, activation dates and additional actions, see [SaaS](./saas).
 
 <DocsImage src="/images/modules/tenant-features.png" alt="The selected tenant’s feature dialog" :width="1440" :height="1000" />
 
@@ -57,4 +57,4 @@ The feature dialog receives `providerName="T"` and the selected tenant ID. For e
 
 Pass `TenantManagementConfigOptions` to `createTenantManagementRoutes(options)`. The five contributor maps target `TenantManagement.TenantsComponent` with `TenantDto`. Backend object extensions use the `TenantManagement.Tenant` entity metadata.
 
-Pass options to the module route factory. [Columns](/customization/table-columns), [row actions](/customization/entity-actions), [toolbars](/customization/toolbar-actions) and [form fields](/customization/form-fields) explain contributor syntax. Whole-page changes use [component replacement](/customization/replacement).
+See the examples for [table columns](/customization/table-columns), [row actions](/customization/entity-actions), [toolbars](/customization/toolbar-actions) and [form fields](/customization/form-fields). To replace the entire page, see [component replacement](/customization/replacement).

@@ -4,21 +4,25 @@ import Example from "../../examples/ButtonExample.vue";
 
 # AbpButton
 
-使用 AbpButton 呈现页面与表单命令，统一图标、外观和加载状态。
+用按钮触发页面操作或提交表单。请求期间可以显示加载状态并阻止重复点击。
 
 ## 体验组件
 
+点击 **Save**，观察保存次数和按钮状态。再对比一直禁用的 **Delete** 按钮。
+
 <ClientOnly><DocsDemo :example="Example" note="演示仅使用本地数据，不连接业务服务器。" /></ClientOnly>
+
+::: details 查看示例源码
 
 <<< ../../examples/ButtonExample.vue
 
-Save 短暂延迟后更新本地状态，可对比 loading 与 disabled。
+:::
 
-## 提交与加载
+## 表单提交与加载状态
 
-type 默认 button。表单内使用 type="submit" 并处理 form submit。loading 显示进度、禁用按钮并设置 aria-busy，在命令完成时清除。
+`type` 默认为 `button`。要[提交表单](/zh/utilities/forms)，设置 `type="submit"`，在表单的 `submit` 事件中处理提交。将 `loading` 绑定到请求状态，操作结束后重置。加载期间按钮会显示进度、禁用点击并设置 `aria-busy`。
 
-primary、secondary、danger 表达操作语义，outline、size、block 调整外观。icon-class 使用图标字体，icon 插槽提供自定义呈现。纯图标按钮提供 aria-label。[表单提交](/zh/utilities/forms)包含完整请求。
+用 `variant` 区分主操作（`primary`）、次要操作（`secondary`）和危险操作（`danger`）。`outline`、`size` 和 `block` 控制外观。可通过 `icon-class` 使用图标字体，也可以自定义 `icon` 插槽。只有图标时，请提供 `aria-label`。
 
 <!-- component-contract:start -->
 

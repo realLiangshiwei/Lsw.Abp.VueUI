@@ -4,27 +4,31 @@ import Example from "../examples/DatePickerExample.vue";
 
 # AbpDatePicker
 
-Edit a date, time or local date-time using a string/null model.
+Pick a date, time or local date and time. The model holds a string or `null` when cleared.
 
 ## Try it
 
+Change the date and time, then clear the date. Compare the formatted inputs with the model values below them.
+
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/DatePickerExample.vue
 
-Open the calendar, edit the time and clear an optional value. The output shows the model strings.
+:::
 
 ## Choose the value type
 
-| Type     | Model example    |
-| -------- | ---------------- |
-| date     | 2026-10-04       |
-| time     | 09:30            |
-| datetime | 2026-10-04T09:30 |
+| `type`     | Meaning             | Example value      |
+| ---------- | ------------------- | ------------------ |
+| `date`     | Date only           | `2026-10-04`       |
+| `time`     | Time only           | `09:30`            |
+| `datetime` | Local date and time | `2026-10-04T09:30` |
 
-Culture controls display. Choose the type from the business value; keep date-only values unchanged and convert instants from the intended zone when building the DTO. Appending Z to a local datetime labels it UTC without conversion. [Dates and time zones](/utilities/dates) explains the available models.
+The current locale controls the display format. Keep date-only values unchanged. If the backend expects UTC, convert from the intended time zone when building the DTO. Appending `Z` simply labels the original value as UTC. See [dates and time zones](/utilities/dates).
 
-Min/max use the corresponding string format. Clearable permits null, readonly prevents edits and disabled blocks interaction. calendarFooter receives close for shortcuts. Bind field id/description/invalid like Input.
+Use the model format for `min` and `max`. Set `clearable` to allow clearing, `readonly` to prevent edits or `disabled` to block interaction. The `calendarFooter` slot exposes `close` for shortcuts. Bind the field ID, description and error state as shown in [Input](./input).
 
 <!-- component-contract:start -->
 

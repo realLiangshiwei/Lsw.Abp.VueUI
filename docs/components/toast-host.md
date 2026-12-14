@@ -4,21 +4,29 @@ import Example from "../examples/NotificationHostsExample.vue";
 
 # AbpToastHost
 
-Render ToasterService messages in the intended notification region.
+Display notifications sent by `ToasterService`.
 
 ## Try it
 
+Click **Show notification**. This example sends a notification to the `example` region and closes it after three seconds.
+
 <ClientOnly><DocsDemo :example="Example" note="This example uses local data and does not contact a business server." /></ClientOnly>
+
+::: details View example source
 
 <<< ../examples/NotificationHostsExample.vue
 
-The toast’s containerKey matches the host’s container-key. The example uses isolated state.
+:::
 
-## Host placement and lifetime
+## Placement and duration
 
-Basic Theme’s application layout already includes a default host. Add a keyed host for a separate region and resolve the same service scope as its callers.
+Basic Theme includes a default host in the application layout. To display notifications elsewhere, add an `AbpToastHost` whose `container-key` matches the caller’s `containerKey`. Both must use the same service instance.
 
-Life defaults 5000 ms; zero/sticky keeps a message until removed. Closable and tapToDismiss control dismissal. Keep the returned id for remove, or reuse an id to replace a message. Message/title accept localization parameters. See [notifications](/utilities/notifications).
+- `life` defaults to 5000 milliseconds. Set it to `0` or enable `sticky` to keep the notification visible until removed.
+- `closable` controls the close button. `tapToDismiss` lets users dismiss the notification by clicking it.
+- Keep the returned ID to call `remove` later. Reuse an ID to replace an existing notification.
+
+`message` and `title` accept localization parameters. See [notifications](/utilities/notifications).
 
 <!-- component-contract:start -->
 

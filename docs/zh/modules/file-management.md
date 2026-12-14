@@ -2,19 +2,23 @@
 
 ## 用途与界面 {#screens}
 
-文件管理提供目录导航、网格/列表浏览、上传、下载、分享与资源权限。目录树和内容分别位于卡片，页面面包屑标识模块，目录链接标识当前位置。
+用户可以按目录浏览文件，切换网格或列表视图，上传、下载和分享文件，也可以为单个资源设置访问权限。
+
+目录树和文件列表各占一张卡片。页面顶部的面包屑显示当前模块，目录链接显示当前位置。
 
 <DocsImage src="/images/file-management.png" alt="VueDemo 文件工作区，示例数据" :width="1440" :height="1000" />
 
 ### 上传对话框
 
-选择或拖入文件，编辑名称，上传前确认同名文件替换。进度按完成文件数计算；暂停会等待当前文件结束，取消会中止当前请求。结果未知时，先点击刷新复查目标，再继续操作。
+选择或拖入文件后，可以修改文件名。上传前请确认是否覆盖同名文件。
+
+进度按已完成的文件数计算。暂停会等当前文件上传完毕，取消则会中止当前请求。如果无法确认上传结果，请先刷新目标目录。
 
 <DocsImage src="/images/file-upload.png" alt="VueDemo 上传对话框，示例数据" :width="1440" :height="1000" />
 
 ## 接入 {#integration}
 
-CLI 创建项目时会接入选中的模块。手工新增时，先准备[共用宿主](./manual-integration)，安装下面的包，再把模块注册合入宿主。
+CLI 会自动注册所选模块。[手动接入](./manual-integration)时，安装以下依赖，再按示例注册模块。
 
 ```bash
 pnpm add @lsw-abpvue/file-management \
@@ -42,11 +46,11 @@ const routes = [
 ];
 ```
 
-本模块使用按需添加的 `FileManagementUi:*` 文案，CLI 选中模块时会合并；手工交付见[模块本地化](./index#module-localization)。
+CLI 会为所选模块合并 `FileManagementUi:*` 文案。手动添加这些文案的步骤见[模块本地化](./manual-integration#module-localization)。
 
-## 路由与 key {#routes-keys}
+## 路由与组件键 {#routes-keys}
 
-| 路由 / 区域 | 组件 key | 用途 |
+| 路由 / 区域 | 组件键 | 用途 |
 | --- | --- | --- |
 | `/file-management` | `FileManagement.FolderContentComponent` | 文件工作区的内容区域 |
 | `?directory=<id>` | — | 选择目录，省略时选择根位置 |
@@ -68,13 +72,13 @@ const routes = [
 | 分享文件 | `FileManagement.FileDescriptor.Share` | — |
 | 管理目录 / 文件权限 | `FileManagement.DirectoryDescriptor.ManagePermissions` / `FileManagement.FileDescriptor.ManagePermissions` | — |
 
-资源能力与策略按“或”组合。根位置没有父目录 `canAdd`，创建使用对应 Create 策略。切换目录会更新浏览，已打开上传保留捕获的目标目录。
+满足表中的策略或资源能力之一即可执行对应操作。根目录没有上级目录的 `canAdd`，因此创建文件或目录需要相应的 `Create` 权限。切换目录不会改变已打开的上传对话框的目标目录。
 
 ### 设置、功能与 UI 选项
 
 | 类别 | 名称 / 选项 | 作用 / 默认值 |
 | --- | --- | --- |
-| 功能 | `FileManagement.Enable` | 缺值允许，不区分大小写的 false 关闭 |
+| 功能 | `FileManagement.Enable` | 未配置时默认启用，设为 `false` 时关闭（不区分大小写） |
 | API 地址 | `apis.FileManagement.url` | 文件 API 宿主 |
 | UI 选项 | `maxFileSize` / `maxNumberOfFiles` | 可选客户端限制，单位为字节 / 文件数；未设置时不加该项客户端限制 |
 | UI 选项 | `allowedFileTypes` | 扩展名、MIME 类型或通配符，如 `.pdf`、`image/*` |
@@ -85,8 +89,8 @@ const routes = [
 
 `FileManagementConfigOptions` 为 `FileManagement.FolderContentComponent` 与 `DirectoryContentDto` 提供列、行操作和工具栏。通过 `FILE_MANAGEMENT_WORKSPACE` 访问当前目录及已有操作。
 
-下面例子增加“上传到这里”操作。把 `UploadHere` 文案加到默认应用资源，通过 `createFileManagementRoutes(fileWorkspaceOptions)` 传入。
+下面的示例添加了 **Upload Here** 操作。把 `UploadHere` 文案加到默认应用资源，通过 `createFileManagementRoutes(fileWorkspaceOptions)` 传入。
 
 <<< ../../examples/pro-file-workspace-actions.ts
 
-`canCreate(true)` 读取当前访问条件，`openUpload()` 打开已有队列。行操作可使用 `can(action, record)`、`open(record)`、`openDialog(...)`、`remove(record)`；整体替换内容区域使用路由表中的组件 key。
+`canCreate(true)` 检查当前权限，`openUpload()` 打开现有上传队列。行操作可以调用 `can(action, record)`、`open(record)`、`openDialog(...)` 和 `remove(record)`。替换整个内容区域时，请使用路由表中的组件键。

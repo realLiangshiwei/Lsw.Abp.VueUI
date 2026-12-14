@@ -2,7 +2,7 @@
 
 ## 用途与界面 {#screens}
 
-SaaS 提供商业租户及版本管理。租户编辑器包含版本分配、管理员凭据与激活设置，行操作可打开功能、连接字符串、邀请、密码及模拟登录对话框，用于替代 OSS Tenant Management。
+SaaS 模块用于管理租户和版本。管理员可以为租户分配版本、设置激活期限，也可以按版本或租户配置功能。
 
 | 界面 | 字段 / 操作 |
 | --- | --- |
@@ -15,13 +15,13 @@ SaaS 提供商业租户及版本管理。租户编辑器包含版本分配、管
 
 ### 版本功能
 
-从版本行的功能操作打开对话框，编辑该版本的功能值。
+在版本列表中点击 **Features**，即可编辑该版本的功能值。租户列表还提供连接字符串、邀请、设置密码和模拟登录等操作。
 
 <DocsImage src="/images/modules/saas-edition-features.png" alt="选中版本的功能值" :width="1440" :height="1000" />
 
 ## 接入 {#integration}
 
-CLI 创建项目时会接入选中的模块。手工新增时，先准备[共用宿主](./manual-integration)，安装下面的包，再把模块注册合入宿主。
+接入 SaaS 时，用它替换开源租户管理模块的注册。CLI 会自动注册所选模块。[手动接入](./manual-integration)时，安装以下依赖，再按示例注册模块。
 
 ```bash
 pnpm add @lsw-abpvue/saas \
@@ -47,9 +47,9 @@ const routes = [
 ];
 ```
 
-## 路由与 key {#routes-keys}
+## 路由与组件键 {#routes-keys}
 
-| 路由 / 区域 | 组件 key | 用途 |
+| 路由 / 区域 | 组件键 | 用途 |
 | --- | --- | --- |
 | `/saas/tenants` | `Saas.TenantsComponent` | 租户 |
 | `/saas/editions` | `Saas.EditionsComponent` | 版本 |
@@ -83,11 +83,11 @@ const routes = [
 | 租户 | `T` | 租户 ID |
 | 版本 | `E` | 版本 ID |
 
-连接对话框从服务端读取可选数据库名称。“应用数据库迁移”要求租户已有默认连接字符串及管理策略。实体历史操作使用[审计日志](./audit-logging#integration)。
+连接对话框从服务端读取可选数据库名称。要使用 **Apply Database Migrations**，租户必须已有默认连接字符串，操作人也需要管理权限。实体历史操作使用[审计日志](./audit-logging#integration)。
 
 ## 常见定制 {#customizations}
 
-`SaasConfigOptions` 为 Tenants、Editions 提供五类贡献映射，并支持 `tenantFormValidators`、`tenantFormAsyncValidators`。页面命令通过 `SAAS_TENANTS_PAGE`、`SAAS_EDITIONS_PAGE` 提供。
+`SaasConfigOptions` 支持租户和版本的五类扩展，也支持 `tenantFormValidators` 和 `tenantFormAsyncValidators`。通过 `SAAS_TENANTS_PAGE` 和 `SAAS_EDITIONS_PAGE` 可以调用相应页面的操作。
 
 ### 修改租户操作文案
 

@@ -126,12 +126,14 @@ Each public entry needs both its runtime and declaration file. The generated pac
 }
 ```
 
-Vite builds runtime entries; vue-tsc emits declarations for root/config/proxy, and the scaffold's declaration rewrite makes Vue imports resolve in the archive. Keep that step when adapting the build. Publish `dist` and, if supporting source release, the corresponding `src`, `config/src` and `proxy/src` trees. Do not ship workspace-only imports or point a public export at an unpublished source path.
+Vite builds the runtime entries and `vue-tsc` emits declarations for the root, `config` and `proxy`. The scaffold rewrites Vue imports in the declarations so they resolve in the packaged files. Keep this step when adapting the build.
+
+Publish `dist`. To support [copying package source into a project](/guide/source-code), include the corresponding `src`, `config/src` and `proxy/src` directories. Check that imports resolve outside the workspace and every public export points to a file in the package.
 
 Shared packages belong in `peerDependencies`; local development can also list workspace devDependencies. Pack with the chosen package manager so workspace ranges are converted for publication. Install the resulting archive in a consumer that does not inherit your monorepo aliases, then typecheck all entries. A successful package build cannot detect a missing export target inside an archive that was never inspected.
 
 ## Verify the integration boundary
 
-Build and typecheck the package, then pack and install it into a separate consumer. Confirm imports from root/config/proxy and styles, a single shared injector/token instance, lazy routes, real backend CRUD and supported contributor/replacement behavior. A source-release test additionally verifies the application can build after direct dependencies and aliases are installed.
+Build and typecheck the package, then pack and install it into a separate consumer. Confirm imports from root/config/proxy and styles, a single shared injector/token instance, lazy routes, real backend CRUD and supported contributor/replacement behavior. If you support copying package source, build the application again after installing direct dependencies and configuring the aliases.
 
 Document backend prerequisites, registration, actual capabilities, permissions/features, extension keys/options and limits. Include one complete host example and specific failure diagnostics. These become the contract future applications rely on when the module evolves.

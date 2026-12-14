@@ -1,32 +1,10 @@
-# 5. 删除图书与应用权限
+# 5. 删除图书与权限控制
 
-本章添加带确认的删除操作，并让页面命令遵循当前登录用户的权限。示例后端已经定义了策略，我们将 Vue 页面连接到这些策略。
-
-## 将工作区移到组件中
-
-创建 `vue/src/components/BookWorkspace.vue`，内容如下。它延续上一章的页面，将 Edit 按钮换成操作菜单，只放入有权限的命令：
-
-<<< ../../../examples/book-store/components/BookWorkspace.vue
-
-保留上一章的 `src/components/BookEditor.vue`。工作区现在传入 `enforce-permissions`，让编辑器的打开和保存方法同时检查操作策略与作者读取权限。
-
-然后将 `vue/src/pages/BooksPage.vue` 替换为这个小型页面边界：
-
-<<< ../../../examples/book-store/pages/BooksPagePermissions.vue
-
-包装页只在用户已登录并有图书读取权限时渲染工作区。用户、租户或相关授权变化后，key 会变化，新上下文获得新的列表和编辑器，不再沿用上一上下文的记录或草稿。旧工作区销毁时取消尚未完成的操作。列表与表单仍然是前面章节实现的组件。
-
-## 理解操作与确认
-
-`actions` 根据当前授权计算。编辑还需要 `BookStore.Authors`，因为编辑器要读取作者选项；删除只需要图书删除策略。两个操作都不可用时，操作列也会消失。`AbpGridActions` 不会自动过滤传入的普通操作数组。
-
-`deleteBook` 等待警告确认框的结果，只有 `ConfirmationStatus.confirm` 才能继续删除。关闭对话框或取消都会直接返回。确认后再次检查策略，因为对话框打开期间用户可能离开工作区或失去权限。DELETE 成功后显示提示并重新加载第一页，同时更新总数。
-
-前端检查改善导航与反馈。后端 `BookAppService` 独立检查 `BookStore.Books` 和相应写入策略，隐藏按钮本身不是授权边界。表达式、响应式检查和路由行为见[权限专题](/zh/concepts/permissions)。
+保留[上一章的编辑器](./book-editor)，为图书添加 **Delete** 操作和删除确认框。再用读者账号打开同一页，确认读者只能浏览图书。
 
 ## 保留路由保护
 
-在 `vue/src/routes.ts` 找到已有的 `/books` 路由，保留以下配置：
+在 `vue/src/routes.ts` 中找到已有的 `/books` 路由，对照下面的代码检查元数据。整个应用只需要这一条图书路由。
 
 ```ts
 {
@@ -40,16 +18,62 @@
 },
 ```
 
-`requiredPolicy` 保护导航，同时过滤菜单入口。菜单名称使用本地化资源，策略名称则是后端的精确标识。完整元数据模型见[路由与菜单](/zh/concepts/routes-and-menu)。
+`requiredPolicy` 同时控制路由访问和侧边栏菜单的可见性。`BookStore.Books` 必须与后端的权限名完全一致。`BookStore::Menu:Books` 是菜单文字的本地化键。其他配置见[路由与菜单](/zh/concepts/routes-and-menu)。
+
+## 只显示用户有权执行的操作
+
+在 `vue/src/components` 中新建 `BookWorkspace.vue`。这个组件把表格、分页器和编辑器放在一起，并用 **Actions** 菜单替换原来的 **Edit** 按钮。
+
+::: details 展开 BookWorkspace.vue 完整代码
+<<< ../../../examples/book-store/components/BookWorkspace.vue
+:::
+
+先看 `canCreate` 和 `actions`。对于已经拥有 `BookStore.Books` 权限的用户，页面会根据下面的授权情况显示操作。
+
+- **New book** 需要 `BookStore.Books.Create` 和 `BookStore.Authors`。
+- **Edit** 需要 `BookStore.Books.Edit` 和 `BookStore.Authors`。
+- **Delete** 需要 `BookStore.Books.Delete`。
+
+新建和编辑图书都要加载作者列表，所以这两项操作都需要 `BookStore.Authors`。给 `BookEditor` 传入 `enforce-permissions` 后，编辑器会在打开和保存时再次检查权限。
+
+`BookWorkspace` 把用户有权执行的操作传给 `AbpGridActions`。如果用户既不能编辑也不能删除，页面就隐藏整个操作列。后端仍会对每个请求执行[权限检查](/zh/concepts/permissions)。
+
+## 确认后再删除
+
+在 `deleteBook` 中，警告框会显示即将删除的书名。调用 `books.delete` 前，代码会先检查用户的选择。
+
+```ts
+if (
+  answer !== ConfirmationStatus.confirm ||
+  lifetime.signal.aborted ||
+  !permission.isGranted('BookStore.Books.Delete')
+)
+  return;
+```
+
+关闭弹窗或点击 **Cancel** 都会保留图书。即使用户点击了确认，也要检查当前组件仍在使用、用户仍有删除权限，才会发出请求。删除成功后，页面显示成功提示，并通过 `list.get()` 重新加载第一页和图书总数。
+
+## 切换用户时重置页面
+
+将 `vue/src/pages/BooksPage.vue` 替换为下面的代码。
+
+<<< ../../../examples/book-store/pages/BooksPagePermissions.vue
+
+`canRead` 只允许已登录且拥有 `BookStore.Books` 权限的用户查看图书。用户、租户或相关授权变化时，`sessionKey` 也会改变。Vue 随即卸载旧组件，清除原有列表和草稿，取消未完成的请求。
 
 ## 体验只读角色
 
-用 admin 登录，进入 **Administration → Identity management → Roles**。创建 `book-reader` 角色，打开 Permissions 操作，只授予 **BookStore → Book Management**，不授予 Create/Edit/Delete。再到 Users 创建拥有该角色的用户，退出后使用新用户登录。保留管理员账号的权限，以便继续教程。
+1. 用开发管理员账号打开 **Administration → Identity management → Roles**，创建名为 `book-reader` 的角色。
+2. 打开该角色的 **Permissions**。在 **BookStore** 下勾选 **Book Management**，让 **Create**、**Edit** 和 **Delete** 保持未选中。
+3. 在 **Users** 中单独创建一个测试用户，只分配 `book-reader` 角色。保留管理员账号的原有权限。
+4. 退出后用测试用户登录，打开 **Books**。此时应该能查看表格和翻页，但看不到 **New book** 按钮和 **Actions** 列。
 
-只读用户应看到列表，但看不到 New book 与写入操作。如果要创建编辑角色，除了需要的图书写入策略，还要授予 `BookStore.Authors`（作者读取），否则编辑器无法请求作者选项。
+<DocsImage src="/images/tutorials/book-store/permissions.png" alt="读者可以浏览图书，页面上没有新建按钮和操作列" :width="1440" :height="1000" />
 
-<DocsImage src="/images/tutorials/book-store/permissions.png" alt="只读角色下的图书页" :width="1440" :height="1000" />
+## 用管理员账号验证删除操作
 
-重新用 admin 登录，创建一条容易识别的测试图书，再从 Actions 删除。先取消一次保留记录，再确认删除，列表会重新加载并显示新总数。
+1. 切回管理员账号，新建一本名为 `Delete me` 的临时图书。
+2. 在这本书所在行选择 **Actions → Delete**。核对确认框里的书名，点击 **Cancel**。这本书应该仍在列表中。
+3. 再次删除并确认。这本书应该从列表中消失，下一次列表请求返回的 `totalCount` 也会减少 1。
 
-[← 图书编辑器](./book-editor) · [下一章：本地化与最终页面 →](./localization)
+删除确认框已经能把书名填进本地化消息里了。接下来[添加自己的翻译](./localization)，并按语言显示价格和日期。

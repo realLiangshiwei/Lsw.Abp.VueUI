@@ -1,18 +1,39 @@
 # CLI
 
-`@lsw-abpvue/cli` 提供等价的 `abpv` 与 `abpvue` 命令，用于创建 Vue 应用、接入 ABP 解决方案、生成业务代理和页面，以及维护前端。本篇集中介绍全部命令，可以通过本页目录定位具体章节。
+`@lsw-abpvue/cli` 提供 `abpv` 和 `abpvue` 两个等价命令。首次使用可跟着[创建解决方案](/zh/guide/new-solution)或[接入已有解决方案](/zh/guide/existing-solution)完成配置和登录。
 
-`abp` 是 **ABP 官方 CLI**。`abpv new` 委托它创建后端，再配置 Vue。安装此 CLI 不会安装 .NET SDK、授予商业后端许可或安装后端模块。
+| 任务 | 命令或说明 |
+| --- | --- |
+| 安装 CLI 并检查环境 | [安装与版本](#installation) |
+| 创建解决方案或单独生成前端 | [new](#new) |
+| 给已有后端添加 Vue | [switch-ui](#switch-ui) |
+| 选择模块界面与本地化资源 | [模块选择](#module-selection) |
+| 生成或刷新 API 客户端 | [proxy](#proxy) |
+| 生成增删改查页面 | [generate](#generate) |
+| 将已安装包的源码复制到应用 | [add-package / eject](#add-package) |
+| 创建可复用的模块包 | [create-lib](#create-lib) |
+| 诊断前后端集成问题 | [doctor](#doctor) |
+| 更新前端包 | [update](#update) |
+| 查找配置文件与自动化检查 | [配置与 CI](#configuration) |
 
 ## 安装与版本选择 {#installation}
+
+CLI 需要 Node 20.12 或更高版本。若要同时运行生成的 Vite 8 前端，请使用 Node `^20.19.0 || >=22.12.0`。
 
 ```bash
 npm install -g @lsw-abpvue/cli
 abpv --help
+```
+
+临时使用可以跳过全局安装，直接运行 `npx`。
+
+```bash
 npx @lsw-abpvue/cli --help
 ```
 
-CLI 要求 Node 20.12 或更高版本，生成的 Vite 8 前端要求 Node `^20.19.0 || >=22.12.0`。生成后端还需目标版本的 .NET SDK 和官方 ABP CLI，见[环境要求](/zh/guide/prerequisites)。需要可重现结果时使用明确发布版本或标签；注册表标签可能移动。生成的前端会包含项目自己的 CLI 依赖：
+`abpv new` 调用 **ABP 官方 CLI**（`abp`）创建后端。请先安装对应的 .NET SDK 和 ABP CLI，详见[环境要求](/zh/guide/prerequisites)。
+
+生成的前端已包含 CLI。在前端目录中，可将下文的 `abpv` 换成 `pnpm abpv`，使生成代码与项目依赖的版本保持一致。
 
 ```bash
 cd vue
@@ -20,240 +41,405 @@ pnpm abpv --help
 pnpm abpv proxy --help
 ```
 
-维护项目时使用项目内的版本，使生成代码与运行时包一致。下文以 `abpv` 为例，`pnpm abpv` 调用的是项目本地同一命令。
+## new {#new}
 
-| 任务 | 命令 |
-| --- | --- |
-| 创建后端与前端 | [new](#new) |
-| 为已有解决方案添加 Vue | [switch-ui](#switch-ui) |
-| 生成、刷新业务 API 客户端 | [proxy](#proxy) |
-| 生成应用 CRUD 页面 | [generate](#generate) |
-| 把已安装包的源码释放到应用 | [add-package / eject](#add-package) |
-| 创建可复用模块 UI 包 | [create-lib](#create-lib) |
-| 诊断环境与集成问题 | [doctor](#doctor) |
-| 更新前端包版本 | [update](#update) |
+`abpv new <name> [options]`
 
-## 创建应用：new {#new}
+在项目的上级目录运行。下例创建使用 MongoDB 的解决方案，后端和前端分别位于 `Acme.BookStore/aspnet-core/` 和 `Acme.BookStore/vue/`。CLI 会检查目标目录，避免覆盖已有项目。
 
 ```bash
 abpv new Acme.BookStore -d mongodb
+```
+
+生成后，[安装后端静态资源、运行 DbMigrator 并启动服务](/zh/guide/new-solution#start-backend)，完成数据库初始化。
+
+也可从以下创建方式中任选一种。要包含 Books API 和图书管理示例页面，请在新目录中运行以下命令。
+
+```bash
 abpv new Acme.BookStore --sample-crud
+```
+
+指定输出目录和前端端口。
+
+```bash
 abpv new Acme.BookStore -o ./projects/bookstore --port 5173
+```
+
+已有远程后端时，可将前端直接生成到 `Acme.Frontend/`。请在后端配置浏览器客户端、允许的来源和回调地址。
+
+```bash
 abpv new Acme.Frontend --no-backend --backend https://localhost:44305
 ```
 
-包含后端时，输出结构为 `<project>/aspnet-core/` 与 `<project>/vue/`。官方生成器默认接收 `-t app -u no-ui`。使用 `-t` 选择其他后端模板，数据库与独立认证服务等选项交给官方 ABP CLI；本工具的 `--template` 则指定前端模板目录。`-uost` 明确要求开源模板；未指定时，由官方工具的登录与许可状态决定后端模板。Vue 读取**生成后端的实际引用**，而不根据登录状态猜测版本类型。
-
-| 选项 | 默认值与行为 |
+| 选项 | 说明 |
 | --- | --- |
-| `-o`, `--output-folder <path>` | 整个项目的输出目录，默认解决方案名称。支持独立值和 `=value`。 |
-| `--dir <path>` | 前端相对项目根的目录，默认 `vue`。必须位于项目内，且不能落入后端。 |
-| `--port <n>` | 前端开发端口，默认 `4200`。要求 1 到 65535 的十进制整数。 |
-| `--backend <url>` | 覆盖探测的后端 URL，也用于 `--no-backend`。 |
-| `--no-backend` | 直接在项目输出目录生成前端，不额外套 `aspnet-core/` 或 `vue/`，此时不使用 `--dir`。 |
-| `--modules <list>` | 逗号分隔的 UI 选择，见[模块选择](#module-selection)。 |
-| `--sample-crud` | 添加 ABP Books 后端示例与 Vue 页面；与 `--no-backend` 组合时只生成页面，现有后端需提供 Books API。 |
-| `--template <dir>` | 使用自定义前端模板目录。 |
-| `--package-manager <name>` | `pnpm`（默认）、`npm` 或 `yarn`。 |
-| `--skip-install` | 留待自行安装依赖。 |
-| `--skip-proxy` | 留待自行生成应用代理。 |
-| `--with-source-code <list>` | 安装完成后释放指定包的源码。 |
-| `--dry-run` | 预览前端输出，不调用官方后端生成器，也不安装依赖。 |
+| `-o`, `--output-folder <path>` | 项目根目录，默认为解决方案名称。 |
+| `--dir <path>` | 前端子目录，默认 `vue`。须在项目内、后端目录外。 |
+| `--port <n>` | 前端开发端口，默认 `4200`。取 1 到 65535 的十进制整数。 |
+| `--backend <url>` | 指定 API 地址。默认自动检测，无法检测时使用 `https://localhost:44300`。 |
+| `--no-backend` | 仅生成前端，直接写入项目根目录，忽略 `--dir`。 |
+| `--modules <list>` | 用逗号分隔的完整列表替换[默认模块](#module-selection)。 |
+| `--sample-crud` | 添加图书示例。与 `--no-backend` 合用时，由现有后端提供 Books API。 |
+| `--template <dir>` | 指定自定义 Vue 模板目录。 |
+| `--package-manager <name>` | 支持 `pnpm`（默认）、`npm` 和 `yarn`。 |
+| `--skip-install` | 跳过依赖安装。 |
+| `--skip-proxy` | 跳过应用代理生成。 |
+| `--with-source-code <list>` | 安装后[复制源码](#add-package)。传入逗号分隔的包名或 `all`。 |
+| `--dry-run` | 预览前端输出，跳过后端生成和依赖安装。 |
 
-`-csf` / `--create-solution-folder` 会被消费，避免多嵌套一层项目目录。其他后端选项原样转发，`-u` / `--ui-framework` 因 UI 已由 Vue 提供而不能传入。本工具选项缺值、端口不合法会报错，值中的 `=` 会保留。
+`abpv new` 默认向 `abp new` 传入 `-t app -u no-ui`。用 `-t <template>` 选择后端模板，`-uost` 指定开源模板。省略 `-uost` 时，官方 CLI 根据登录和许可状态选择模板。数据库、认证服务等选项会原样转交给 `abp new`。
 
-预览无法检查尚未生成的后端。不明确指定 `--modules` 时，模块预览使用纯前端默认值；实际创建以后端结果为准。已有后端或前端目标目录受覆盖保护。写出前端不等于完成数据库初始化：请按照[创建解决方案](/zh/guide/new-solution)安装后端静态库、运行 DbMigrator 并启动各服务。
+预览时还没有后端可供检查。省略 `--modules` 时，预览采用[纯前端默认模块](#module-selection)，实际创建时根据生成的后端引用选择模块。
 
-同时指定 `--with-source-code` 与 `--skip-install` 时，源码释放会延后，因为需要已安装包的归档内容。安装完成后执行输出提示中的命令。
+::: details 参数传递与延后复制源码
 
-## 接入已有解决方案：switch-ui {#switch-ui}
+选项值可以单独传入或写成 `=value`，值中的 `=` 会保留。缺少必填值或端口无效时，CLI 会报错。`abpv` 自行处理 `-csf` 和 `--create-solution-folder`，避免嵌套项目目录。由于已指定 Vue 前端，不能传入 `-u` 或 `--ui-framework`。
 
-可以从解决方案根目录、后端、已有前端或它们的子目录运行：
+同时传入 `--with-source-code` 和 `--skip-install` 时，请先安装依赖，再运行提示中的命令复制源码。
+
+:::
+
+## switch-ui {#switch-ui}
+
+`abpv switch-ui [options]`
+
+给已有的 ABP 解决方案添加 Vue 前端。标准布局会在 `aspnet-core/` 同级添加 `vue/`，平铺后端保留在原位。先保存工作，在解决方案根目录、后端目录、前端目录或其子目录中预览变更。
 
 ```bash
 abpv switch-ui --dry-run
+```
+
+::: warning 目标 Vue 目录已存在时
+两种模式都会先备份已有的目标 Vue 目录，再生成新前端。`keep` 只保留原来的 Angular 和 React 目录。备份名称被占用时，CLI 会选择空闲编号。
+:::
+
+**并行迁移**时，为 Vue 选择单独的端口。先预览同一组参数。
+
+```bash
+abpv switch-ui --mode keep --port 5173 --dry-run
+```
+
+确认变更后执行。
+
+```bash
 abpv switch-ui --mode keep --port 5173
+```
+
+**替换原前端**时，默认的 `replace` 模式会将 `angular/` 和 `react/` 改名备份。下例从项目的上级目录执行。
+
+```bash
 abpv switch-ui --solution ./Acme.BookStore --mode replace
 ```
 
-标准布局会添加同级 `vue/`；平铺后端保持原位。`--solution` 接受项目根目录或后端目录。默认 `replace` 模式把已有 `angular/`、`react/` 改名备份；`keep` 保留这两个目录，适合并行迁移。目标 Vue 目录已存在时，两种模式都会先将它备份，再生成新前端。已有备份会保留，并选择空闲的编号名称。
-
-| 选项 | 行为 |
+| 选项 | 说明 |
 | --- | --- |
-| `--solution <path>` | 明确指定根目录，否则向上发现。 |
-| `--mode <replace\|keep>` | 改名原 UI 或保留，默认 `replace`。 |
-| `--dir`, `--port`, `--modules`, `--template` | 前端生成含义与 `new` 相同。 |
-| `--package-manager`, `--skip-install`, `--skip-proxy`, `--with-source-code` | 安装与生成含义与 `new` 相同。 |
-| `--skip-backend-config` | 不同步后端配置；需要的本地化文件会输出以便手工集成。 |
-| `--force` | 允许 Git 工作区存在未提交修改，不代表“覆盖所有文件”。 |
-| `--dry-run` | 输出文本差异、改名和二进制文件变化，不写入、不安装。 |
+| `--solution <path>` | 指定项目根目录或后端目录。默认从当前目录向上查找。 |
+| `--mode <mode>` | `replace`（默认）备份 Angular 和 React 目录，`keep` 保留原目录。 |
+| `--dir <path>` | 前端子目录，默认 `vue`。 |
+| `--port <n>` | 前端开发端口，默认 `4200`。 |
+| `--modules <list>` | 用逗号分隔的完整列表替换[自动选择的模块](#module-selection)。 |
+| `--template <dir>` | 指定自定义 Vue 模板目录。 |
+| `--package-manager <name>` | 支持 `pnpm`（默认）、`npm` 和 `yarn`。 |
+| `--skip-install` | 跳过依赖安装。 |
+| `--skip-proxy` | 跳过应用代理生成。 |
+| `--with-source-code <list>` | 安装后[复制源码](#add-package)。传入逗号分隔的包名或 `all`。 |
+| `--skip-backend-config` | 保留后端配置，按需导出待手工合并的本地化资源。 |
+| `--force` | 允许 Git 工作区存在未提交的修改。 |
+| `--dry-run` | 预览文本差异、目录改名和二进制文件变化。跳过写入和安装。 |
 
-后端设置通过保留注释的 JSON 编辑更新，转换不修改 C# 实现文件。修改前会复制文件，失败时回滚自己的文件修改。先检查预览，并在允许脏工作区前保存已有工作。依赖安装和外部进程仍可能产生跟踪文本差异之外的影响。
+CLI 会保留 JSON 注释，C# 实现文件保持原样。修改前会备份文件，失败时回滚本次文件变更。依赖安装和其他外部进程的影响需另行检查。
 
-适用时会同步前端来源、OpenIddict 客户端 RootUrl、CORS、重定向白名单与已有 AngularUrl。**之后重新运行 DbMigrator**，使数据库中的客户端回调记录与配置一致。`--mode keep` 还要求不同前端使用不同端口，并允许各自来源。[接入已有解决方案](/zh/guide/existing-solution)提供完整操作顺序。
+转换后，检查前端来源、OpenIddict 客户端 `RootUrl`、CORS、回调白名单和已有的 `AngularUrl`。使用 `--skip-backend-config` 时，请手动配置这些值。并行运行时，需允许两个前端的来源和回调地址。
 
-## 选择模块 UI 与本地化 {#module-selection}
+**重新运行 DbMigrator** 更新客户端记录，重启服务并[验证登录](/zh/guide/existing-solution)。
 
-`new` 与 `switch-ui` 默认检查解决方案的 Application / HTTP 包引用，后端排除的可选模块不会被全部加回。`--modules` 替换这份选择，但不会安装缺少的后端端点、权限或许可。
+## 模块选择 {#module-selection}
 
-| 模板选择 | 关系 |
-| --- | --- |
-| `account` / `account-pro` | 选择一套公开账户 UI。 |
-| `identity` / `identity-pro` | 选择一套身份管理 UI。 |
-| `tenant-management` / `saas` | 选择一套租户管理 UI。 |
-| `setting-management`, `feature-management` | 共享管理界面。 |
-| `account-pro-admin` | Account Pro 管理设置；要求 `setting-management`。 |
-| `audit-logging`, `language-management`, `text-template-management`, `openiddict-pro`, `gdpr` | 可选商业后端模块 UI。 |
-| `chat`, `cms-kit-pro` | 显式选择时分别要求包含 `setting-management`。 |
-| `file-management` | 可选文件管理 UI。 |
+`new` 和 `switch-ui` 默认根据后端的包引用和项目引用选择 Vue 模块。`--modules <list>` 会**替换整份选择**。所需的 API、权限和许可仍由后端提供。
+
+没有本地后端时，默认选择 `account`、`identity`、`tenant-management`、`setting-management` 和 `feature-management`。
 
 ```bash
 abpv new Acme.Basic --no-backend --backend https://localhost:44305
-abpv new Acme.Pro --no-backend --backend https://localhost:44305 --modules account-pro,account-pro-admin,identity-pro,saas,setting-management,feature-management,chat,file-management,cms-kit-pro
 ```
 
-纯前端默认选择 `account,identity,tenant-management,setting-management,feature-management`。显式列表必须包含声明的前置模块；缺少时 CLI 报错说明，而不静默添加。Permission Management 是其他模块使用的支撑 UI 依赖，不是独立可选的模板路由块。保留某个 peer / 支撑包，不代表启用了它的管理路由。选择结果记入 `package.json.abpVue.modules`；未使用的条件依赖和模块样式导入会移除，必要运行时 peer 仍会保留。
+要为 Pro 后端生成账户 Pro、身份管理 Pro 和聊天界面，请同时选择聊天依赖的设置管理。
 
-只有 **Chat、File Management、CMS Kit Pro** 需要补充应用文案：支持的每种文化（`en`、`zh-Hans`、`zh-Hant`、`ar`）分别为 25、12、81 项。CLI 仅将选中模块的资源合并到后端应用的默认本地化资源，保留已有应用覆盖。开源选择不会收到这些词典，其他模块直接消费后端资源。
+```bash
+abpv new Acme.Pro --no-backend --backend https://localhost:44305 \
+  --modules account-pro,identity-pro,chat,setting-management
+```
 
-使用 `--no-backend` 或 `switch-ui --skip-backend-config` 时，需要的 JSON 与说明会输出到 `.abpvue/backend-localization/`。合并到自己的后端资源并重启或重新加载之后，相关标签才能解析。以后手改 `abpVue.modules` 不会再次执行集成。项目创建后添加模块，请按[模块文档](/zh/modules/)处理后端、包、provider、路由、样式与文案。
+- `account` 与 `account-pro`、`identity` 与 `identity-pro`、`tenant-management` 与 `saas` 这三组中，每组最多选一个。
+- `account-pro-admin`、`chat` 和 `cms-kit-pro` 均依赖 `setting-management`，缺少时 CLI 会报错。
+- 其他可选 Pro 模块包括 `audit-logging`、`language-management`、`text-template-management`、`openiddict-pro`、`gdpr` 和 `file-management`。
+- 权限管理为其他模块提供对话框，不能单独选择。
 
-## 生成 API 客户端：proxy {#proxy}
+CLI 保留必要的 peer 依赖，移除未选模块的条件依赖和样式导入，并将结果记录在 `package.json` 的 `abpVue.modules` 中。创建项目后，请按[手工接入指南](/zh/modules/manual-integration)添加模块。单独编辑记录不会更新注册代码。
 
-在前端目录运行：
+使用 `--no-backend` 或 `--skip-backend-config` 时，部分模块需要[手工合并本地化资源](/zh/modules/manual-integration#module-localization)。
+
+## proxy {#proxy}
+
+`abpv proxy <add|refresh|remove> [options]`
+
+在前端目录运行。先启动后端，从 `api-definition.modules` 查找业务模块 ID，下例使用 `app`。内置模块可直接从对应包的 `/proxy` 入口导入服务。
 
 ```bash
 abpv proxy add --module app
+```
+
+`add` 将指定模块加入已有列表。传入 `all` 时，CLI 记录本次展开的模块 ID，后续刷新仍使用这份列表。
+
+将生成的 DTO、枚举、基于 Promise 的服务、验证器和权限常量与 `src/proxy/generate-proxy.json` 一起提交。若元数据有误，请先修正后端再生成。调用服务和取消请求的示例见 [API 代理](/zh/guide/backend)。
+
+### 刷新或移除客户端
+
+后端变更后，先预览受影响的文件。`refresh` 默认复用已记录的模块 ID 和选项，包括显式设置的 `false`。**在 `refresh` 中传入 `--module` 会替换整份模块列表。**
+
+```bash
 abpv proxy refresh --dry-run
+```
+
+确认后再写入文件。
+
+```bash
 abpv proxy refresh
+```
+
+仅在需要移除模块时执行 `remove`。它会重新生成其余客户端。
+
+```bash
 abpv proxy remove --module app
 ```
 
-`add` 选择单个、逗号分隔的多个模块 ID 或 `all`；`refresh` 重放 `src/proxy/generate-proxy.json`；`remove` 移除指定选择并重新生成剩余部分。ID 来自 `api-definition.modules`，不一定等于 npm 包名或项目名。
-
-| 选项 | 默认值与行为 |
+| 选项 | 说明 |
 | --- | --- |
-| `--module`, `-m <ids>` | add/remove 的选择；适用时支持交互选择。 |
-| `--target <dir>` | `src/proxy`。 |
-| `--url <backend>` | 明确 `--url` 优先，其次代理元数据已记录 URL，再读项目运行时配置，最后 `VITE_API_URL`。 |
-| `--source <file>` | 使用已保存 API 定义 JSON，代替实时后端。 |
-| `--config-source <file>` | 与 `--source` 配套的应用配置 JSON。 |
-| `--token <token>` | 读取认证后的元数据，包括已授予权限名。 |
-| `--insecure` | CLI 获取元数据时接受本地开发证书。 |
-| `--service-type <type>` | `application`（默认）、`integration` 或 `all`。 |
-| `--root-namespace <name>` | 从生成目录中去掉指定前导命名空间。 |
-| `--api-name <name>` | 覆盖生成的远程服务名。 |
-| `--core-import <path>` | 高级 Core 导入路径覆盖，包括生成 Core 自己的代理。 |
-| `--no-index`, `--no-validators`, `--no-policy-names` | 关闭相应生成输出。 |
-| `--dry-run` | 预览输出，不写文件。 |
+| `-m`, `--module <ids>` | 逗号分隔的模块 ID。`add` 和 `refresh` 也接受 `all`。`remove` 必须明确指定 ID。 |
+| `--target <dir>` | 输出目录，默认 `src/proxy`。 |
+| `--service-type <type>` | 支持 `application`（默认）、`integration` 和 `all`。 |
+| `--root-namespace <name>` | 从生成目录中去掉指定命名空间前缀。 |
+| `--api-name <name>` | 覆盖远程服务名。 |
+| `--core-import <path>` | 覆盖 Core 导入路径，也可用于生成 Core 自身代理。 |
+| `--no-index` | 跳过索引文件。 |
+| `--no-validators` | 跳过验证器映射。 |
+| `--no-policy-names` | 跳过权限常量。 |
+| `--dry-run` | 预览将写入和移除的文件。 |
 
-输出包括 DTO 接口与枚举、基于 Promise 的服务、验证器、权限常量和可选桶文件。元数据会保存选项，包括明确的 false，以便重现刷新。已记录 URL 优先于后来运行时文件的修改；明确改目标时使用 `proxy refresh --url <backend>`，页面生成也沿用该 URL 优先级。将生成业务代理与记录一起提交。不要手改生成 DTO 来掩盖后端元数据问题。
+首次添加模块时可在终端交互选择。CI 中请明确指定模块 ID。
+
+### 元数据来源 {#metadata}
+
+`proxy` 和 `generate` 共用以下选项。在线生成时，CLI 按顺序查找后端地址，找到后即停止。
+
+1. `--url <backend>`。
+2. 代理记录中的地址。用 `abpv proxy refresh --url <backend>` 切换地址。
+3. `public/dynamic-env.json` 中的地址。
+4. 项目环境文件中的 `VITE_API_URL`。
+
+| 选项 | 说明 |
+| --- | --- |
+| `--url <backend>` | 指定后端地址，优先于已记录的地址。 |
+| `--token <token>` | 读取需要登录的元数据。 |
+| `--insecure` | 仅限本地开发。CLI 接受开发证书，浏览器信任设置保持不变。 |
+| `--source <file>` | 读取已保存的 `api-definition.json`。 |
+| `--config-source <file>` | 读取与 `--source` 配套的 `application-configuration.json`。 |
+
+::: details 使用已保存的 JSON 文件离线生成
+
+`--source` 和 `--config-source` 应来自相同的后端版本与上下文。应用配置提供对象扩展验证器和已授予的权限名。请勿在文件中保存访问令牌。
 
 ```bash
-abpv proxy add --module app --source ./metadata/api-definition.json --config-source ./metadata/application-configuration.json
-abpv proxy refresh --source ./metadata/api-definition.json --config-source ./metadata/application-configuration.json --dry-run
+abpv proxy add --module app \
+  --source ./metadata/api-definition.json \
+  --config-source ./metadata/application-configuration.json
 ```
 
-离线文件应来自相同后端版本与上下文，保存元数据时不要包含访问令牌。`--insecure` 不改变浏览器证书信任或生产 TLS。内置模块服务已由其包的 `/proxy` 入口导出；重复生成就意味着应用要维护第二份代理。[API 代理](/zh/guide/backend)说明如何消费与取消请求。
+离线刷新时，需要再次指定文件。
 
-## 生成业务页面：generate {#generate}
+```bash
+abpv proxy refresh --dry-run \
+  --source ./metadata/api-definition.json \
+  --config-source ./metadata/application-configuration.json
+```
+
+:::
+
+## generate {#generate}
+
+`abpv generate <entity> [options]`
+
+先为提供 Books API 的模块[生成代理](#proxy)，再从前端目录预览增删改查页面和路由。
 
 ```bash
 abpv generate Book --dry-run
+```
+
+请使用实际的后端基础权限名。下例会生成 `src/pages/BooksPage.vue` 并向 `src/routes.ts` 添加路由。
+
+```bash
 abpv generate Book --policy BookStore.Books --icon "bi bi-book"
 ```
 
-先生成应用代理。此命令创建 `src/pages/BooksPage.vue`，并在 `src/routes.ts` 插入路由。它根据 HTTP 形状推断列表、详情、创建、更新和删除，再根据已记录代理选项匹配实际生成的服务与 DTO 名，不依赖固定 C# 方法名。
+CLI 根据 HTTP 端点推断列表、详情、新增、更新和删除操作，并用已记录的代理选项匹配 DTO 和服务名。获取 API 定义时可用与 `proxy` 相同的[元数据选项](#metadata)。
 
-| 选项 | 默认值与行为 |
+| 选项 | 说明 |
 | --- | --- |
-| `--module`, `-m <id>` | 缩小 API 定义搜索范围。 |
-| `--target <dir>`, `--proxy <dir>` | `src/pages` 与 `src/proxy`。 |
-| `--routes <file>`, `--no-router` | `src/routes.ts`；也可跳过路由插入。 |
-| `--resource <name>` | 未指定时使用后端默认本地化资源。 |
-| `--route <path>`, `--menu <key>`, `--icon <class>` | 覆盖推断的路由与菜单元数据。 |
-| `--policy <name>` | 基础权限；复用匹配的操作权限，否则使用 Create/Update/Delete 后缀。 |
-| `--url`, `--source`, `--config-source`, `--token`, `--insecure` | 元数据输入含义同 proxy。 |
-| `--auto-imports`, `--no-auto-imports` | 未覆盖时，共用 API 导入遵循 `package.json.abpVue.autoImports`。 |
-| `--extension-module <name>` | 旧版兼容选项；应用页面不注册模块扩展。 |
-| `--force` | 替换**整个已有页面**。 |
-| `--dry-run` | 预览推断页面与路由变化。 |
+| `-m`, `--module <id>` | 仅在指定模块中搜索。 |
+| `--target <dir>` | 页面目录，默认 `src/pages`。 |
+| `--proxy <dir>` | 代理目录，默认 `src/proxy`。 |
+| `--routes <file>` | 路由文件，默认 `src/routes.ts`。 |
+| `--no-router` | 跳过路由和菜单项的插入。 |
+| `--resource <name>` | 覆盖后端默认本地化资源。 |
+| `--route <path>` | 指定路由路径。 |
+| `--menu <key>` | 指定菜单项的本地化键。 |
+| `--icon <class>` | 指定菜单图标类名。 |
+| `--policy <name>` | 设置基础权限。复用匹配的操作权限，否则追加 `Create`、`Update` 或 `Delete` 后缀。 |
+| `--auto-imports`, `--no-auto-imports` | 启用或禁用自动导入。默认读取 `package.json` 中的 `abpVue.autoImports`。 |
+| `--extension-module <name>` | 旧版兼容选项。应用页面不注册模块扩展。 |
+| `--force` | **替换整个已有页面**，包括手工修改。已有路由仍会保留。 |
+| `--dry-run` | 预览页面和路由变更。 |
 
-页面是应用自己维护的普通 Vue 代码，列、控件、请求、权限和模态状态在同一处。检查推断字段、关联选择、业务文案和权限，复杂属性需要手工实现。更新时保留并发戳与扩展属性，以服务端验证为准。已有路由会保留，生成器不能把新页面移到已占用路由。[业务页面](/zh/guide/crud-page)解释生成行为，[BookStore 教程](/zh/tutorials/)从头实现一个完整图书管理页面。
+生成的 Vue 页面由应用维护。请检查列、控件、关联选择、文案、权限和复杂属性。更新时保留并发戳与扩展属性，并以服务端验证为准。详见[业务页面](/zh/guide/crud-page)，也可以[从头编写图书管理页面](/zh/tutorials/)。
 
-## 释放已安装源码：add-package 与 eject {#add-package}
+## add-package / eject {#add-package}
+
+`abpv add-package <packages> --with-source-code [options]`
+
+`abpv eject <packages> [options]`
+
+以上命令将已安装包的源码复制到应用中。安装模块请使用包管理器，再按[模块指南](/zh/modules/)注册。复制前可先列出可选包并预览变更。
 
 ```bash
 abpv add-package --list-source-ready
 abpv add-package @lsw-abpvue/identity --with-source-code --dry-run
+```
+
+复制身份管理模块时，从以下两条命令中**任选一条**。`eject` 会自动带上 `--with-source-code`。
+
+```bash
 abpv add-package @lsw-abpvue/identity --with-source-code
+```
+
+```bash
 abpv eject @lsw-abpvue/identity
+```
+
+| 参数或选项 | 说明 |
+| --- | --- |
+| `<packages>` | 逗号分隔的包名或 `all`。 |
+| `--with-source-code` | 使用 `add-package` 复制源码时必填。`eject` 自动启用。 |
+| `--list-source-ready` | 列出可复制源码的包，无需传入包名。 |
+| `--dry-run` | 预览文件和依赖变更。 |
+
+`all` 仅选择应用的 `dependencies` 和 `devDependencies` 中可复制源码的 `@lsw-abpvue/*` 模块。框架和主题包需单独指定。下例额外包含 Basic Theme。
+
+```bash
 abpv add-package all,@lsw-abpvue/theme-basic --with-source-code
 ```
 
-`add-package` 要求 `--with-source-code`，**不负责安装 npm 包**。安装模块请使用包管理器，再按模块文档注册。`eject` 是自动带上 `--with-source-code` 的别名。两者接受逗号分隔的位置参数、`--list-source-ready` 与 `--dry-run`。
+CLI 将文件复制到 `packages/<package-basename>`，调整 TypeScript 路径和构建别名，并在 `.abpvue/source-code.json` 中记录来源版本。已有目标目录和包名冲突会触发保护。新增直接依赖后请重新安装。
 
-源码复制到 `packages/<package-basename>`，TypeScript 路径与构建别名将原导入名解析到本地，必要直接依赖会加到应用，`.abpvue/source-code.json` 记录来源版本。依赖清单变化后重新安装。已有目标目录与同名包 basename 冲突受保护。`all` 展开应用清单 dependencies / devDependencies 中的直接 `@lsw-abpvue/*` 依赖并排除框架层，不递归扫描 node_modules，也不自动选择任意第三方模块。在该范围内选择可释放模块包；框架和主题包需要明确指定，上例额外包含 Basic Theme。
+**本地副本由应用维护。** 更新时会保留本地源码及其来源版本。要恢复使用 npm 包，请保存修改，移除本地目录、路径、别名与源码记录，保留包依赖并重新安装。详见[源码维护](/zh/guide/source-code)。
 
-本地源码从此由应用维护。更新会报告较新的变更记录，不覆盖源码，也不推进其记录版本。恢复 npm 时移除本地源码目录、路径与别名配置及源码记录，保留包依赖并重新安装。[源码维护](/zh/guide/source-code)说明何时选择源码释放、贡献者或替换组件。
+## create-lib {#create-lib}
 
-## 创建模块包：create-lib {#create-lib}
+`abpv create-lib <name> [options]`
+
+创建可复用的 Vue 模块包。模块名为必填参数，例如 `Blogging`。
 
 ```bash
 abpv create-lib Blogging --package @acme/blogging-vue --target packages/blogging
 ```
 
-| 选项 | 行为 |
+| 选项 | 说明 |
 | --- | --- |
-| 位置参数 name | 必填模块标识，例如 `Blogging`；缺失时报错。 |
-| `--package <name>` | `Blogging` 默认 `abp-vue-blogging`（kebab-case）。 |
-| `--target <dir>` | `Blogging` 默认 `./blogging`（kebab-case）。 |
-| `--description <text>` | 包描述。 |
-| `--template <dir>` | 自定义库模板。 |
-| `--dry-run` | 预览脚手架。 |
+| `--package <name>` | npm 包名，`Blogging` 默认使用 `abp-vue-blogging`。 |
+| `--target <dir>` | 输出目录，`Blogging` 默认为 `./blogging`。目录已存在时会报错。 |
+| `--description <text>` | 设置包描述。 |
+| `--template <dir>` | 指定自定义库模板目录。 |
+| `--dry-run` | 预览要创建的文件。 |
 
-独立包包含根入口、`/config`、`/proxy`、可扩展起始页、路由、组件 key、构建与类型检查及测试配置、声明处理工具。起始页使用 RestService，所以业务代理生成前也能编译。起始端点、权限、DTO 是示例，需要换成自己的后端契约。构建后安装到宿主，注册轻量配置与懒路由，并验证打包产物。完整流程见[模块开发](/zh/development/module-development)。
+生成的包包含根入口、`/config` 和 `/proxy` 入口、可扩展的示例页、路由、组件键，以及构建、类型检查、声明和测试工具。
 
-## 诊断项目：doctor {#doctor}
+示例页先用 `RestService`，生成代理前即可编译。请按实际后端契约替换示例端点、权限和 DTO，然后[构建模块并在宿主应用中测试打包产物](/zh/development/module-development)，验证配置和懒加载路由。
 
-在前端目录运行；上面的标准布局中，后端目录为 `../aspnet-core`：
+## doctor {#doctor}
+
+`abpv doctor [options]`
+
+在前端目录运行只读诊断，检查开发环境、后端连接、证书、CORS、登录与回调配置、包版本及本地源码。
 
 ```bash
 abpv doctor
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `--solution <path>` | 指定后端解决方案路径，默认向上查找。 |
+| `--offline` | 跳过联网检查，报告会单独列出跳过的项目。 |
+| `--token <token>` | 检查需要登录的元数据。分享结果前请移除令牌。 |
+
+后端暂时不可用时，使用离线诊断。
+
+```bash
 abpv doctor --offline
+```
+
+在标准布局中，指定后端目录并检查登录后的元数据。
+
+```bash
 abpv doctor --solution ../aspnet-core --token "$ACCESS_TOKEN"
 ```
 
-`doctor` 读取项目，报告环境、后端可达性、证书、CORS / 客户端 / 回调配置、版本、代理新鲜度、对象扩展覆盖及已释放源码。`--solution` 指定后端解决方案路径，`--offline` 跳过联网检查，`--token` 补全认证元数据检查；跳过的项目会单独标出。
+- 诊断识别 **ABP 11.0 和 10.7**，开源与商业模块的验证范围见[兼容性](/zh/release/compatibility)。
+- 检查**代理是否过期**时，CLI 按记录的选项在内存中重新生成客户端，并与磁盘文件比较。可以预览[代理刷新](#proxy)查看差异。
+- 遇到**对象扩展无法映射**时，检查后端属性类型与可见性。
 
-诊断识别的 ABP 版本为 **10.7 和 11.0**。开源与商业模块的验证范围见[兼容性](/zh/release/compatibility)。代理新鲜度使用已记录选项在内存重新生成并比较文件。扩展覆盖报告无法映射的后端属性。出现此报告时检查属性类型与可见性配置。
+若诊断通过但登录仍失败，请[查看浏览器请求](/zh/guide/troubleshooting)。
 
-CLI 检查通过但登录仍失败时，按照[问题排查](/zh/guide/troubleshooting)检查浏览器请求与响应。分享认证诊断结果前移除令牌。
+## update {#update}
 
-## 更新前端包：update {#update}
+`abpv update [options]`
+
+在前端目录预览 `@lsw-abpvue/*` 包的版本变更。下例分别检查稳定版和 `alpha` 版本。
 
 ```bash
 abpv update --dry-run
 abpv update --tag alpha --dry-run
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `--to <version>` | 指定已发布的精确版本，优先于 `--tag`。 |
+| `--tag <tag>` | 指定注册表标签，默认为 `latest`。预发布标签需显式指定。 |
+| `--dry-run` | 预览依赖和迁移变更。 |
+
+运行 `abpv update` 更新到 `latest`。若要指定版本，请将下例中的 `0.1.0` 换成不低于当前版本的目标版本。
+
+```bash
 abpv update --to 0.1.0
+```
+
+CLI 统一更新常规版本范围，保留 `^` 等修饰符，按版本顺序执行迁移，并报告跳过的标签、文件依赖、Git 依赖和本地源码。它会从已安装的更新日志或目标版本归档中汇总本地源码的上游变更。缺少日志或网络失败时会提示。
+
+检查依赖清单后，重新安装依赖。
+
+```bash
 pnpm install
 ```
 
-`--to <version>` 指定精确版本，否则解析注册表中的 `--tag <tag>`（默认 `latest`）。预发布通道需要明确选择。命令统一更新普通 `@lsw-abpvue/*` semver 范围，并保留 `^` 等修饰符；标签、file / Git 依赖和已释放源码包会被列出并保持原样。
-
-已注册迁移按版本顺序执行。已释放源码会获得相关新变更记录摘要，优先读已安装记录，必要时读取精确目标归档；缺少记录或网络失败会报告。本地源码不会自动合并，命令也不安装更新后的依赖。检查清单、安装、类型检查与构建，并验证受影响流程。它不会升级 .NET 后端，也不会重新生成应用自己维护的页面。详见[升级](/zh/release/upgrading)。
+运行类型检查与构建，验证受影响的业务流程。请单独处理 .NET 后端升级、应用页面更新和本地源码合并。详见[升级指南](/zh/release/upgrading)。
 
 ## 配置、预览与自动化 {#configuration}
 
-| 文件 | 职责 |
-| --- | --- |
-| `public/dynamic-env.json` | 公开前端、API、认证地址，不放秘密。 |
-| `package.json` | 依赖版本、`abpVue.modules`、自动导入偏好。 |
-| `src/proxy/generate-proxy.json` | 业务代理选择与可重放选项。 |
-| `.abpvue/source-code.json` | 已释放源码路径与来源版本。 |
-| `.abpvue/backend-localization/` | 未写入后端配置时的手工文案集成文件。 |
-| `src/routes.ts` | 应用路由；页面生成默认插入这里。 |
+- `public/dynamic-env.json` 保存公开的前端、API 和认证地址，请勿存放密钥。
+- `package.json` 记录依赖、`abpVue.modules` 和 `abpVue.autoImports`。
+- `src/proxy/generate-proxy.json` 记录已选 API 模块和生成选项。
+- `src/routes.ts` 是生成页面时默认写入的路由文件。
+- `.abpvue/source-code.json` 记录本地源码位置和来源版本。
+- `.abpvue/backend-localization/` 存放待手工合并的翻译文件。
 
-会写入的命令支持 `--dry-run`，`doctor` 只读。预览描述的是该命令拟执行的工作，不代表后续数据库初始化或浏览器请求成功。分别阅读覆盖规则：`switch-ui --force` 允许脏工作区，`generate --force` 替换页面。
+使用 `--dry-run` 预览文件变更。数据库初始化和浏览器请求需单独验证。注意 `switch-ui --force` 允许工作区存在未提交修改，`generate --force` 则会替换整个页面。
 
-CI 中锁定 CLI 与运行时版本，提供明确元数据与选择，接受重新生成文件前检查预览。按数据策略提交已审核代理输入与选项，不提交令牌。源码释放增加直接依赖后可能需要更新锁文件，应先明确更新，再执行生产冻结安装。区分后端生成、初始化、依赖安装、代理生成和前端构建日志，便于识别需要修复的阶段。
+在 CI 中锁定 CLI 和运行时版本，避免注册表标签变动影响结果。明确指定模块 ID 和元数据，审核生成文件，禁止提交访问令牌。依赖变更后先更新锁文件，再执行冻结安装。为后端生成、数据初始化、依赖安装、代理生成和前端构建分别保留日志，便于定位失败阶段。
