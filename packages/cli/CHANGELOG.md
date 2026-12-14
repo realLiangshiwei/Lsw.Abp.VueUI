@@ -1,5 +1,79 @@
 # @lsw-abpvue/cli
 
+## 0.1.1
+
+### Patch Changes
+
+- 2e90269: Update the open source proxies for ABP 11.0.1. Tenant connection strings now travel
+  in the JSON request body. Resource permissions respect the providers allowed by
+  each definition. Password visibility controls keep a stable label when the backend
+  supplies only one of the two actions.
+
+  Update the application and library templates and runtime dependencies, including
+  TanStack Table 9, Reka UI 2.12 and SignalR 11.
+
+  Update Vue and Vite to patched versions. The CMS Kit Pro FAQ editor now uses
+  Tiptap and DOMPurify 3. Existing applications should merge the new
+  `CmsKitProUi:Editor*` translations into the backend localization resources.
+  FAQ answers are still stored as HTML.
+
+  Preserve component types for ESM consumers of the audit logging package.
+  The CLI requires Node 20.12 or later. Generated apps use Vite's built-in
+  TypeScript path resolution.
+- e390bf9: Complete the Angular 10.7 Account Public pages, profile and security extensions,
+  personal sessions, and separate administrator settings and idle-session entries.
+  Keep Code + PKCE as the default and support local MFA, recovery and password-change
+  challenges when password authentication is selected.
+
+  Reread uncertain settings and confirmation operations, and preserve the tenant
+  that issued a mail token.
+  Allow profile-picture API models to represent Base64 byte collections and send the
+  verified multipart picture type through the generated service.
+
+  Carry runtime peers and authoring type dependencies into applications that release
+  package source, without replacing the application's existing dependency versions.
+
+  Add qrcode 1.5.4 as an external MIT peer for authenticator QR encoding.
+- c5c2c4e: Preserve nullable method parameters in generated service signatures independently of
+  whether the argument is optional. Role and organization member migration can pass
+  null to remove assignments without inventing an empty identifier.
+
+  Keep opaque extra-property query parameters named, matching ABP Angular 10.7, while
+  continuing to expand actual CLR dictionary parameters.
+- 9a0a9bb: Follow the official ABP CLI's OSS/PRO selection and wire the matching Vue modules from backend references. Include commercial routes, account settings, entity history and cookie consent in the shared application template, with compatible dependency and source-release handling.
+- e390bf9: Generate Core framework services and DTOs from API metadata, preserving complete
+  configuration state and encoding tenant lookup paths. Support a local Core import
+  when generating framework proxies and retain that option during refresh.
+
+  Derive Identity Pro and CLI extension types from generated DTOs. Call account
+  settings and picture proxies directly without forwarding services.
+
+  Refresh tenant path encoding, multipart user import types, and audit export byte collections from the original backend metadata.
+- c5c2c4e: Add Identity Pro Excel and CSV exports that preserve the applied user filters and
+  sorting across all matching records. Add administrative search by user ID, username
+  or email, opening fresh read-only details with permission checks, retry and cancellation.
+
+  Add `WindowService.downloadBlob` for browser downloads with object URL cleanup and
+  server-safe behavior. Encode generated service path parameters once with
+  `encodeURIComponent(String(value))` to preserve reserved characters as one path segment.
+- c5c2c4e: Add Identity Pro user creation, editing and security operations for ABP 10.7.0,
+  with independent typed contributors, commercial proxies, role and organization
+  assignment, protected field serialization and Shared tenant/two-factor guards.
+  Preserve the existing Identity component keys and base role behavior.
+
+  Add a separately authorized user details dialog with 21 read-only information,
+  organization and audit values, fresh reads, missing-audit-user handling and retry.
+  Add 16 advanced filters alongside free-text search, dedicated role/OU lookups,
+  three-state flags, creation/modification ranges, explicit draft application and
+  filter preservation across sorting, paging and CRUD refreshes.
+
+  Allow record dialogs to include assignment changes in their unsaved-change state,
+  and add theme styling for the organization checklist. Restore select placeholders
+  for unset and cleared values while preserving false and zero selections. Preserve readonly array
+  request types when generating service proxies.
+- Updated dependencies [2e90269, e390bf9, c5c2c4e]
+  - @lsw-abpvue/core@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes

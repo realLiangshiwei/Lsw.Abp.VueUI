@@ -1,6 +1,6 @@
 {
   "name": "@lsw-abpvue/account-pro",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Account Pro authentication, profile, security and administration for ABP Vue applications.",
   "license": "MIT",
   "type": "module",

@@ -1,5 +1,20 @@
 # @lsw-abpvue/theme-shared
 
+## 0.1.1
+
+### Patch Changes
+
+- c5c2c4e: Use official backend localization resources throughout built-in interfaces. Remove
+  frontend translation fallbacks and custom explanatory messages while preserving
+  confirmation, recovery, authorization and uncertain-write protection.
+
+  Use existing field labels and accessible relationships for controls without an
+  official resource. Preserve backend error messages and keep technical diagnostics
+  out of interface text. Keep the public localization customization API compatible.
+- Updated dependencies [2e90269, e390bf9, c5c2c4e]
+  - @lsw-abpvue/core@0.1.1
+  - @lsw-abpvue/utils@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes

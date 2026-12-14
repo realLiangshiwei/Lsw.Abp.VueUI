@@ -1,6 +1,6 @@
 {
   "name": "@lsw-abpvue/language-management",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Language configuration and dynamic translations for ABP Vue applications.",
   "license": "MIT",
   "type": "module",

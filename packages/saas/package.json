@@ -1,6 +1,6 @@
 {
   "name": "@lsw-abpvue/saas",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The SaaS module UI for ABP Vue applications.",
   "license": "MIT",
   "type": "module",

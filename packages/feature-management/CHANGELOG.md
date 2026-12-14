@@ -1,5 +1,16 @@
 # @lsw-abpvue/feature-management
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [2e90269, e390bf9, c5c2c4e]
+  - @lsw-abpvue/core@0.1.1
+  - @lsw-abpvue/components@0.1.1
+  - @lsw-abpvue/theme-shared@0.1.1
+  - @lsw-abpvue/setting-management@0.1.1
+  - @lsw-abpvue/utils@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes

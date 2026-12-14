@@ -1,6 +1,6 @@
 {
   "name": "@lsw-abpvue/openiddict-pro",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "OpenIddict application and scope management for ABP Vue applications.",
   "license": "MIT",
   "type": "module",

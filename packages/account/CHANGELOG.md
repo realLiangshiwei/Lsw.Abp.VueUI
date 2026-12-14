@@ -1,5 +1,37 @@
 # @lsw-abpvue/account
 
+## 0.1.1
+
+### Patch Changes
+
+- e390bf9: Complete the Angular 10.7 Account Public pages, profile and security extensions,
+  personal sessions, and separate administrator settings and idle-session entries.
+  Keep Code + PKCE as the default and support local MFA, recovery and password-change
+  challenges when password authentication is selected.
+
+  Reread uncertain settings and confirmation operations, and preserve the tenant
+  that issued a mail token.
+  Allow profile-picture API models to represent Base64 byte collections and send the
+  verified multipart picture type through the generated service.
+
+  Carry runtime peers and authoring type dependencies into applications that release
+  package source, without replacing the application's existing dependency versions.
+
+  Add qrcode 1.5.4 as an external MIT peer for authenticator QR encoding.
+- c5c2c4e: Use official backend localization resources throughout built-in interfaces. Remove
+  frontend translation fallbacks and custom explanatory messages while preserving
+  confirmation, recovery, authorization and uncertain-write protection.
+
+  Use existing field labels and accessible relationships for controls without an
+  official resource. Preserve backend error messages and keep technical diagnostics
+  out of interface text. Keep the public localization customization API compatible.
+- Updated dependencies [2e90269, e390bf9, c5c2c4e]
+  - @lsw-abpvue/core@0.1.1
+  - @lsw-abpvue/components@0.1.1
+  - @lsw-abpvue/account-core@0.1.1
+  - @lsw-abpvue/theme-shared@0.1.1
+  - @lsw-abpvue/utils@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes

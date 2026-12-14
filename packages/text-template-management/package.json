@@ -1,6 +1,6 @@
 {
   "name": "@lsw-abpvue/text-template-management",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Text template content management for ABP Vue applications.",
   "license": "MIT",
   "type": "module",

@@ -1,5 +1,73 @@
 # @lsw-abpvue/components
 
+## 0.1.1
+
+### Patch Changes
+
+- 2e90269: Update the open source proxies for ABP 11.0.1. Tenant connection strings now travel
+  in the JSON request body. Resource permissions respect the providers allowed by
+  each definition. Password visibility controls keep a stable label when the backend
+  supplies only one of the two actions.
+
+  Update the application and library templates and runtime dependencies, including
+  TanStack Table 9, Reka UI 2.12 and SignalR 11.
+
+  Update Vue and Vite to patched versions. The CMS Kit Pro FAQ editor now uses
+  Tiptap and DOMPurify 3. Existing applications should merge the new
+  `CmsKitProUi:Editor*` translations into the backend localization resources.
+  FAQ answers are still stored as HTML.
+
+  Preserve component types for ESM consumers of the audit logging package.
+  The CLI requires Node 20.12 or later. Generated apps use Vite's built-in
+  TypeScript path resolution.
+- e390bf9: Generate Core framework services and DTOs from API metadata, preserving complete
+  configuration state and encoding tenant lookup paths. Support a local Core import
+  when generating framework proxies and retain that option during refresh.
+
+  Derive Identity Pro and CLI extension types from generated DTOs. Call account
+  settings and picture proxies directly without forwarding services.
+
+  Refresh tenant path encoding, multipart user import types, and audit export byte collections from the original backend metadata.
+- c5c2c4e: Retire obsolete editor operations and pending delete confirmations when identity or
+  tenant context changes. Keep uncertain create retries tied to the inspected draft
+  and prevent late responses from closing or unlocking a newer form.
+  Requests explicitly aborted by their owner still reject without reporting obsolete
+  transport or validation failures to the current page.
+
+  Associate every confirmation with the theme's actual dialog title, including
+  message-only confirmations, using the shared accessible title context.
+  Keep page errors in an accessible modal layer above an active editor, preserve its
+  draft and return focus to an available control after dismissal.
+  Place breadcrumb separators and spacing in the document's inline direction for
+  both left-to-right and right-to-left cultures.
+- c5c2c4e: Add Identity Pro user creation, editing and security operations for ABP 10.7.0,
+  with independent typed contributors, commercial proxies, role and organization
+  assignment, protected field serialization and Shared tenant/two-factor guards.
+  Preserve the existing Identity component keys and base role behavior.
+
+  Add a separately authorized user details dialog with 21 read-only information,
+  organization and audit values, fresh reads, missing-audit-user handling and retry.
+  Add 16 advanced filters alongside free-text search, dedicated role/OU lookups,
+  three-state flags, creation/modification ranges, explicit draft application and
+  filter preservation across sorting, paging and CRUD refreshes.
+
+  Allow record dialogs to include assignment changes in their unsaved-change state,
+  and add theme styling for the organization checklist. Restore select placeholders
+  for unset and cleared values while preserving false and zero selections. Preserve readonly array
+  request types when generating service proxies.
+- c5c2c4e: Add a typed actions slot to extensible tables so assignment pickers can replace row commands while retaining contributed columns.
+- c5c2c4e: Use official backend localization resources throughout built-in interfaces. Remove
+  frontend translation fallbacks and custom explanatory messages while preserving
+  confirmation, recovery, authorization and uncertain-write protection.
+
+  Use existing field labels and accessible relationships for controls without an
+  official resource. Preserve backend error messages and keep technical diagnostics
+  out of interface text. Keep the public localization customization API compatible.
+- Updated dependencies [2e90269, e390bf9, c5c2c4e]
+  - @lsw-abpvue/core@0.1.1
+  - @lsw-abpvue/theme-shared@0.1.1
+  - @lsw-abpvue/utils@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes

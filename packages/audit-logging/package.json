@@ -1,6 +1,6 @@
 {
   "name": "@lsw-abpvue/audit-logging",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Audit logs, entity changes, statistics and settings for ABP Vue applications.",
   "license": "MIT",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@lsw-abpvue/cms-kit-pro",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "CMS Kit Pro administration for ABP Vue applications.",
   "license": "MIT",
   "type": "module",
